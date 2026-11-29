@@ -135,7 +135,10 @@ let fxHallT=null;
 function fxHallUpdate(){ if(!FXG.revIn) return; const c=audioCtx, t=c.currentTime;
   FXG.revLp.frequency.setTargetAtTime(fxHallTone(),t,.02); FXG.revOut.gain.setTargetAtTime(fxHall.lv,t,.02);
   if(Math.abs(fxHall.sz-FXG.revSz)>.05){ clearTimeout(fxHallT); fxHallT=setTimeout(()=>{ if(!FXG.revConv) return; FXG.revSz=fxHall.sz; FXG.revConv.buffer=createImpulseResponse(fxHall.sz,2.8); },160); } }
-function grpUpdate(k){ (k?[k]:GRP_KEYS).forEach(k=>{ const o=FXG.g&&FXG.g[k], G=grps[k]; if(!o) return; const t=audioCtx.currentTime; o.v.gain.setTargetAtTime(G.muted?0:G.vol,t,.015); o.sr.gain.setTargetAtTime(G.muted?0:1,t,.015); o.sd.gain.setTargetAtTime(G.muted?0:1,t,.015); }); }
+// grpDuck: alle Drum-/Perc-Gruppen vorübergehend leiser (Einpfeifen #55), nicht gespeichert, nur live
+let grpDuck=1;
+function grpDuckSet(f){ grpDuck=f; if(audioCtx) grpUpdate(); }
+function grpUpdate(k){ (k?[k]:GRP_KEYS).forEach(k=>{ const o=FXG.g&&FXG.g[k], G=grps[k]; if(!o) return; const t=audioCtx.currentTime, d=grpDuck; o.v.gain.setTargetAtTime(G.muted?0:G.vol*d,t,.015); o.sr.gain.setTargetAtTime(G.muted?0:d,t,.015); o.sd.gain.setTargetAtTime(G.muted?0:d,t,.015); }); }
 function fxMasterRebuild(){ if(!FXG.mfxIn) return; const c=audioCtx; try{FXG.mfxIn.disconnect();}catch(e){} FXG.mfxN.forEach(n=>{ try{n.o.disconnect();}catch(e){} });
   FXG.mfxN=masterFx.filter(f=>f.on&&!f._byp).map(f=>{ const n=FXDEF[f.t].build(c); n.u(f.p); n.id=f.id; return n; });
   let last=FXG.mfxIn; FXG.mfxN.forEach(n=>{ last.connect(n.i); last=n.o; }); last.connect(comp); }

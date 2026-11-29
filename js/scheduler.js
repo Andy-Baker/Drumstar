@@ -38,6 +38,8 @@ function updateDelayTime(){ fxDelayUpdate(); }
 // (scheduleStep), nicht im Offline-WAV-Export, da renderPatternToWav() einen
 // eigenen Trigger-Loop nutzt und scheduleStep() dafür nicht aufruft.
 let metronomeClickEnabled=false;
+// Einpfeifen (#55): vorübergehend stumm, nicht gespeichert, kein tr.muted. 1 = Melodiespuren, 2 = alle Spuren + Metronom.
+let recMute=0;
 function playMetronomeClick(time, accented){
   if(!audioCtx) return;
   const osc=audioCtx.createOscillator(); osc.type='square';
@@ -50,7 +52,7 @@ function playMetronomeClick(time, accented){
 }
 
 function scheduleStep(step,time){
-  if(metronomeClickEnabled && step%4===0) playMetronomeClick(time, step%16===0);
+  if(metronomeClickEnabled && recMute<2 && step%4===0) playMetronomeClick(time, step%16===0);
   const anySolo=TRACKS.some(t=>t.solo);
   const fillWindowStart=PATTERN_LENGTH-activeFillLength;
   const inFillWindow = currentLoopIsFill && fillOverride && step>=fillWindowStart;
@@ -65,6 +67,7 @@ function scheduleStep(step,time){
       const si=stepInfo(tr,step); v=si.v; art=stArt(si.note); rat=stRat(si.note);
     }
     if(v<=0) return;
+    if(recMute && (recMute===2 || tr.type==='arp')) return;
     if(anySolo && !tr.solo) return;          // andere Spuren stumm, solange irgendwo soliert wird
     if(!anySolo && tr.muted) return;          // normales Mute nur wirksam, wenn kein Solo aktiv ist
 
@@ -118,10 +121,11 @@ function scheduler(){
   }
   if(!tickWorker) timerID=setTimeout(scheduler, lookahead);
 }
-function start(){
+// at = Audio-Zeit des ersten Steps (z. B. nach einem Vorzähler), sonst sofort
+function start(at){
   Promise.resolve(initAudio()).then(()=>{
     if(audioCtx.state!=='running') audioCtx.resume();
-    isPlaying=true; currentStep=0; nextNoteTime=audioCtx.currentTime+0.06;
+    isPlaying=true; currentStep=0; nextNoteTime=at>audioCtx.currentTime ? at : audioCtx.currentTime+0.06;
     TRACKS.forEach(t=>{ t._arpHeld=false; });
     absStepCounter=0;
     loopCount=0; currentLoopIsFill=false; fillOverride=null;

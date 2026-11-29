@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MRM-44 — Mobile Rhythm Machine</title>
 <link rel="stylesheet" href="./fonts.css">
-<link rel="stylesheet" href="./css/app.css?v=126">
+<link rel="stylesheet" href="./css/app.css?v=127">
 
 
 <!-- Drumstar PWA -->
@@ -490,6 +490,30 @@
   <div id="prVelRow"><div class="pr-vl">VEL</div><div id="prVel"><div id="prVIn"></div></div></div>
   <div id="prKA"><div id="prMini"><div id="prMw"></div></div><div id="prKb"></div></div>
  </div>
+ <div id="pfSheet" role="region" aria-label="Einpfeifen">
+  <div class="pf-h"><svg class="pf-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><b>EINPFEIFEN</b><span id="pfState"></span><button class="ib" id="pfX" aria-label="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  <div id="pfIdle">
+   <div class="pf-opt">
+    <span>Mitspielen</span><div class="pf-seg" id="pfAcc"><button data-v="beat">Beat</button><button data-v="click">Klick</button><button data-v="none">Nichts</button></div>
+    <span>Länge</span><div class="pf-seg" id="pfLen"><button data-v="1">1 Takt</button><button data-v="2">2 Takte</button><button data-v="4">4 Takte</button></div>
+   </div>
+   <div class="pf-row"><button class="pf-big" id="pfRec"><i></i>REC</button><div class="pf-hint" id="pfHint"></div></div>
+  </div>
+  <div id="pfRun" hidden>
+   <div class="pf-row"><button class="pf-big on" id="pfStop"><i></i>STOPP</button>
+    <div class="pf-live"><div class="pf-ln"><span id="pfNote">–</span><span id="pfTo"></span><span id="pfPos"></span></div><div class="pf-cents"><i id="pfCent"></i></div><div class="pf-lv"><i id="pfLv"></i></div></div></div>
+  </div>
+  <div id="pfRes" hidden>
+   <div class="pf-cnt" id="pfCnt"></div>
+   <div class="pf-opt">
+    <span>Raster</span><div class="pf-seg" id="pfGrid"><button data-v="1">1/16</button><button data-v="2">1/8</button><button data-v="4">1/4</button></div>
+    <span>Tonart</span><div><button class="pf-chip" id="pfSnap"></button></div>
+    <span>Oktave</span><div class="pf-seg" id="pfOct"><button data-o="-1" aria-label="Oktave tiefer">−</button><button data-o="0" class="on" id="pfOctA">Auto</button><button data-o="1" aria-label="Oktave höher">+</button></div>
+    <span>Einfügen</span><div class="pf-seg" id="pfIns"><button data-v="rep">Ersetzen</button><button data-v="add">Dazu</button></div>
+   </div>
+   <div class="pf-acts"><button id="pfListen"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg><span>Anhören</span></button><button id="pfAgain"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg><span>Nochmal</span></button><button class="pri" id="pfTake">Übernehmen</button></div>
+  </div>
+ </div>
  <div id="prFoot"></div>
 </div>
 <div class="sheet" id="klSheet"><div class="sh"><span id="klT"></span><button class="shx" id="klX" aria-label="Schließen">✕</button></div><div class="am-seg" id="klTabs"><button data-t="sound">SOUND</button><button data-t="fx">MIX &amp; FX</button><button data-t="key">TONART</button></div><div id="klRows"></div></div>
@@ -544,34 +568,36 @@
       </div>
 </div>
 
-<script src="./js/base.js?v=126"></script>
-<script src="./js/audio.js?v=126"></script>
-<script src="./js/fx.js?v=126"></script>
-<script src="./js/voices.js?v=126"></script>
-<script src="./js/events.js?v=126"></script>
-<script src="./js/kits.js?v=126"></script>
-<script src="./js/tracks.js?v=126"></script>
-<script src="./js/controls.js?v=126"></script>
-<script src="./js/harmony.js?v=126"></script>
-<script src="./js/editor.js?v=126"></script>
-<script src="./js/sheets.js?v=126"></script>
-<script src="./js/sample-track.js?v=126"></script>
-<script src="./js/wav-export.js?v=126"></script>
-<script src="./js/sampler-werk.js?v=126"></script>
-<script src="./js/sampler.js?v=126"></script>
-<script src="./js/mixer.js?v=126"></script>
-<script src="./js/sample-editor.js?v=126"></script>
-<script src="./js/sample-fx.js?v=126"></script>
-<script src="./js/storage.js?v=126"></script>
-<script src="./js/beats.js?v=126"></script>
-<script src="./js/spuren.js?v=126"></script>
-<script src="./js/rhythmen.js?v=126"></script>
-<script src="./js/pianoroll.js?v=126"></script>
-<script src="./js/sampler-tasten.js?v=126"></script>
-<script src="./js/scheduler.js?v=126"></script>
-<script src="./js/transport-ui.js?v=126"></script>
-<script src="./js/tempo-detect.js?v=126"></script>
-<script src="./js/main.js?v=126"></script>
+<script src="./js/base.js?v=127"></script>
+<script src="./js/audio.js?v=127"></script>
+<script src="./js/fx.js?v=127"></script>
+<script src="./js/voices.js?v=127"></script>
+<script src="./js/events.js?v=127"></script>
+<script src="./js/kits.js?v=127"></script>
+<script src="./js/tracks.js?v=127"></script>
+<script src="./js/controls.js?v=127"></script>
+<script src="./js/harmony.js?v=127"></script>
+<script src="./js/editor.js?v=127"></script>
+<script src="./js/sheets.js?v=127"></script>
+<script src="./js/sample-track.js?v=127"></script>
+<script src="./js/wav-export.js?v=127"></script>
+<script src="./js/sampler-werk.js?v=127"></script>
+<script src="./js/sampler.js?v=127"></script>
+<script src="./js/mixer.js?v=127"></script>
+<script src="./js/sample-editor.js?v=127"></script>
+<script src="./js/sample-fx.js?v=127"></script>
+<script src="./js/storage.js?v=127"></script>
+<script src="./js/beats.js?v=127"></script>
+<script src="./js/spuren.js?v=127"></script>
+<script src="./js/rhythmen.js?v=127"></script>
+<script src="./js/pianoroll.js?v=127"></script>
+<script src="./js/sampler-tasten.js?v=127"></script>
+<script src="./js/scheduler.js?v=127"></script>
+<script src="./js/transport-ui.js?v=127"></script>
+<script src="./js/tempo-detect.js?v=127"></script>
+<script src="./js/pitch.js?v=127"></script>
+<script src="./js/einpfeifen.js?v=127"></script>
+<script src="./js/main.js?v=127"></script>
 
 <script>
 // Drumstar PWA service worker

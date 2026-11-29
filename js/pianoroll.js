@@ -47,13 +47,13 @@ function prOpen(tr){
   if(TRACKS[activeTrackIdx]!==prTr) selectTrack(TRACKS.indexOf(prTr));
   prSel=null; prV(prTr).fit=true; prBuildMenu(); prWin.classList.add('open'); prWin.classList.toggle('land',prLandOn()); syncBottomBarVisibility(); prSetMode(prMode);
 }
-function prClose(){ prKbReleaseAll(); prRec=false; prWin.classList.remove('open'); prSel=null; prG=null; $id('prMenu').classList.remove('open'); syncBottomBarVisibility(); renderAllForPage(); }
+function prClose(){ if(pfOpen()) pfClose(); prKbReleaseAll(); prRec=false; prWin.classList.remove('open'); prSel=null; prG=null; $id('prMenu').classList.remove('open'); syncBottomBarVisibility(); renderAllForPage(); }
 function prBuildMenu(){
   const m=$id('prMenu'); m.innerHTML='';
   TRACKS.filter(t=>t.type==='arp').forEach(t=>{
     const b=document.createElement('button'); b.setAttribute('role','option'); if(t===prTr) b.className='cur';
     b.innerHTML='<span style="display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:'+t.color+'"></span>'+prName(t)+(prSubName(t)?' <small style="opacity:.6">'+prSubName(t)+'</small>':'');
-    b.onclick=()=>{ m.classList.remove('open'); prKbReleaseAll(); prTr=t; prSel=null; prV(t).fit=true; selectTrack(TRACKS.indexOf(t)); prBuildMenu(); prRender(); };
+    b.onclick=()=>{ m.classList.remove('open'); if(pfOpen()) pfClose(); prKbReleaseAll(); prTr=t; prSel=null; prV(t).fit=true; selectTrack(TRACKS.indexOf(t)); prBuildMenu(); prRender(); };
     m.appendChild(b);
   });
 }
@@ -81,7 +81,7 @@ function prRenderChrome(){
   const seg='<div class="pr-seg"><button data-pm="edit" class="'+(prMode==='edit'?'on':'')+'" aria-label="Bearbeiten">'+PR_IC.pen+'</button><button data-pm="play" class="'+(prMode==='play'?'on':'')+'" aria-label="Spielen">'+PR_IC.keys+'</button></div>';
   const zoom='<span id="prZoomL">'+prZoomTxt()+'</span>';
   const fit=prMode==='edit'?'<button class="ib" data-pa="fit" aria-label="Alles zeigen">'+PR_IC.fit+'</button>':'';
-  const undo='<button class="ib" data-pa="undo" aria-label="Rückgängig">'+PR_IC.undo+'</button>';
+  const undo='<button class="ib" data-pa="undo" aria-label="Rückgängig">'+PR_IC.undo+'</button>', pf=pfBtnHtml(); // Einpfeifen (#55)
   const trans='<button class="ib'+(isPlaying?' on':'')+'" id="prPlayB" data-pa="play" aria-label="Start/Stopp">'+(isPlaying?PR_IC.stop:PR_IC.play)+'</button>'
     +'<button class="ib'+(prRec?' on':'')+'" id="prRecB" data-pa="rec" aria-label="Aufnahme">'+PR_IC.rec+'</button>'
     +'<button class="ib'+(tr.solo?' on':'')+'" data-pa="solo" aria-label="Solo">'+PR_IC.solo+'</button>';
@@ -96,10 +96,10 @@ function prRenderChrome(){
   }
   if(land){
     $id('prTool').innerHTML=''; $id('prFoot').innerHTML='';
-    $id('prLand').innerHTML='<span class="pr-vd"></span>'+(selH || (seg+'<span class="prsp"></span>'+trans+'<span class="pr-vd"></span>'+zoom+fit+undo));
+    $id('prLand').innerHTML='<span class="pr-vd"></span>'+(selH || (seg+pf+'<span class="prsp"></span>'+trans+'<span class="pr-vd"></span>'+zoom+fit+undo));
   } else {
     $id('prLand').innerHTML='';
-    $id('prTool').innerHTML=seg+'<span class="prsp"></span>'+zoom+fit+undo;
+    $id('prTool').innerHTML=seg+pf+'<span class="prsp"></span>'+zoom+fit+undo;
     $id('prFoot').innerHTML=selH || (trans+'<span class="prsp"></span><span id="prPos">'+prPosTxt(isPlaying&&prPhStep>=0?prPhStep:0)+'</span>');
   }
 }
@@ -108,9 +108,11 @@ function prZoomTxt(){
   const v=prV(prTr); return v.cw ? Math.round(v.cw*16/prVW()*100)+'%' : '';
 }
 prWin.addEventListener('click',e=>{
-  const m=e.target.closest('[data-pm]'); if(m){ if(m.dataset.pm!==prMode) prSetMode(m.dataset.pm); return; }
+  const m=e.target.closest('[data-pm]'); if(m){ if(m.dataset.pm!==prMode){ if(pfOpen()) pfClose(); prSetMode(m.dataset.pm); } return; }
   const b=e.target.closest('[data-pa]'); if(!b || !prTr) return; const a=b.dataset.pa, tr=prTr;
-  if(a==='play') $id('playBtn').click();
+  if(pfOpen() && (a==='undo'||a==='rec'||a==='klang'||a==='opt')) pfClose(); // Vorschau zurücknehmen, bevor anderes greift
+  if(a==='pf') pfShow(tr);
+  else if(a==='play') $id('playBtn').click();
   else if(a==='rec'){ prRec=!prRec; prRecSnap=false; if(prRec && prMode==='edit') prSetMode('play'); else prRenderChrome(); }
   else if(a==='solo'){ toggleTrackSolo(tr); prRenderChrome(); }
   else if(a==='undo'){ $id('taUndoBtn').click(); prSel=null; prRender(); }
@@ -179,7 +181,7 @@ function prDraw(){
   tr.events.forEach((e,i)=>{
     const ri=prR.indexOf(e.n); if(ri<0) return;
     const sel=e===prSel, room=(PATTERN_LENGTH-(e.s+e.l))*v.cw;
-    h+='<div class="prn'+(sel?' sel':'')+(e.a?' acc':'')+(e.h?' gen':'')+'" style="left:'+(e.s*v.cw+1)+'px;width:'+Math.max(4,e.l*v.cw-2)+'px;top:'+(ri*v.rh+1)+'px;height:'+Math.max(4,v.rh-2)+'px">'
+    h+='<div class="prn'+(sel?' sel':'')+(e.a?' acc':'')+(e.h?' gen':'')+(e.pf?' pf':'')+'" style="left:'+(e.s*v.cw+1)+'px;width:'+Math.max(4,e.l*v.cw-2)+'px;top:'+(ri*v.rh+1)+'px;height:'+Math.max(4,v.rh-2)+'px">'
       +(e.sl&&!isPoly(tr)?'~':'')+(sel?'<i class="prhd" style="right:'+(room<30?'2px':'-26px')+'"></i>':'')+'</div>';
   });
   box.innerHTML=h;

@@ -191,10 +191,7 @@ function tdStartCheck(){
       next+=per; i++; } };
   tick(); tdCheckTimer=setInterval(tick,50);
 }
-function tdLatency(){
-  let inp=0; try{ const st=micStream&&micStream.getAudioTracks()[0].getSettings(); if(st&&st.latency>0) inp=st.latency; }catch(e){}
-  return (audioCtx.baseLatency||0)+(audioCtx.outputLatency||0)+inp;
-}
+function tdLatency(){ return micLatency(); }
 function tdStopCheck(){ clearInterval(tdCheckTimer); tdCheckTimer=null; tdCheck.classList.remove('on'); }
 function tdBuffer(){
   const ab=audioCtx.createBuffer(1,tdRecLen,audioCtx.sampleRate), d=ab.getChannelData(0);

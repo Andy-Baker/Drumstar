@@ -39,6 +39,12 @@ async function ensureMicStream(){
   return micStream;
 }
 
+// Mikro-Eingang + Lautsprecher-Ausgang: um so viel kommt ein im Takt gespielter/gepfiffener Ton
+// später im Mikro an, als der Klang geplant war (Tempo erkennen, Einpfeifen #55)
+function micLatency(){
+  let inp=0; try{ const st=micStream&&micStream.getAudioTracks()[0].getSettings(); if(st&&st.latency>0) inp=st.latency; }catch(e){}
+  return (audioCtx.baseLatency||0)+(audioCtx.outputLatency||0)+inp;
+}
 function micErrorMessage(err){
   const inIframe = (()=>{ try{ return window.self!==window.top; }catch(e){ return true; } })();
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){

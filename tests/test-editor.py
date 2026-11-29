@@ -14,7 +14,7 @@ for(let i=1;i<=5;i++){const kx=1+(f-1)*i/5,ky=1+(g-1)*i/5;ev('pointermove',11,cx
 ev('pointerup',11,0,0);ev('pointerup',12,0,0);return document.getElementById('prZoomL').textContent;}"""
 async def main():
   async with async_playwright() as p:
-    b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream'])
     pg=await b.new_page(viewport={'width':390,'height':844}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m: m.type=='error' and errs.append(m.text[:200]))
     await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(1500)
@@ -597,6 +597,45 @@ async def main():
     ok('#80 Spielfläche Acid: Note an (richtige Tonhöhe, klingt), Gleiten, Filter folgt Y, Reso-Regler', lv['held'] and lv['f'] and lv['on']>0.01 and lv['glide'] and lv['det']>0 and abs(lv['q']-17)<0.01, lv)
     ok('#80 Spielfläche Acid: Loslassen blendet aus', lv['rel'] and lv['off']<lv['on']*0.1, lv)
     ok('#80 Piano Roll: Acid an/aus, Cosmic/Piano mit Handle rel()', lv['prHeld'] and lv['prBase'] and lv['prOff'] and lv['handles'], lv)
+    # Einpfeifen (#55): Knopf in der Werkzeugleiste, Sheet, Erkennung → Vorschau, Ersetzen/Dazu, Schließen stellt zurück, Übernehmen mit Undo
+    pf=await pg.evaluate("""(()=>{ window.__arrWas=arr.enabled; prOpen(__T.find(t=>t.id==='arp')); arr.enabled=true; prRenderChrome(); const songHides=!document.querySelector('#prTool [data-pa="pf"]'); arr.enabled=false; setPatternLength(32); const tr=__T.find(t=>t.id==='arp'); prOpen(tr); taSnapshot();
+      tr.events=[{s:4,n:3,l:2,v:.85,a:false,sl:false},{s:20,n:5,l:2,v:.85,a:false,sl:false}]; evTouch(tr); prRender();
+      const btn=document.querySelector('#prTool [data-pa="pf"]'); const out={btn:!!btn, songHides};
+      btn.click(); out.open=pfOpen() && prWin.classList.contains('pf') && getComputedStyle(document.getElementById('prFoot')).display==='none';
+      const sr=48000, x=new Float32Array(2048); for(let i=0;i<2048;i++) x[i]=.1*Math.sin(2*Math.PI*880*i/sr);
+      out.yin=Math.round(pitchYin(x,sr).m*10)/10; out.quiet=pitchYin(new Float32Array(2048),sr).m;
+      const sd=stepDuration(), mel=[[0,4,81.2],[4,4,83.8],[8,8,88.3]], fr=[]; // gepfiffen A5 C6 E6, leicht daneben
+      for(let p=0;p<16*sd;p+=1/47){ const m=mel.find(([s,l])=>p>=s*sd+.01 && p<(s+l)*sd-.04); fr.push({p, m:m?m[2]+.15*Math.sin(p*30):null, rms:m?.05:.001}); }
+      window.__pfFr=fr;
+      out.res=pfInject(fr,1);
+      out.ev=tr.events.map(e=>[e.s,e.n,e.l,!!e.pf]).sort((a,b)=>a[0]-b[0]);
+      out.scale=out.res.every(e=>pitchInScale(e.n,tr)); out.midi=out.res.map(e=>33+tr.rootNote+trOct(tr)+e.n);
+      out.red=document.querySelectorAll('#prCv .prn.pf').length;
+      document.querySelector('#pfGrid [data-v="4"]').click(); out.g4=PF.res.map(e=>e.s);
+      document.querySelector('#pfGrid [data-v="1"]').click();
+      document.querySelector('#pfIns [data-v="add"]').click(); out.add=tr.events.map(e=>e.s).sort((a,b)=>a-b);
+      document.querySelector('#pfIns [data-v="rep"]').click();
+      document.querySelector('#pfOct [data-o="1"]').click(); out.up=PF.res[0].n-out.res[0].n; document.querySelector('#pfOct [data-o="0"]').click();
+      document.getElementById('pfX').click(); out.back=tr.events.map(e=>[e.s,e.n]); out.closed=!pfOpen() && !prWin.classList.contains('pf');
+      pfInject(fr,1); document.getElementById('pfTake').click();
+      out.took=tr.events.map(e=>[e.s,e.n,+e.v.toFixed(2),!!e.pf]).sort((a,b)=>a[0]-b[0]); out.undo=!taUndoBtn.disabled; out.closed2=!pfOpen();
+      document.getElementById('taUndoBtn').click(); out.undone=tr.events.map(e=>e.s).sort((a,b)=>a-b);
+      return out; })()""")
+    ok('#55 Einpfeifen: Knopf in der Werkzeugleiste öffnet Sheet (Fuß weg), im Song kein Knopf', pf['btn'] and pf['open'] and pf['songHides'], pf)
+    ok('#55 YIN: 880 Hz = A5 (81), Stille = nichts', abs(pf['yin']-81)<0.1 and pf['quiet'] is None, (pf['yin'],pf['quiet']))
+    ok('#55 Erkennung: 3 Noten auf 0/4/8, Längen 4/4/8, in der Tonart, Acid-Lage', [e['s'] for e in pf['res']]==[0,4,8] and [e['l'] for e in pf['res']]==[4,4,8] and pf['scale'] and all(30<=m<=56 for m in pf['midi']), (pf['res'],pf['midi']))
+    ok('#55 Ersetzen nur im Bereich (Note auf 20 bleibt), Vorschau rot', pf['ev'][-1][:2]==[20,5] and len(pf['ev'])==4 and pf['red']==3 and sum(1 for e in pf['ev'] if e[3])==3, pf['ev'])
+    ok('#55 Raster 1/4, Dazu (einstimmig: alte Note auf 4 weicht), Oktave +', all(x%4==0 for x in pf['g4']) and pf['add']==[0,4,8,20] and pf['up']==12, (pf['g4'],pf['add'],pf['up']))
+    ok('#55 Schließen stellt Original her', pf['back']==[[4,3],[20,5]] and pf['closed'], pf['back'])
+    ok('#55 Übernehmen: Noten fest, Velocity Normal, Undo', len(pf['took'])==4 and all(e[2]==0.85 and not e[3] for e in pf['took']) and pf['undo'] and pf['closed2'] and pf['undone']==[4,20], (pf['took'],pf['undone']))
+    # Ablauf mit (Fake-)Mikro: Vorzähler → Aufnahme 1 Takt → Ende; danach alles zurück (stumm, Duck, Transport)
+    pfr=await pg.evaluate("""(async()=>{ const tr=__T.find(t=>t.id==='arp'); setBpm(160); document.querySelector('#prTool [data-pa="pf"]').click();
+      document.querySelector('#pfLen [data-v="1"]').click(); document.querySelector('#pfAcc [data-v="beat"]').click();
+      const b4=JSON.stringify(tr.events); document.getElementById('pfRec').click();
+      let seen={}; for(let i=0;i<80;i++){ await new Promise(r=>setTimeout(r,100)); seen[PF.st]=1; if((PF.st==='count'||PF.st==='rec')&&seen.mute==null){ seen.mute=recMute; seen.duck=+grpDuck.toFixed(3); seen.play=isPlaying; } if(PF.st==='res'||(PF.st==='idle'&&seen.rec)) break; }
+      const out={seen, st:PF.st, steps:PF.steps.length, mute:recMute, duck:grpDuck, play:isPlaying, frames:PF.frames.length, hint:document.getElementById('pfHint').textContent};
+      document.getElementById('pfX').click(); out.same=JSON.stringify(tr.events)===b4; setBpm(120); prClose(); arr.enabled=window.__arrWas; return out; })()""")
+    ok('#55 Aufnahme-Ablauf: Vorzähler → Aufnahme → fertig, Melodie stumm + Drums −12 dB nur währenddessen', pfr['seen'].get('count') and pfr['seen'].get('rec') and pfr['seen'].get('mute')==1 and abs(pfr['seen'].get('duck',0)-0.251)<0.01 and pfr['st'] in ('res','idle') and pfr['steps']==17 and pfr['mute']==0 and pfr['duck']==1 and not pfr['play'] and pfr['frames']>20 and pfr['same'], pfr)
     ok('Schrift überall ≥ 11 px (#19)', not fz.bad, fz.bad)
     ok('Keine Konsolenfehler', not errs, errs)
     await b.close()
