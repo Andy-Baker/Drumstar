@@ -1696,3 +1696,7 @@ html,body{min-height:100%;height:100%;}
 #prWin.land .pf-acts{margin-top:6px}#prWin.land .pf-acts button{min-height:38px}
 #prWin.land .pf-big{width:60px;height:60px}
 @media (max-width:860px){ #prWin.land.pf #prZoomL,#prWin.land #prZoomL{display:none} }
+.pf-curve{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.pf-curve path{fill:none;stroke:#ff9a9a;stroke-width:1.6;stroke-linejoin:round;opacity:.85}
+.pf-cnt .pf-lat{display:block;margin:2px 0 0}
+.pf-dbg{margin-top:4px;background:none;border:0;padding:4px 0;color:var(--blue-2);font:12px 'JetBrains Mono',monospace;text-decoration:underline;cursor:pointer}

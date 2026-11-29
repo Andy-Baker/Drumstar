@@ -184,6 +184,7 @@ function prDraw(){
     h+='<div class="prn'+(sel?' sel':'')+(e.a?' acc':'')+(e.h?' gen':'')+(e.pf?' pf':'')+'" style="left:'+(e.s*v.cw+1)+'px;width:'+Math.max(4,e.l*v.cw-2)+'px;top:'+(ri*v.rh+1)+'px;height:'+Math.max(4,v.rh-2)+'px">'
       +(e.sl&&!isPoly(tr)?'~':'')+(sel?'<i class="prhd" style="right:'+(room<30?'2px':'-26px')+'"></i>':'')+'</div>';
   });
+  h+=pfCurveHtml(v); // Einpfeifen: gehörte Tonhöhe (#55)
   box.innerHTML=h;
   const vh=prVel.clientHeight||40; let vb=''; const seen={};
   tr.events.forEach(e=>{ const o=seen[e.s]||(seen[e.s]={v:0,sel:false}); o.v=Math.max(o.v,e.v); if(e===prSel) o.sel=true; });

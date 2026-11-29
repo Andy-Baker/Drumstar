@@ -633,9 +633,18 @@ async def main():
       document.querySelector('#pfLen [data-v="1"]').click(); document.querySelector('#pfAcc [data-v="beat"]').click();
       const b4=JSON.stringify(tr.events); document.getElementById('pfRec').click();
       let seen={}; for(let i=0;i<80;i++){ await new Promise(r=>setTimeout(r,100)); seen[PF.st]=1; if((PF.st==='count'||PF.st==='rec')&&seen.mute==null){ seen.mute=recMute; seen.duck=+grpDuck.toFixed(3); seen.play=isPlaying; } if(PF.st==='res'||(PF.st==='idle'&&seen.rec)) break; }
-      const out={seen, st:PF.st, steps:PF.steps.length, mute:recMute, duck:grpDuck, play:isPlaying, frames:PF.frames.length, hint:document.getElementById('pfHint').textContent};
+      const out={seen, st:PF.st, steps:PF.steps.length, mute:recMute, duck:grpDuck, play:isPlaying, frames:PF.frames.length, hint:document.getElementById('pfHint').textContent,
+        lat:PF.lat, clicks:PF.clicks.length, audio:PF.audio?PF.audio.length:0};
+      const of=offerFileToViewer; let dump=null; offerFileToViewer=async(f,b)=>{ dump=await b.text(); }; pfDump(); await new Promise(r=>setTimeout(r,300)); offerFileToViewer=of; out.dump=dump;
       document.getElementById('pfX').click(); out.same=JSON.stringify(tr.events)===b4; setBpm(120); prClose(); arr.enabled=window.__arrWas; return out; })()""")
-    ok('#55 Aufnahme-Ablauf: Vorzähler → Aufnahme → fertig, Melodie stumm + Drums −12 dB nur währenddessen', pfr['seen'].get('count') and pfr['seen'].get('rec') and pfr['seen'].get('mute')==1 and abs(pfr['seen'].get('duck',0)-0.251)<0.01 and pfr['st'] in ('res','idle') and pfr['steps']==17 and pfr['mute']==0 and pfr['duck']==1 and not pfr['play'] and pfr['frames']>20 and pfr['same'], pfr)
+    dump=pfr.pop('dump',None)
+    ok('#55 Aufnahme-Ablauf: Vorzähler → Aufnahme → fertig, Melodie stumm + Drums −12 dB nur währenddessen', pfr['seen'].get('count') and pfr['seen'].get('rec') and pfr['seen'].get('mute')==1 and abs(pfr['seen'].get('duck',0)-0.251)<0.01 and pfr['st'] in ('res','idle') and pfr['steps']==17 and pfr['mute']==0 and pfr['duck']==1 and not pfr['play'] and pfr['frames']>20 and pfr['same'] and pfr['clicks']==4 and pfr['audio']>48000 and pfr['lat']>=0, pfr)
+    # Rohdaten sichern → Prüfstand spielt sie nach (node tests/pfeif-bench.js datei.json)
+    import subprocess, os as _os
+    dp=_os.path.join(_os.path.dirname(__file__),'out','einpfeifen-test.json'); _os.makedirs(_os.path.dirname(dp),exist_ok=True)
+    if dump: open(dp,'w').write(dump)
+    rp=subprocess.run(['node',_os.path.join(_os.path.dirname(__file__),'pfeif-bench.js'),dp],capture_output=True,text=True) if dump else None
+    ok('#55 Rohdaten sichern + Prüfstand liest sie', bool(dump) and rp.returncode==0 and 'BPM' in rp.stdout, (rp.stdout[-300:]+rp.stderr[-300:]) if rp else 'kein dump')
     ok('Schrift überall ≥ 11 px (#19)', not fz.bad, fz.bad)
     ok('Keine Konsolenfehler', not errs, errs)
     await b.close()
