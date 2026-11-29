@@ -225,13 +225,13 @@ function dtDetach(d){
   d.rows.forEach(r=>{ const t=TRACKS.find(x=>x.id===r); if(t) trDetach(t); delete drumSet.voices[r]; delete drumSet.buffers[r]; delete ROW_DT[r]; });
   const i=DRUM_TRACKS.indexOf(d); if(i>=0) DRUM_TRACKS.splice(i,1); grpRemove(d.id);
 }
-function dtEntry(d){ return {id:d.id, kind:d.kind, name:d.name, rows:d.rows.slice()}; }
+function dtEntry(d){ return {id:d.id, kind:d.kind, name:d.name, rows:d.rows.filter(r=>!rowIsX(r))}; } // hinzugefügte Zeilen: dtx (dxEntries)
 // Laden: weitere Drum-Spuren wie gespeichert (fehlt = keine). Vor Kits/Sets/Gruppen/Spuren aufrufen.
 function dtSync(list){
   if(!Array.isArray(list)) list=[];
   const ok=list.filter(e=>e && dtById(e.kind) && !dtExtra(dtById(e.kind)) && typeof e.id==='string' && new RegExp('^'+e.kind+'\\d+$').test(e.id) && e.id!==e.kind && Array.isArray(e.rows) && e.rows.length)
     .filter((e,i,a)=>a.findIndex(x=>x.id===e.id)===i).slice(0,DT_MAX_EXTRA);
-  const same=(d,e)=>d.kind===e.kind && d.rows.join()===dtCreate(e.kind,{id:e.id,rows:e.rows,name:e.name}).rows.join();
+  const same=(d,e)=>d.kind===e.kind && d.rows.filter(r=>!rowIsX(r)).join()===dtCreate(e.kind,{id:e.id,rows:e.rows,name:e.name}).rows.join();
   let changed=false;
   dtExtras().forEach(d=>{ const e=ok.find(x=>x.id===d.id); if(!e || !same(d,e)){ dtDetach(d); changed=true; } });
   ok.forEach(e=>{ let d=dtById(e.id);
@@ -243,6 +243,53 @@ function dtSync(list){
   if(!TRACKS[activeTrackIdx] || groupOfTrack(TRACKS[activeTrackIdx])!==patternGroup) activeTrackIdx=Math.max(0,TRACKS.findIndex(t=>groupOfTrack(t)===patternGroup));
   if(prIsOpen() && TRACKS.indexOf(prTr)<0) prClose();
   setPatternGroup(patternGroup, false); mixerRebuild();
+}
+// ---- Zeilen hinzufügen (#2 Stufe 3, Mockup docs/mockups/issue-2-zeilen.html A): im Set-Editor „+ Zeile hinzufügen“ ----
+// Höchstens DX_MAX Zeilen je Drum-Spur. Nur hinzugefügte Zeilen sind entfernbar. Sound gehört zur Zeile (bleibt beim Kit-Wechsel),
+// eigene Sets merken ihn (Set.x), gespeichert als data.dtx=[{d,x:[{id,xb}]}], Laden dxSync (fehlt = keine).
+const DX_MAX=16;
+const DX_ROLE_TPL={Kick:'bd',Snare:'sd','Hi-Hat':'ch',Tom:'lt',Becken:'cy',Perc:'mr'};
+function dxTpl(v){ return ROW_TPL[v] || ROW_TPL[DX_ROLE_TPL[ROLE_GROUP[VOICE_ROLE[v]]||'Perc']] || ROW_TPL.mr; }
+function dxSuffix(d){ return dtExtra(d) ? '_'+d.id.slice(d.kind.length) : ''; }
+function dxFull(d){ return d.rows.length>=DX_MAX; }
+function dxSetVoice(tr, o){ // Sound einer hinzugefügten Zeile: Ersatz-Stimme + Name folgen dem gewählten Kit-Sound
+  if(o) drumSet.voices[tr.id]=o; else delete drumSet.voices[tr.id];
+  if(o && o.t==='syn' && VOICE_FNS[o.v]){ tr.xb=o.v; tr.name=voiceName(o.v); tr.short=voiceShort(o.v); }
+}
+// o = Sound ({t:'syn',kitId,v} | {t:'smp',sampleId} | null), id = feste ID (Laden/Rückgängig), xb = Ersatz-Stimme
+function dxAdd(d, o, id, xb){
+  if(dxFull(d)) return null;
+  if(!id){ let k=1; while(TRACKS.some(t=>t.id==='x'+k+dxSuffix(d))) k++; id='x'+k+dxSuffix(d); }
+  if(TRACKS.some(t=>t.id===id)) return null;
+  xb=(o && o.t==='syn' && VOICE_FNS[o.v]) ? o.v : (VOICE_FNS[xb] ? xb : 'cl');
+  const T=dxTpl(xb), tr=Object.assign({}, T, {id, _def:Object.assign({},T._def), xb, name:voiceName(xb), short:voiceShort(xb)});
+  tr.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); tr.notes=new Array(PATTERN_LENGTH).fill(0); tr.slides=new Array(PATTERN_LENGTH).fill(false);
+  tr.muted=false; tr.solo=false; tr.pan=0; tr.feel=0; tr.reverbAmount=T._def.reverbAmount||0; tr.delaySend=T._def.delaySend||0;
+  tr.eqLowGain=0; tr.eqMidGain=0; tr.eqHighGain=0; tr.eqOn=true; tr.eqLc=0; tr.eqMf=EQ_MF_DEF; tr.fx=[];
+  const first=d.rows[0]; d.rows.push(id); ROW_DT[id]=d; dxSetVoice(tr, o);
+  let at=TRACKS.length; TRACKS.forEach((t,i)=>{ if(ROW_DT[t.id]===d) at=i+1; });
+  TRACKS.splice(at,0,tr); const nx=TRACKS[at+1]; ovRowMake(tr, nx ? trUi(nx).ovRow : null);
+  if(first && arr.clips[first]) arr.clips[id]=arr.clips[first].map(c=>{ const n=c.bars*16; return {start:c.start, bars:c.bars, steps:new Array(n).fill(0), notes:new Array(n).fill(0), slides:new Array(n).fill(false)}; }); // Song: leere Clips, damit die Zeile dort bearbeitbar ist
+  if(audioCtx) ensureTrackBuses();
+  if(o && o.t==='syn' && KITS[o.kitId] && KITS[o.kitId].samples && (!smp[o.kitId] || smp[o.kitId].state==='error')) smpLoad(o.kitId);
+  return tr;
+}
+function dxRemove(id){
+  const d=ROW_DT[id], t=TRACKS.find(x=>x.id===id); if(!d || !t || !rowIsX(id)) return;
+  if(isPlaying) stop();
+  trDetach(t); delete drumSet.voices[id]; delete drumSet.buffers[id]; delete ROW_DT[id]; d.rows.splice(d.rows.indexOf(id),1);
+}
+// Nach Hinzufügen/Entfernen: Gruppen, Mixer, Ansichten; sel = danach gewählte Zeile
+function dxChanged(d, sel){ melChanged(sel || TRACKS.find(t=>t.id===d.rows[0])); updateKitLabel(); }
+function dxEntries(){ return DRUM_TRACKS.map(d=>({d:d.id, x:d.rows.filter(rowIsX).map(r=>({id:r, xb:(TRACKS.find(t=>t.id===r)||{}).xb}))})).filter(e=>e.x.length); }
+// Laden: hinzugefügte Zeilen wie gespeichert (nach dtSync, vor drumSetApply und den Spurdaten)
+function dxSync(list){
+  if(!Array.isArray(list)) list=[];
+  let changed=false;
+  DRUM_TRACKS.forEach(d=>{ const e=list.find(x=>x && x.d===d.id), want=(e && Array.isArray(e.x) ? e.x : []).filter(x=>x && typeof x.id==='string' && rowIsX(x.id) && (x.id.match(/_(\d+)$/)||[,''])[1]===dxSuffix(d).slice(1));
+    d.rows.filter(rowIsX).forEach(r=>{ if(!want.some(x=>x.id===r)){ dxRemove(r); changed=true; } });
+    want.forEach(x=>{ const t=TRACKS.find(y=>y.id===x.id); if(t){ if(VOICE_FNS[x.xb]) t.xb=x.xb; return; } if(dxAdd(d, null, x.id, x.xb)) changed=true; }); });
+  if(changed){ arrGroupsBuild(); taResetUndo(); if(TRACKS[activeTrackIdx]==null) activeTrackIdx=0; setPatternGroup(patternGroup, false); mixerRebuild(); }
 }
 function dtNameFree(n, self){ return melNameFree(n, self); }
 function dtSuggest(kind){ const b=dtById(kind).name; for(let i=2;;i++) if(dtNameFree(b+' '+i)) return b+' '+i; }
@@ -257,6 +304,10 @@ function dtAddNew(o){
     trLoadSaved(tr, sv); trApplyNodes(tr);
     if(drumSet.voices[sr]) drumSet.voices[r]=JSON.parse(JSON.stringify(drumSet.voices[sr]));
     if(o.notes && arr.clips[sr]) arr.clips[r]=JSON.parse(JSON.stringify(arr.clips[sr])); });
+  if(o.src) o.src.rows.filter(rowIsX).forEach(sr=>{ const st=TRACKS.find(t=>t.id===sr); if(!st) return; // hinzugefügte Zeilen mitkopieren (#2)
+    const t=dxAdd(d, drumSet.voices[sr] ? JSON.parse(JSON.stringify(drumSet.voices[sr])) : null, null, st.xb); if(!t) return;
+    const sv=Object.assign(trSave(st), {id:t.id}); if(!o.notes){ sv.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); sv.notes=undefined; }
+    trLoadSaved(t, sv); if(o.notes && arr.clips[sr]) arr.clips[t.id]=JSON.parse(JSON.stringify(arr.clips[sr])); });
   if(o.src) drumSetLoadBuffers();
   if(audioCtx && FXG.g && FXG.g[d.id]){ grpFxRebuild(d.id); grpUpdate(d.id); }
   dtSelect(d);
@@ -265,12 +316,13 @@ function dtAddNew(o){
 function dtDelete(d){
   if(isPlaying) stop();
   const snap={e:dtEntry(d), kit:d.kit, set:Object.assign({},d.set), grp:JSON.parse(JSON.stringify(grps[d.id]||{})),
-    rows:d.rows.map(r=>{ const t=TRACKS.find(x=>x.id===r); return {sv:trSave(t), v:drumSet.voices[r] ? JSON.parse(JSON.stringify(drumSet.voices[r])) : null, c:arr.clips[r] ? JSON.parse(JSON.stringify(arr.clips[r])) : null}; })};
+    rows:d.rows.map(r=>{ const t=TRACKS.find(x=>x.id===r); return {sv:trSave(t), xb:t.xb, v:drumSet.voices[r] ? JSON.parse(JSON.stringify(drumSet.voices[r])) : null, c:arr.clips[r] ? JSON.parse(JSON.stringify(arr.clips[r])) : null}; })};
   dtDetach(d); patternGroup='drums'; melChanged(TRACKS.find(t=>t.id===DRUM_TRACKS[0].rows[0]));
   hmToast(snap.e.name+' gelöscht', true, ()=>{
     if(dtById(snap.e.id) || dtExtras().length>=DT_MAX_EXTRA) return;
     const n=dtCreate(snap.e.kind, {id:snap.e.id, name:snap.e.name, rows:snap.e.rows, kit:snap.kit}); n.set=snap.set; dtAttach(n, snap.grp);
     n.rows.forEach((r,i)=>{ const s=snap.rows[i], t=TRACKS.find(x=>x.id===r); trLoadSaved(t, s.sv); trApplyNodes(t); if(s.v) drumSet.voices[r]=s.v; if(s.c) arr.clips[r]=s.c; });
+    snap.rows.slice(n.rows.length).forEach(s=>{ const t=dxAdd(n, s.v, s.sv.id, s.xb); if(!t) return; trLoadSaved(t, s.sv); trApplyNodes(t); if(s.c) arr.clips[t.id]=s.c; }); // hinzugefügte Zeilen (#2)
     drumSetLoadBuffers(); if(audioCtx && FXG.g && FXG.g[n.id]){ grpFxRebuild(n.id); grpUpdate(n.id); } dtSelect(n);
   });
 }

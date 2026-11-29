@@ -232,7 +232,7 @@ function trSwap(tr){
   if(!o){ const m=rowDefVoice(tr.id); return m!==b ? m : null; } // Standard-Belegung des Basis-Kits (z. B. Latin auf PERC)
   return (o.t==='syn' && o.v && o.v!==b && VOICE_FNS[o.v]) ? o.v : null;
 }
-function trVoice(tr){ return trSwap(tr)||rowBase(tr.id); }
+function trVoice(tr){ return trSwap(tr)||tr.xb||rowBase(tr.id); }
 function trLabel(tr){ const s=trSwap(tr); return s ? voiceName(s) : tr.name; }
 function trShort(tr){ const s=trSwap(tr); return s ? voiceShort(s) : (tr.short||rowBase(tr.id).toUpperCase()); }
 function trRole(tr){ return VOICE_ROLE[trVoice(tr)]||'perc'; }

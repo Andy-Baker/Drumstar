@@ -133,7 +133,7 @@ const kitConfirm=document.getElementById('kitConfirm'), kcText=document.getEleme
 const DS_IDS=['bd','sd','ch','oh','lt','ht','rs','hc','cy','rd','cb','cl','mr'];
 // #68: Kit-Taste, Kit-Auswahl und Set-Editor wirken auf die gewählte Drum-Spur (DRUMS bzw. PERC)
 function dtActive(){ return (typeof patternGroup!=='undefined' && dtById(patternGroup)) || DRUM_TRACKS[0]; }
-const dtCustom=d=>!d.set.name && d.rows.some(r=>drumSet.voices[r]);
+const dtCustom=d=>!d.set.name && d.rows.some(r=>!rowIsX(r) && drumSet.voices[r]); // hinzugefügte Zeilen (#2) zählen nicht: sie behalten ihren Sound
 function kitFits(k, d){ // Kit spielt mindestens eine Zeile der Spur selbst (eigene Stimme oder Standard-Belegung)
   const K=KITS[k], own=dsKitVoices(k); return d.rows.some(r=>(K.rows && K.rows[rowBase(r)]) || own.indexOf(rowBase(r))>=0);
 }
@@ -205,8 +205,9 @@ async function dsSaveCurrent(){
   const d=dtActive(), S=d.set;
   const others=new Set((await dsAll()).filter(s=>s.id!==S.id && s.kind===d.kind).map(s=>s.name));
   const name=uniqueName((S.name||'').trim()||'Mein '+d.setT, others), id=S.id||genId(), v={};
-  d.rows.forEach(r=>{ if(drumSet.voices[r]) v[rowBase(r)]=JSON.parse(JSON.stringify(drumSet.voices[r])); }); // Set unter Stimme ab Werk (#70: passt in jede Spur der Art)
-  await dsPut({id, kind:d.kind, name, savedAt:Date.now(), baseKitId:d.kit, voices:v});
+  d.rows.forEach(r=>{ if(!rowIsX(r) && drumSet.voices[r]) v[rowBase(r)]=JSON.parse(JSON.stringify(drumSet.voices[r])); }); // Set unter Stimme ab Werk (#70: passt in jede Spur der Art)
+  const x=d.rows.filter(r=>rowIsX(r) && drumSet.voices[r]).map(r=>JSON.parse(JSON.stringify(drumSet.voices[r]))); // hinzugefügte Zeilen (#2)
+  await dsPut(Object.assign({id, kind:d.kind, name, savedAt:Date.now(), baseKitId:d.kit, voices:v}, x.length?{x}:{}));
   d.set={id, name, dirty:false}; updateKitLabel(); return name;
 }
 function dsMarkDirty(rowId){ (rowId ? dtOfRow(rowId) : dtActive()).set.dirty=true; updateKitLabel(); dsDirty.textContent='● ungespeicherte Änderungen'; }
@@ -222,7 +223,7 @@ document.getElementById('kcSave').addEventListener('click', async ()=>{ kitConfi
 document.getElementById('kcDiscard').addEventListener('click', ()=>{ kitConfirm.classList.remove('open'); dtActive().set.dirty=false; const f=kitPending; kitPending=null; if(f) f(); });
 document.getElementById('kcCancel').addEventListener('click', ()=>{ kitConfirm.classList.remove('open'); kitPending=null; });
 function closeKitPicker(){ kitPickerOverlay.classList.remove('open'); syncBottomBarVisibility(); }
-function dtClear(d){ d.rows.forEach(r=>{ delete drumSet.voices[r]; delete drumSet.buffers[r]; }); }
+function dtClear(d){ d.rows.forEach(r=>{ if(rowIsX(r)) return; delete drumSet.voices[r]; delete drumSet.buffers[r]; }); } // hinzugefügte Zeilen (#2) behalten ihren Sound
 function applyStandardKit(kitId){ // nur die gewählte Drum-Spur; die anderen behalten Kit und Set
   const d=dtActive(); d.kit=kitId; dtClear(d); d.set={id:null,name:null,dirty:false};
   updateKitLabel(); closeKitPicker();
@@ -230,7 +231,11 @@ function applyStandardKit(kitId){ // nur die gewählte Drum-Spur; die anderen be
 async function applyOwnSet(s){
   const d=dtActive(), V=s.voices||{};
   if(KITS[s.baseKitId]) d.kit=s.baseKitId;
-  dtClear(d); d.rows.forEach(r=>{ const b=rowBase(r); if(V[b]) drumSet.voices[r]=JSON.parse(JSON.stringify(V[b])); });
+  dtClear(d); d.rows.forEach(r=>{ const b=rowBase(r); if(!rowIsX(r) && V[b]) drumSet.voices[r]=JSON.parse(JSON.stringify(V[b])); });
+  // Hinzugefügte Zeilen des Sets kommen mit (#2); vorhandene behalten ihren Sound, gleiche Sounds nicht doppelt
+  const same=(a,b)=>a && b && a.t===b.t && (a.t==='smp' ? a.sampleId===b.sampleId : a.kitId===b.kitId && a.v===b.v);
+  let added=false; (Array.isArray(s.x)?s.x:[]).forEach(o=>{ if(!o || d.rows.some(r=>rowIsX(r) && same(drumSet.voices[r],o))) return; if(dxAdd(d, JSON.parse(JSON.stringify(o)))) added=true; });
+  if(added) dxChanged(d);
   d.set={id:s.id,name:s.name,dirty:false};
   updateKitLabel(); await drumSetLoadBuffers();
 }
@@ -238,7 +243,7 @@ async function kitPickerRefresh(){
   const d=dtActive(), custom=dtCustom(d);
   kitPickerOverlay.classList.toggle('perc', d.kind==='perc');
   $id('kpTitle').textContent=d.kitT; $id('kpOwnT').textContent=d.ownT;
-  $id('kpFor').textContent='für '+d.rows.map(r=>r.toUpperCase()).join(' · ');
+  $id('kpFor').textContent='für '+d.rows.map(r=>{ const t=rowIsX(r)&&TRACKS.find(x=>x.id===r); return t ? trShort(t) : r.toUpperCase(); }).join(' · ');
   Object.keys(KITS).forEach(k=>{ const c=KITS[k]._chip; if(!c) return;
     const K=KITS[k]; c.hidden=!kitFits(k,d); c.style.order=K.rows && d.rows.some(r=>K.rows[r]) ? -1 : 0; // eigens für diese Spur gebaut: nach oben
     c.classList.toggle('active', !d.set.name && !custom && k===d.kit); });
@@ -318,23 +323,54 @@ function dsKitVoices(k){ // Stimmen, die ein Kit wirklich eigen spielt (Sample-K
 function dsRender(){
   dsRows.innerHTML='';
   [dtActive()].forEach(D=>{ // #68: nur die Zeilen der gewählten Drum-Spur; #70: Reihenfolge nach Stimme ab Werk, Farbe nach Art
-    const gk=D.kind, ids=D.rows.slice().sort((a,b)=>DS_IDS.indexOf(rowBase(a))-DS_IDS.indexOf(rowBase(b))); if(!ids.length) return;
+    const ord=r=>rowIsX(r) ? 100+D.rows.indexOf(r) : DS_IDS.indexOf(rowBase(r)); // hinzugefügte Zeilen (#2) unten
+    const gk=D.kind, ids=D.rows.slice().sort((a,b)=>ord(a)-ord(b)); if(!ids.length) return;
     const h=document.createElement('div'); h.className='ds-grp ds-grp-'+gk; h.innerHTML='<i></i>'+D.name; dsRows.appendChild(h);
     ids.forEach(id=>{
       const tr=TRACKS.find(t=>t.id===id), v=drumSet.voices[id], sw=trSwap(tr), d=document.createElement('div');
-      d.className='ds-row ds-'+gk+(v?' sw':'');
+      const X=rowIsX(id); d.className='ds-row ds-'+gk+(v?' sw':'')+(X?' ds-x':'');
       let name, sub, smp=false;
       if(v && v.t==='smp'){ smp=true; name=(drumSet.buffers[id] && drumSet.buffers[id].name) || 'Sample (lädt…)'; sub=drumSet.buffers[id] ? 'Sample · aus Bibliothek' : 'Sample fehlt — Synth als Ersatz'; }
       else if(v){ name=dsVName(trVoice(tr)); sub=KITS[v.kitId].name; }
       else { name=trLabel(tr); sub=KITS[rowKit(id)].name+' (Original)'; }
-      d.innerHTML='<b>'+trShort(tr)+(sw?'<s>statt '+rowBase(id).toUpperCase()+'</s>':'')+'</b><div class="ds-src'+(smp?' smp':'')+'"><span></span><small>'+(smp?'':'<em class="ds-rl">'+dsVGroup(trVoice(tr))+'</em>')+'<i></i></small></div><button class="ds-pv" aria-label="Anhören">'+UI_IC.play+'</button>';
+      if(X && !v){ name=dsVName(trVoice(tr)); sub='noch kein Sound gewählt'; }
+      d.innerHTML='<b>'+trShort(tr)+(sw&&!X?'<s>statt '+rowBase(id).toUpperCase()+'</s>':'')+'</b><div class="ds-src'+(smp?' smp':'')+'"><span></span><small>'+(smp?'':'<em class="ds-rl">'+dsVGroup(trVoice(tr))+'</em>')+'<i></i></small></div><button class="ds-pv" aria-label="Anhören">'+UI_IC.play+'</button>';
       d.querySelector('span').textContent=name; d.querySelector('small i').textContent=sub;
       d.querySelector('.ds-pv').onclick=e=>{ e.stopPropagation(); dsPreview(id); };
       d.onclick=()=>dsOpenSheet(id); dsRows.appendChild(d);
     });
+    const full=dxFull(D), b=document.createElement('button'); b.className='ds-addrow'; b.disabled=full; // #2 Stufe 3, Mockup A
+    b.innerHTML=TR_IC.plus+(full?'Höchstens '+DX_MAX+' Zeilen':'Zeile hinzufügen'); b.onclick=()=>dxStart(D); dsRows.appendChild(b);
   });
 }
+// Neue Zeile: erst anlegen (spielt vorläufig Claves), dann Sound wählen; ✕ ohne Wahl nimmt sie wieder weg
+let dxPending=null;
+function dxStart(d){
+  const tr=dxAdd(d, null); if(!tr) return; dxPending=tr.id; dxChanged(d, tr); dsRender();
+  dsOpenSheet(tr.id); dsShT.textContent='Neue Zeile · Sound wählen';
+}
+function dxPicked(id){ // nach der Sound-Wahl einer neuen Zeile
+  if(dxPending!==id) return false; dxPending=null; dsSheet.classList.remove('open');
+  const tr=TRACKS.find(t=>t.id===id), d=ROW_DT[id]; dsMarkDirty(id); trNamesRefresh(); dsRender();
+  hmToast(trLabel(tr)+' als Zeile hinzugefügt', true, ()=>{ dxRemove(id); dxChanged(d); dsRender(); });
+  return true;
+}
+function dxCancel(){ if(!dxPending) return; const id=dxPending, d=ROW_DT[id]; dxPending=null; dxRemove(id); if(d) dxChanged(d); dsRender(); }
+function dxDelete(id){ // hinzugefügte Zeile entfernen, Rückgängig im Toast
+  const t=TRACKS.find(x=>x.id===id), d=ROW_DT[id]; if(!t || !d) return;
+  const keep={sv:trSave(t), xb:t.xb, v:drumSet.voices[id] ? JSON.parse(JSON.stringify(drumSet.voices[id])) : null, c:arr.clips[id] ? JSON.parse(JSON.stringify(arr.clips[id])) : null, name:trLabel(t)};
+  dsSheet.classList.remove('open'); dxRemove(id); dsMarkDirty(d.rows[0]); dxChanged(d); dsRender();
+  hmToast(keep.name+' entfernt', true, async()=>{ const n=dxAdd(d, keep.v, id, keep.xb); if(!n) return; trLoadSaved(n, keep.sv); trApplyNodes(n); if(keep.c) arr.clips[id]=keep.c;
+    if(keep.v && keep.v.t==='smp') await drumSetLoadBuffers(); dxChanged(d, n); if(drumSetOverlay.classList.contains('open')) dsRender(); });
+}
 function dsPick(id, o){ // o = {t:'syn',kitId,v} oder null = Original; Rückgängig im Toast
+  if(rowIsX(id)){ // hinzugefügte Zeile (#2): kein Original, Name/Ersatz-Stimme folgen dem Sound
+    const tr=TRACKS.find(t=>t.id===id), prev=drumSet.voices[id], pxb=tr.xb; if(!o) return;
+    dxSetVoice(tr, o); delete drumSet.buffers[id]; dsPreview(id); if(dxPicked(id)) return;
+    dsMarkDirty(id); trNamesRefresh(); dsRender(); dsRenderList();
+    hmToast(trShort(tr)+' spielt jetzt '+dsVName(trVoice(tr))+' · '+KITS[o.kitId].name, true, ()=>{ dxSetVoice(tr, prev); if(!prev || prev.t!=='syn'){ tr.xb=pxb; tr.name=voiceName(pxb); tr.short=voiceShort(pxb); } trNamesRefresh(); dsRender(); if(dsSheet.classList.contains('open')) dsRenderList(); });
+    return;
+  }
   const S=dtOfRow(id).set, prev=drumSet.voices[id], wasDirty=S.dirty;
   if(o && o.kitId===rowKit(id) && o.v===rowDefVoice(id)) o=null; // = Original
   if(o){ if(o.v===rowBase(id)) o={t:'syn',kitId:o.kitId}; drumSet.voices[id]=o; } else delete drumSet.voices[id];
@@ -357,7 +393,7 @@ async function dsRenderList(){
     const on=dsChips.querySelector('.on'); if(on) on.scrollIntoView({block:'nearest',inline:'center'});
     const pv=(o)=>{ const b=document.createElement('button'); b.className='ds-ipv'; b.innerHTML=UI_IC.play; b.setAttribute('aria-label','Anhören'); b.onclick=e=>{ e.stopPropagation(); dsPreview(id,o); }; return b; };
     const base=document.createElement('div'); base.className='ds-it base'+(!v?' on':''); base.innerHTML='<span class="grow">↺ Original<small>'+KITS[rowKit(id)].name+' · '+dsVName(rowDefVoice(id))+'</small></span>';
-    base.appendChild(pv(null)); base.onclick=()=>dsPick(id,null); dsList.appendChild(base);
+    base.appendChild(pv(null)); base.onclick=()=>dsPick(id,null); if(!rowIsX(id)) dsList.appendChild(base); // hinzugefügte Zeile: kein Original
     Object.keys(KITS).forEach(k=>{
       const vs=dsKitVoices(k).filter(x=>dsFilt==='all' || dsVGroup(x)===dsFilt); if(!vs.length) return;
       const h=document.createElement('div'); h.className='ds-kit'; h.textContent=KITS[k].name+(KITS[k].samples?' · gesampelt':''); dsList.appendChild(h);
@@ -367,7 +403,7 @@ async function dsRenderList(){
         const o={t:'syn',kitId:k,v:x}; it.appendChild(pv(o)); it.onclick=()=>dsPick(id,o); dsList.appendChild(it);
       });
     });
-    if(dsList.children.length===1){ const e=document.createElement('div'); e.className='ds-it'; e.textContent='Keine Sounds mit dieser Rolle'; dsList.appendChild(e); }
+    if(dsList.children.length===(rowIsX(id)?0:1)){ const e=document.createElement('div'); e.className='ds-it'; e.textContent='Keine Sounds mit dieser Rolle'; dsList.appendChild(e); }
   } else {
     const items=await listSampleLibrary(), selId=v && v.t==='smp' ? v.sampleId : null;
     const row=(e,sub)=>{
@@ -375,7 +411,7 @@ async function dsRenderList(){
       const nm=document.createElement('span'); nm.className='grow'; nm.textContent=e.name||'Sample'; it.appendChild(nm);
       const del=document.createElement('button'); del.innerHTML=UI_IC.del; del.title='Sample löschen'; del.setAttribute('aria-label','Sample löschen');
       del.onclick=ev=>{ ev.stopPropagation(); smpLibDelete(e); }; it.appendChild(del);
-      it.onclick=async()=>{ drumSet.voices[id]={t:'smp',sampleId:e.id}; dsMarkDirty(id); await drumSetLoadBuffers(); dsRender(); dsRenderList(); dsPreview(id); }; dsList.appendChild(it);
+      it.onclick=async()=>{ drumSet.voices[id]={t:'smp',sampleId:e.id}; dsMarkDirty(id); await drumSetLoadBuffers(); dsPreview(id); if(dxPicked(id)) return; dsRender(); dsRenderList(); }; dsList.appendChild(it);
     };
     smpLibGroup(items).forEach(({e,kids})=>{
       row(e, false); if(!kids.length) return;
@@ -405,17 +441,19 @@ async function smpLibDelete(e){
 }
 function dsOpenSheet(id){
   dsCur=id; const v=drumSet.voices[id], tr=TRACKS.find(t=>t.id===id); dsMode=(v && v.t==='smp')?'smp':'syn';
-  dsFilt=dsVGroup(trVoice(tr)); // vorausgewählt: Rolle der Zeile
-  dsShT.textContent=id.toUpperCase()+' · Sound wählen'; dsSheet.classList.add('open'); dsList.scrollTop=0; dsRenderList();
+  dsFilt=dxPending===id ? 'all' : dsVGroup(trVoice(tr)); // vorausgewählt: Rolle der Zeile (neue Zeile: alle)
+  dsShT.textContent=(rowIsX(id)?trShort(tr):id.toUpperCase())+' · Sound wählen'; dsSheet.classList.add('open'); dsList.scrollTop=0; dsRenderList();
+  const old=$id('dsDelRow'); if(old) old.remove();
+  if(rowIsX(id) && dxPending!==id){ const b=document.createElement('button'); b.id='dsDelRow'; b.className='ds-delrow'; b.innerHTML=TR_IC.del+'Zeile entfernen'; b.onclick=()=>dxDelete(id); dsSheet.appendChild(b); } // nur hinzugefügte Zeilen (#2)
 }
 dsSeg.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{ dsMode=b.dataset.m; dsRenderList(); }));
-document.getElementById('dsShX').addEventListener('click', ()=>dsSheet.classList.remove('open'));
+document.getElementById('dsShX').addEventListener('click', ()=>{ dsSheet.classList.remove('open'); dxCancel(); });
 dsName.addEventListener('input', ()=>{ dtActive().set.name=dsName.value; dsMarkDirty(); });
 document.getElementById('dsSave').addEventListener('click', async ()=>{
   if(!dsName.value.trim()){ dsSay('Bitte einen Namen eingeben'); return; }
   dtActive().set.name=dsName.value; const n=await dsSaveCurrent(); dsName.value=n; dsDirty.textContent=''; dsSay('„'+n+'“ gespeichert');
 });
-document.getElementById('dsCloseBtn').addEventListener('click', ()=>{ dsSheet.classList.remove('open'); drumSetOverlay.classList.remove('open'); syncBottomBarVisibility(); });
+document.getElementById('dsCloseBtn').addEventListener('click', ()=>{ dsSheet.classList.remove('open'); dxCancel(); drumSetOverlay.classList.remove('open'); syncBottomBarVisibility(); });
 updateKitLabel();
 
 // ---- v76: Karte „Aktueller Beat“ ----

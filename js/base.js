@@ -16,6 +16,9 @@ const dtById=id=>DRUM_TRACKS.find(d=>d.id===id)||null;
 const rowBase=id=>id.replace(/_\d+$/,'');
 const DT_MAX_EXTRA=3; // zusätzliche Drum-/Perc-Spuren (Handy-Last, Speicher der Sample-Kits)
 const dtOfRow=id=>ROW_DT[id]||DRUM_TRACKS[0];
+// Hinzugefügte Zeilen (#2 Stufe 3): ID „x<k>“ (DRUMS/PERC) bzw. „x<k>_<n>“ (weitere Spur n). Spielen immer einen gewählten Sound
+// (drumSet.voices), behalten ihn beim Kit-Wechsel; tr.xb = Ersatz-Stimme/Vorlage, falls keiner gesetzt ist.
+const rowIsX=id=>/^x\d+(_\d+)?$/.test(id);
 
 // Kurzform für document.getElementById (wird schon beim Laden gebraucht, daher hier)
 function $id(id){ return document.getElementById(id); }

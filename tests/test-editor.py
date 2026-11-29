@@ -251,6 +251,35 @@ async def main():
       T('oh').steps[0]=VEL_NORMAL; const oh=await tail(); T('ch_2').steps[2]=VEL_NORMAL; const other=await tail(); T('ch_2').steps[2]=0; T('ch').steps[2]=VEL_NORMAL; const same=await tail();
       applyPatternData(base); const back=[G(), GRP_KEYS.join(',')];
       return {add,kit,beat,fill,perc,del,und,lo,ls,full,menu,orig,choke:[oh,other,same],back}; })()""")
+    # Zeilen hinzufügen (#2 Stufe 3, Variante A): Set-Editor, Sound wählen, Kit-Wechsel behält Sound, Set/Speichern/Laden, Entfernen + Rückgängig, max. 16
+    rx=await pg.evaluate("""(async()=>{ const T=id=>TRACKS.find(t=>t.id===id), D=dtById('drums'), P=dtById('perc');
+      const base=JSON.parse(JSON.stringify(collectPatternData('t0','t0')));
+      setPatternGroup('drums',true); openSetEditor(); const btn=document.querySelector('#dsRows .ds-addrow'); btn.click();
+      const pend=[dxPending, $id('dsSheet').classList.contains('open'), $id('dsShT').textContent, !!document.querySelector('#dsList .ds-it.base'), !$id('dsDelRow')];
+      dsPick('x1',{t:'syn',kitId:'latin',v:'cgh'}); const x=T('x1');
+      const add=[dxPending, $id('dsSheet').classList.contains('open'), trVoice(x), trShort(x), trGrp(x), D.rows.join(','), ARR_GROUPS.find(g=>g.id==='drums').ids.length, document.querySelectorAll('#dsRows .ds-row.ds-x').length];
+      x.steps[0]=VEL_NORMAL; x.steps[6]=VEL_NORMAL;
+      applyStandardKit('fm909'); const kit=[trVoice(x), voiceKitId('x1'), dtCustom(D)];
+      dtActive().set.name='Conga Set'; await dsSaveCurrent(); const sets=await dsAll(); const st=sets.find(z=>z.name==='Conga Set'); const setx=JSON.stringify(st.x);
+      const sd=JSON.parse(JSON.stringify(collectPatternData('s','s')));
+      openSetEditor(); dsOpenSheet('x1'); const hasDel=!!$id('dsDelRow'); dxDelete('x1'); const del=[!T('x1'), D.rows.length]; hmToastFn(); const und=[!!T('x1'), T('x1') && T('x1').steps.filter(v=>v>0).length, trVoice(T('x1'))];
+      applyPatternData(base); const lo=[!T('x1'), D.rows.length];
+      applyPatternData(sd); const ls=[!!T('x1'), T('x1').steps.filter(v=>v>0).length, trVoice(T('x1')), T('x1').xb];
+      applyPatternData(base); setPatternGroup('drums',true); await applyOwnSet(st); const fromSet=[D.rows.filter(rowIsX).length, trVoice(T(D.rows.filter(rowIsX)[0]))];
+      applyPatternData(base); openSetEditor(); document.querySelector('#dsRows .ds-addrow').click(); const cid=dxPending; $id('dsShX').click(); const cancel=[!T(cid), dxPending, D.rows.length];
+      setPatternGroup('perc',true); openSetEditor(); let n=0; while(!dxFull(P) && n<20){ dxAdd(P,{t:'syn',kitId:'rock',v:'cl'}); n++; } dsRender(); const full=[P.rows.length, document.querySelector('#dsRows .ds-addrow').disabled];
+      applyPatternData(base); dxAdd(D,{t:'syn',kitId:'latin',v:'tb'}); T('x1').steps[2]=VEL_NORMAL; const d2=dtAddNew({kind:'drums',name:'DRUMS 2',rows:['bd'],src:D,notes:true}); const cp=[d2.rows.join(','), trVoice(T('x1_2')), T('x1_2').steps[2]>0];
+      grpSelRender(); const lbl=[...document.querySelectorAll('#grpMenu > button')].find(b=>/^DRUMS/.test(b.textContent)).querySelector('small').textContent;
+      applyPatternData(base); $id('dsCloseBtn').click(); setPatternGroup('drums',true);
+      return {pend,add,kit,setx,del,hasDel,und,lo,ls,fromSet,cancel,full,cp,lbl}; })()""")
+    ok('#2 Zeile hinzufügen: neue Zeile, Sound-Auswahl ohne Original/Entfernen', rx['pend'][0]=='x1' and rx['pend'][1] and 'Neue Zeile' in rx['pend'][2] and not rx['pend'][3] and rx['pend'][4], rx['pend'])
+    ok('#2 Sound gewählt: Conga, eigene Zeile in DRUMS (Gruppe, Song, Set-Editor)', rx['add'][0] is None and not rx['add'][1] and rx['add'][2]=='cgh' and rx['add'][4]=='drums' and rx['add'][5].endswith(',x1') and rx['add'][6]==9 and rx['add'][7]==1, rx['add'])
+    ok('#2 Kit-Wechsel: hinzugefügte Zeile behält Sound, zählt nicht als „angepasst“', rx['kit']==['cgh','latin',False], rx['kit'])
+    ok('#2 eigenes Set merkt hinzugefügte Zeile, Set laden legt sie an', 'cgh' in rx['setx'] and rx['fromSet']==[1,'cgh'], [rx['setx'],rx['fromSet']])
+    ok('#2 Entfernen (nur hinzugefügte) + Rückgängig mit Noten', rx['hasDel'] and rx['del']==[True,8] and rx['und']==[True,2,'cgh'], [rx['del'],rx['und']])
+    ok('#2 Speichern/Laden: alter Stand ohne Zeile, eigener Stand mit Noten + Sound', rx['lo']==[True,8] and rx['ls']==[True,2,'cgh','cgh'], [rx['lo'],rx['ls']])
+    ok('#2 ✕ ohne Wahl nimmt neue Zeile weg; höchstens 16 Zeilen', rx['cancel']==[True,None,8] and rx['full']==[16,True], [rx['cancel'],rx['full']])
+    ok('#2 Spur kopieren nimmt hinzugefügte Zeile mit', rx['cp'][0]=='bd_2,x1_2' and rx['cp'][1]=='tb' and rx['cp'][2] is True, rx['cp'])
     ok('#70 Drum-Spur mit gewählten Zeilen: Stimme/Rolle/Name ab Werk, eigenes Kit, Noten kopiert, eigene Gruppe',
        r['add'][0]=='drums(8),drums2(4),perc(5),acid(1),cosmic(1),piano(1)' and r['add'][1]=='bd:kick:BD:fm909 sd:snare:SD:fm909 ch:hat:CH:fm909 oh:openhat:OH:fm909'
        and r['add'][2] is True and r['add'][3]=='drums2' and r['add'][4]=='drums2' and r['add'][5]=='drums,perc,drums2', r['add'])
