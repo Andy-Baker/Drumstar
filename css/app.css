@@ -580,7 +580,7 @@
   #sePlayHint{ font-size:11px; color:var(--dim); margin:-4px 2px 0; flex-shrink:0; }
   #seActionsRow{ display:flex; gap:8px; flex-shrink:0; }
   #seActionsRow button{ flex:1; min-height:46px; border-radius:9px; font-weight:700; font-size:13px; cursor:pointer; }
-  #sePreviewBtn{ border:1px solid rgba(255,255,255,.12); background:transparent; color:var(--dim); }
+  #sePreviewBtn{ border:1px solid rgba(63,169,255,.45); background:rgba(63,169,255,.1); color:var(--blue-2); min-height:44px; min-width:118px; padding:0 12px; border-radius:9px; font-weight:700; font-size:13px; cursor:pointer; flex-shrink:0; } /* direkt unter der Welle (Handytest: vorher ganz unten) */
   #seSaveBtn{ border:1px solid rgba(63,169,255,.5); background:rgba(63,169,255,.18); color:var(--blue-2); }
   #seSaveBtn:active, #sePreviewBtn:active{ transform:scale(.97); }
 
