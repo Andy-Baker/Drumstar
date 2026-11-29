@@ -188,6 +188,20 @@ async def main():
     ok('Wirbel: einfacher Step = 1 Anschlag', len(o1)==1, o1)
     ok('Wirbel ×3: 3 Anschläge im Abstand ~50 ms', len(o3)==3 and all(abs((o3[i+1]-o3[i])-0.05)<0.012 for i in range(2)), o3)
     ok('Wirbel ×2 auf Step 5: 32tel (Abstand ~75 ms) nach der Kick', len(o2)==3 and abs((o2[2]-o2[1])-0.075)<0.012 and abs((o2[1]-o2[0])-0.6)<0.012, o2)
+    # Swing im Export wie live (#82): ungerade Steps um swing×Step versetzt, Raster/Gesamtlänge gleich (100 BPM: Step 0,15 s, Swing 0,3 → +45 ms)
+    async def exsw(pat,sw):
+      r=await pg.evaluate("([k,p,s])=>__audio.exportPattern(k,p,100,null,s)",['rock',S(pat),sw]); return r
+    sa=await exsw({'sd':{0:3,1:3,15:3}},0); sb=await exsw({'sd':{0:3,1:3,15:3}},0.3)
+    oa=onsets(np.array(sa['x']),sa['sr']); ob=onsets(np.array(sb['x']),sb['sr'])
+    ok('Swing: gleiche Exportlänge mit und ohne Swing', len(sa['x'])==len(sb['x']), (len(sa['x']),len(sb['x'])))
+    ok('Swing: Step 2 und 16 um 45 ms versetzt, Step 1 bleibt', len(oa)==3 and len(ob)==3 and abs(ob[0]-oa[0])<0.006 and all(abs((ob[i]-oa[i])-0.045)<0.008 for i in (1,2)), (oa,ob))
+    bw=await exsw({'sd*2':{0:3}},0.3); ow=onsets(np.array(bw['x']),bw['sr'])
+    ok('Swing: Wirbel ×2 auf geradem Step über (1+Swing)×Step (Abstand ~97 ms)', len(ow)==2 and abs((ow[1]-ow[0])-0.0975)<0.01, ow)
+    # Humanize im Export wie live (#82): Schläge bis ±12 ms versetzt, nicht alle gleich laut
+    hp={'bd':{0:3,4:3,8:3,12:3}}
+    h0=await pg.evaluate("([k,p])=>__audio.exportPattern(k,p,100,null,0,0)",['rock',S(hp)]); h1=await pg.evaluate("([k,p])=>__audio.exportPattern(k,p,100,null,0,1)",['rock',S(hp)])
+    x0=np.array(h0['x']); x1=np.array(h1['x']); o0=onsets(x0,h0['sr']); o1h=onsets(x1,h1['sr'])
+    ok('Humanize im Export: Klang anders als ohne, Schläge höchstens ±13 ms daneben', len(o0)==4 and len(o1h)==4 and float(np.abs(x0-x1).max())>0.01 and all(abs(a-b)<=0.013+0.005 for a,b in zip(o0,o1h)), (o0,o1h))
     # ---------- Acid (über den WAV-Export) ----------
     def cent(x,sr):
       X=np.abs(np.fft.rfft(x*np.hanning(len(x)))); f=np.fft.rfftfreq(len(x),1/sr); return float((X*f).sum()/X.sum())

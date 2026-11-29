@@ -59,23 +59,26 @@ async function renderPatternToWav(){
 
   // ---- Alle Steps des Patterns direkt durchplanen (kein Echtzeit-Scheduler nötig) ----
   const anySolo=TRACKS.some(t=>t.solo);
-  let t=preRoll+0.05;
+  const t0=preRoll+0.05;
   for(let step=0; step<seqLength(); step++){
-    let dur=secondsPerStep;
-    if(step%2===1) dur += secondsPerStep*swing;
+    // Swing wie live (scheduler): ungerade Steps nur nach hinten versetzt, Raster/Gesamtlänge bleibt (#82)
+    const odd=step%2===1, t=t0 + step*secondsPerStep + (odd ? secondsPerStep*swing : 0);
+    const dur=secondsPerStep*(odd ? 1-swing : 1+swing); // Abstand bis zum nächsten Schlag (Wirbel)
     TRACKS.forEach(tr=>{
       const si=tr.type==='arp' ? null : stepInfo(tr,step), v=si ? si.v : (evStarts(tr,step).length?1:0);
       if(v<=0) return;
       if(anySolo && !tr.solo) return;
       if(!anySolo && tr.muted) return;
-      const hitTime=Math.max(0, t + (tr.feel||0)/1000);
+      // Feel + Humanize wie live (scheduleStep in js/scheduler.js): zufällige Timing-/Lautstärke-Schwankung je Schlag (#82)
+      const jit=humanize>0 ? (Math.random()*2-1)*0.012*humanize : 0;
+      const hitTime=Math.max(0, t + (tr.feel||0)/1000 + jit);
       if(tr.type==='arp'){
-        evPlay(tr, step, hitTime, 1, step);
+        evPlay(tr, step, hitTime, humanize>0 ? (1+(Math.random()*2-1)*0.12*humanize) : 1, step);
       } else {
-        triggerRat(tr, hitTime, v, stArt(si.note), stRat(si.note), dur); // Wirbel (#46) über die Step-Länge
+        const pv=humanize>0 ? Math.max(0.05, Math.min(1.5, v*(1+(Math.random()*2-1)*0.12*humanize))) : v;
+        triggerRat(tr, hitTime, pv, stArt(si.note), stRat(si.note), dur); // Wirbel (#46) über die Step-Länge
       }
     });
-    t+=dur;
   }
 
   const fullBuffer=await offlineCtx.startRendering();
