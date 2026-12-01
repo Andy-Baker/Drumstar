@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup #75 – Loop ans Song-Tempo</title>
+<style>
+:root{--bg:#0b0e13;--panel:#151a22;--panel2:#1b212b;--line:rgba(255,255,255,.09);--dim:#8a96a6;--txt:#e9edf3;--blue:#3fa9ff;--blue2:#7cc4ff;--gold:#f2b544;--goldbg:rgba(242,181,68,.14)}
+*{box-sizing:border-box}body{margin:0;background:#05070a;color:var(--txt);font:14px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;justify-content:center}
+.ph{width:360px;min-height:100vh;background:var(--bg);padding:14px 14px 40px}
+.var{display:flex;gap:6px;margin-bottom:12px}.var button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-weight:700;cursor:pointer}
+.var button.on{border-color:var(--blue);color:var(--blue2);background:rgba(63,169,255,.12)}
+.info{font-size:12.5px;color:var(--dim);background:#10141b;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-bottom:14px}
+.info b{color:var(--txt)}
+.song{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:12.5px;color:var(--dim)}
+.song .lcd{font:700 22px ui-monospace,Menlo,monospace;color:var(--blue2);background:#0a1018;border-radius:8px;padding:4px 10px}
+.h{font-size:11.5px;letter-spacing:.14em;color:var(--dim);margin:16px 0 8px;text-transform:uppercase}
+.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{flex:1;min-height:46px;background:none;border:0;color:var(--dim);font-weight:700;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--goldbg);color:var(--gold)}
+.note{font-size:12px;color:var(--dim);margin:6px 2px 10px}
+.row{display:flex;align-items:center;gap:10px;min-height:56px}
+.row .lbl{flex:1;display:flex;align-items:center;gap:8px;color:var(--txt)}
+.row .lbl svg{width:18px;height:18px;stroke:var(--blue2);fill:none;stroke-width:2}
+.ib{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:24px;cursor:pointer}
+.ib:disabled{opacity:.35}
+.val{width:92px;text-align:center;font:700 16px ui-monospace,Menlo,monospace;color:var(--txt)}
+.val.sync{color:var(--blue2)}
+.sw{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-top:4px}
+.sw span.t{flex:1}.sw small{display:block;color:var(--dim);font-size:11.5px}
+.tg{width:44px;height:24px;border-radius:12px;background:#2a313c;position:relative;cursor:pointer;flex:none}
+.tg i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8a96a6;transition:.15s}
+.tg.on{background:rgba(63,169,255,.45)}.tg.on i{left:23px;background:#fff}
+.btn{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.1);color:var(--blue2);font-weight:700;font-size:14px;cursor:pointer;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
+.card{margin-top:8px;border-radius:12px;background:#0f141c;border:1px solid rgba(63,169,255,.3);padding:10px 12px}
+.card .big{display:flex;align-items:baseline;gap:8px}
+.card .big b{font:700 26px ui-monospace,Menlo,monospace;color:var(--blue2)}
+.card .big span{color:var(--dim);font-size:12.5px}
+.card .r{display:flex;gap:6px;margin-top:8px;align-items:center}
+.card .r>span{font-size:12px;color:var(--dim);width:64px}
+.chip{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-weight:700;cursor:pointer}
+.chip.on{border-color:var(--blue);color:var(--blue2);background:rgba(63,169,255,.12)}
+.card .why{font-size:11.5px;color:var(--dim);margin-top:8px}
+.hide{display:none!important}
+.dec{margin-top:22px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);padding-top:12px}
+.dec b{color:var(--txt)}
+</style></head><body><div class="ph">
+<div class="var"><button data-v="A">A · Einmal anpassen</button><button data-v="B" class="on">B · Folgt dem Song</button></div>
+<div class="info" id="info"></div>
+<div class="song">Song-Tempo (zum Ausprobieren):<button class="ib" data-bpm="-5">−</button><span class="lcd" id="bpm">120</span><button class="ib" data-bpm="5">+</button></div>
+
+<div class="h">4 · Wiedergabe</div>
+<div class="seg"><button>Einmal</button><button>Halten</button><button class="on">Schleife</button></div>
+<div class="note">Spielt in Schleife, solange die Taste gehalten wird.</div>
+<div class="row"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Tonhöhe</span><button class="ib">−</button><span class="val">0 HT</span><button class="ib">+</button></div>
+<div class="row"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-7"/></svg>Tempo</span><button class="ib" id="tm">−</button><span class="val" id="tv">100 %</span><button class="ib" id="tp">+</button></div>
+
+<!-- A: Knopf -->
+<button class="btn" id="aBtn"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span id="aTxt">An Song-Tempo anpassen (120 BPM)</span></button>
+<!-- B: Schalter -->
+<div class="sw" id="bSw"><span class="t">Im Song-Tempo spielen<small id="bSub">Loop wird beim Abspielen aufs aktuelle Song-Tempo gestreckt</small></span><div class="tg" id="tg"><i></i></div></div>
+
+<div class="card hide" id="card">
+  <div class="big"><b id="lb">92</b><span>BPM erkannt im Loop</span></div>
+  <div class="r"><span>Korrektur</span><button class="chip" data-k="0.5">½</button><button class="chip on" data-k="1">passt</button><button class="chip" data-k="2">×2</button></div>
+  <div class="r"><span>Länge</span><button class="chip" data-b="2">2 Schläge</button><button class="chip on" data-b="4">1 Takt</button><button class="chip" data-b="8">2 Takte</button><button class="chip" data-b="16">4 Takte</button></div>
+  <div class="why" id="why"></div>
+</div>
+
+<div class="seg" style="margin-top:12px" id="art"><button data-a="rate">Plattenspieler</button><button data-a="beats" class="on">Beats</button><button data-a="tones">Töne</button></div>
+<div class="note" id="artn">Beats: zerlegt an den Schlägen, Tonhöhe bleibt. Für Drum-Loops.</div>
+
+<div class="dec"><b>Zu entscheiden:</b><br>
+1. <b>A</b> = einmal umrechnen (Tempo-% steht danach fest, ändert sich das Song-Tempo, passt der Loop nicht mehr) · <b>B</b> = Schalter, der Loop folgt dem Song-Tempo immer (auch nach späterem Ändern). Empfehlung: <b>B</b>.<br>
+2. Erkennung: aus Loop-Länge + Schlägen (Takte wählbar, ½/×2 als Korrektur). Bei „Plattenspieler“ ändert sich dabei die Tonhöhe mit – Standard beim Einschalten daher „Beats“.<br>
+3. Gilt für Pads, Sampler und Drum-Sets (überall, wo das Sample benutzt wird).
+</div>
+</div>
+<script>
+const S={v:'B', bpm:120, loopLen:2.61, beats:4, k:1, on:false, done:false, art:'beats'};
+const $=id=>document.getElementById(id);
+function loopBpm(){ return 60*S.beats/S.loopLen*S.k; }
+function r(){
+  document.querySelectorAll('.var button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
+  $('info').innerHTML=S.v==='A'
+    ? '<b>Variante A:</b> Knopf „An Song-Tempo anpassen“. Rechnet einmal das Tempo-% aus. Ändert sich danach das Song-Tempo, muss man erneut tippen.'
+    : '<b>Variante B:</b> Schalter „Im Song-Tempo spielen“. Der Loop folgt immer dem aktuellen Song-Tempo; Tempo-% wird angezeigt, aber nicht mehr von Hand gestellt.';
+  $('bpm').textContent=S.bpm;
+  $('aBtn').classList.toggle('hide',S.v!=='A'); $('bSw').classList.toggle('hide',S.v!=='B');
+  $('aTxt').textContent=(S.done?'Erneut anpassen':'An Song-Tempo anpassen')+' ('+S.bpm+' BPM)';
+  $('tg').classList.toggle('on',S.on);
+  const show=S.v==='A'?S.done:S.on; $('card').classList.toggle('hide',!show);
+  const lb=loopBpm(); $('lb').textContent=Math.round(lb);
+  const pctLive=Math.round(S.bpm/lb*100);
+  let pct=100;
+  if(S.v==='B' && S.on) pct=pctLive; else if(S.v==='A' && S.done) pct=S.fixed;
+  $('tv').textContent=pct+' %'; $('tv').classList.toggle('sync',S.v==='B'&&S.on);
+  const lock=S.v==='B'&&S.on; $('tm').disabled=lock; $('tp').disabled=lock;
+  $('bSub').textContent=S.on?('folgt: '+Math.round(lb)+' → '+S.bpm+' BPM = '+pctLive+' %'):'Loop wird beim Abspielen aufs aktuelle Song-Tempo gestreckt';
+  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',+b.dataset.k===S.k));
+  document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===S.beats));
+  $('why').textContent='Loop ist '+S.loopLen.toFixed(2)+' s lang = '+S.beats+' Schläge → '+Math.round(lb)+' BPM'+(S.v==='A'&&S.done&&Math.round(S.bpm/lb*100)!==S.fixed?' · Achtung: Song-Tempo hat sich geändert, Loop passt nicht mehr':'');
+  document.querySelectorAll('#art button').forEach(b=>b.classList.toggle('on',b.dataset.a===S.art));
+  $('artn').textContent={rate:'Plattenspieler: Tonhöhe ändert sich mit dem Tempo.',beats:'Beats: zerlegt an den Schlägen, Tonhöhe bleibt. Für Drum-Loops.',tones:'Töne: gestreckt in kleinen Stücken, Tonhöhe bleibt. Für Melodie/Flächen.'}[S.art];
+}
+document.querySelectorAll('.var button').forEach(b=>b.onclick=()=>{ S.v=b.dataset.v; S.on=false; S.done=false; r(); });
+document.querySelectorAll('[data-bpm]').forEach(b=>b.onclick=()=>{ S.bpm=Math.max(60,Math.min(200,S.bpm+(+b.dataset.bpm))); r(); });
+$('aBtn').onclick=()=>{ S.done=true; S.fixed=Math.round(S.bpm/loopBpm()*100); if(S.art==='rate') S.art='beats'; r(); };
+$('tg').onclick=()=>{ S.on=!S.on; if(S.on&&S.art==='rate') S.art='beats'; r(); };
+document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ S.k=+b.dataset.k; if(S.v==='A') S.fixed=Math.round(S.bpm/loopBpm()*100); r(); });
+document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ S.beats=+b.dataset.b; S.k=1; if(S.v==='A') S.fixed=Math.round(S.bpm/loopBpm()*100); r(); });
+document.querySelectorAll('#art button').forEach(b=>b.onclick=()=>{ S.art=b.dataset.a; r(); });
+r();
+</script></body></html>
