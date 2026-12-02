@@ -9,3 +9,11 @@ Fremdcode (unverändert, nur für diesen Test):
 
 Eigenes: `index.html`, `note-feeder.js` (schickt CLAP-Noten-Events über `globalThis.clapRouting` an den Host-Prozessor im selben AudioWorklet).
 Lektionen: Host-Knoten braucht einen (stillen) Eingang, sonst rechnet Chrome ihn nach dem Laden nie mehr. Live-CPU im Worklet ohne Cross-Origin-Isolation unbrauchbar (keine genaue Uhr) → Rechenlast per OfflineAudioContext (Renderzeit / Audiodauer). Host gibt Plugin-Instanzen nie frei (kein destroyPlugin) → pro Messung nur eine Instanz, Stufen per suspend()/resume() im selben Durchlauf (vorher 3 Instanzen je Messung → Absturz am Handy nach wenigen Messungen).
+
+## Eigener Host (2.12.2026)
+`ds-wclap.js` (Engine ohne DOM, AudioWorklet + Node) und `ds-wclap-proc.js` (AudioWorklet-Knoten): eigener WebCLAP-Host in reinem JS, kein Fremdcode, ersetzt `vendor/clap-audionode/` (Lizenz ungeklärt).
+- Jede Plugin-Instanz = eigene `WebAssembly.Instance`, `destroy()` gibt frei. Host-Funktionen per winzigem, zur Laufzeit erzeugtem WASM-Zwischenmodul in die Funktionstabelle des Plugins.
+- `process()` legt nichts an (kein GC im Audio-Takt). Noten/Parameter als Ereignisse mit Sample-Zeit im Block.
+- Vergleich mit Signalsmith: [vergleich.html](https://andy-baker.github.io/Drumstar/docs/test/wclap/vergleich.html) – Klang bitgleich (6 Presets), Last gleich (~3 % bei 8 Stimmen). Signalsmith gibt Noten eines Blocks in umgekehrter Reihenfolge weiter (bei Akkorden andere Stimmenverteilung, sonst gleich).
+- Prüfstand: `node --expose-gc tests/wclap-host.js`.
+- Oxo 1.1.1 Eigenheiten: Preset über die Oberfläche (Nachricht 8) wirkt auf den Klang, aber `get_value` meldet danach alte Werte; `clap.state`-Laden setzt nur die Parameterliste, nicht den Klang. → Drumstar führt Werte selbst: Preset + geänderte Parameter (Diff) als Ereignisse (bitgleich wiederherstellbar). Anlegen einer Instanz ~50 ms (Init im Plugin) → nicht während der Wiedergabe im Audio-Thread anlegen.
