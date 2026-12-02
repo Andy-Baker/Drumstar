@@ -1,131 +1,232 @@
-<!doctype html>
-<html lang="de"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Plugin-Instrument #67</title>
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SYNTH-Spur mit Plugin (#67)</title>
 <link rel="stylesheet" href="../../fonts.css">
-<link rel="stylesheet" href="../../css/app.css">
 <style>
-  /* Mockup-Rahmen: Varianten oben, darunter die echte App (Screenshot v106 + echtes CSS für Fenster/Sheets) */
-  body{ margin:0; background:#06070a; }
-  #mockBar{ position:fixed; left:0; right:0; top:0; z-index:200; display:flex; gap:4px; padding:6px 10px; background:#06070a; border-bottom:1px solid #222; }
-  #mockBar button{ flex:1; min-height:40px; border-radius:8px; border:1px solid rgba(255,255,255,.12); background:#14161c; color:#7f8898; font:700 12px 'Rajdhani',sans-serif; letter-spacing:.03em; line-height:1.1; }
-  #mockBar button.on{ border-color:#3fa9ff; color:#5fc2ff; background:rgba(63,169,255,.14); }
-  #app{ position:relative; width:390px; max-width:100vw; height:844px; margin:53px auto 0; overflow:hidden; background:#0b0d12 url(img/issue-67-app.png) top left/100% auto no-repeat; }
-  #app #kitPickerOverlay,#app #soundPickerOverlay{ position:absolute; } #app .sheet{ position:absolute; max-height:86%; }
-  /* Überdeckte Stellen im Screenshot (Spur-LCD, Sound-LCD, Spur-Name) */
-  .ov{ position:absolute; display:flex; align-items:center; justify-content:space-between; padding:0 14px 0 12px; border-radius:9px; font:26px 'VT323',monospace; letter-spacing:.05em; cursor:pointer; }
-  #ovTrack{ left:7px; top:75px; width:188px; height:47px; background:#05070a; border:1px solid rgba(63,169,255,.25); color:#5fc2ff; }
-  #ovSnd{ left:203px; top:75px; width:180px; height:47px; background:#16140c; border:1px solid var(--c); color:var(--c); }
-  .ov svg{ width:14px; height:14px; fill:none; stroke:currentColor; stroke-width:2.2; }
-  #ovName{ position:absolute; left:12px; top:194px; width:160px; height:42px; display:flex; align-items:center; gap:10px; background:#15171c; font:700 17px 'Rajdhani',sans-serif; letter-spacing:.06em; color:#e9edf3; padding-left:4px; }
-  #ovName i{ width:12px; height:12px; border-radius:50%; background:var(--c); }
-  #ovKlang{ position:absolute; left:331px; top:193px; width:44px; height:44px; border-radius:9px; cursor:pointer; box-shadow:0 0 0 2px var(--c); animation:pulse 1.6s infinite; }
-  @keyframes pulse{ 50%{ box-shadow:0 0 0 5px transparent; } }
-  .hint{ position:absolute; left:16px; right:16px; top:600px; text-align:center; font:13px 'JetBrains Mono',monospace; color:#5fc2ff; background:rgba(5,7,10,.8); border-radius:8px; padding:8px; }
-  /* Sound wählen: Plugin-Einträge */
-  .kit-chip .ptag{ float:right; font:11px 'JetBrains Mono',monospace; padding:1px 6px; border-radius:4px; background:rgba(255,126,182,.16); color:#ff9cc6; }
-  .kit-chip.soon{ opacity:.45; pointer-events:none; }
-  /* Klang-Sheet Plugin */
-  #klSheet.plg input[type=range]{ accent-color:var(--c); }
-  .pl-card{ display:flex; align-items:center; gap:10px; background:var(--panel); border-radius:10px; padding:8px 10px; }
-  .pl-card b{ font:700 15px 'Rajdhani',sans-serif; letter-spacing:.05em; color:var(--c); } .pl-card small{ display:block; color:var(--dim); font-size:12px; }
-  .pl-card .grow{ flex:1; min-width:0; }
-  .pl-lcd{ display:flex; align-items:center; gap:6px; background:#05070a; border:1px solid rgba(255,255,255,.08); border-radius:10px; padding:4px; }
-  .pl-lcd .n{ flex:1; min-width:0; font:22px 'VT323',monospace; color:var(--c); letter-spacing:.04em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px; cursor:pointer; min-height:40px; display:flex; align-items:center; }
-  .pl-lcd button,.pl-card button{ width:44px; height:44px; flex:none; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue-2); font:700 18px 'Rajdhani',sans-serif; }
-  .pl-card button{ width:auto; padding:0 12px; font-size:13px; }
-  .pl-chips{ display:flex; gap:6px; overflow-x:auto; flex:none; padding:1px 0 3px; scrollbar-width:none; } .pl-chips::-webkit-scrollbar{ display:none; }
-  .pl-chips button{ flex:none; min-height:38px; padding:0 14px; border-radius:19px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--dim); font:700 13px 'Rajdhani',sans-serif; }
-  .pl-chips button.on{ border-color:var(--blue); color:var(--blue-2); background:rgba(63,169,255,.16); }
-  .pl-list{ display:flex; flex-direction:column; gap:5px; overflow-y:auto; min-height:0; }
-  .pl-it{ display:flex; align-items:center; gap:8px; min-height:46px; padding:0 4px 0 10px; border-radius:8px; background:var(--panel-inset); font:600 14px 'Rajdhani',sans-serif; flex:none; border:1px solid transparent; }
-  .pl-it.on{ border-color:var(--blue); background:rgba(63,169,255,.12); } .pl-it span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-  .pl-it small{ font:11px 'JetBrains Mono',monospace; color:var(--dim); }
-  .pl-it button{ width:44px; height:40px; border-radius:8px; border:1px solid rgba(63,169,255,.4); background:rgba(63,169,255,.12); color:var(--blue-2); }
-  .pl-search{ min-height:42px; border-radius:9px; border:1px solid var(--line,rgba(255,255,255,.12)); background:var(--panel-inset); color:var(--tx,#e9edf3); font:600 14px 'Rajdhani',sans-serif; padding:0 10px; flex:none; }
-  #klRows{ overflow-y:auto; min-height:0; display:flex; flex-direction:column; gap:6px; }
-  details.pl-all{ background:var(--panel); border-radius:10px; padding:2px 10px; } details.pl-all summary{ min-height:42px; display:flex; align-items:center; font:700 13px 'Rajdhani',sans-serif; color:var(--blue-2); }
-  .pl-note{ font-size:12px; color:var(--dim); line-height:1.4; }
-</style></head>
+/* Mockup zu Issue #67 Stufe 1 (Variante B entschieden): eigene Spur SYNTH mit dem Plugin Oxo Synth2.
+   Die echte App läuft im Rahmen; die SYNTH-Spur wird dort zur Laufzeit wirklich angelegt und klingt über den
+   eigenen WebCLAP-Host (docs/test/wclap/ds-wclap.js). Varianten unterscheiden nur den Reiter SOUND im Klang-Sheet. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .g{display:flex;align-items:center;gap:4px}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#02111f}
+#mbar .sp{flex:1}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:320px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:20px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
 <body>
-<div id="mockBar"><button data-v="a" class="on">A · In der KEYS-Spur<br><small>als weiterer Sound</small></button><button data-v="b">B · Eigene Spur SYNTH<br><small>nur Plugins</small></button></div>
-<div id="app">
-  <div class="ov" id="ovTrack"><span id="ovTrackT">KEYS</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
-  <div class="ov" id="ovSnd"><span id="ovSndT">PIANO</span><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></div>
-  <div id="ovName"><i></i><span id="ovNameT">KEYS</span></div>
-  <div id="ovKlang" title="Klang"></div>
-  <div class="hint" id="hint">Tippe auf PIANO (Sound wählen)</div>
-
-  <div id="soundPickerOverlay">
-    <div id="soundPickerHead"><h2 class="ovt">Sound wählen</h2><button id="soundPickerCloseBtn" aria-label="Schließen">✕</button></div>
-    <div id="spBody"></div>
-  </div>
-
-  <div class="sheet plg" id="klSheet">
-    <div class="sh"><button class="shx" id="klBack" hidden aria-label="Zurück"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button><span id="klT">Klang</span><button class="shx" id="klX" aria-label="Schließen">✕</button></div>
-    <div class="am-seg" id="klTabs"><button data-t="sound" class="on">SOUND</button><button data-t="fx">MIX &amp; FX</button><button data-t="key">TONART</button></div>
-    <div id="klRows"></div>
-  </div>
+<div id="mbar">
+  <span>#67</span>
+  <div class="g"><button data-v="a" class="on">A Kurz</button><button data-v="b">B Bereiche</button></div>
+  <span class="sp"></span>
+  <button id="exBtn">Beispiel</button>
+  <button id="infoBtn">ⓘ</button>
 </div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Was das ist</h3>
+  <p>Die <b>echte App</b> (v131) mit einer neuen Spur <b>SYNTH</b>. Sie spielt das Plugin <b>Oxo Synth2</b> über unseren eigenen WebCLAP-Host, also wirklich hörbar, mit Noten, Piano Roll, Mixer-Kanal und Song-Clips wie jede Melodiespur.</p>
+  <p><b>Beispiel</b> oben legt eine SYNTH-Spur mit vier Akkorden an. Play drücken, dann Regler-Symbol der Spur → Reiter SOUND.</p>
+  <p>Selbst anlegen: Spur-Menü → ⋯ → „Spur hinzufügen“ → Kachel <b>SYNTH</b>.</p>
+  <h3>Entschieden (2.12.)</h3>
+  <ul>
+    <li>Eigene Spur SYNTH, nur für Plugins (Variante B). Stufe 1 nur Oxo.</li>
+    <li>Pegel je Preset gemessen und automatisch angeglichen (Tabelle, 179 Presets).</li>
+    <li>Gespeichert wird Preset + geänderte Regler. Geänderte Regler sind markiert (Wert ≠ Preset), „Preset-Werte zurück“ setzt alle zurück.</li>
+  </ul>
+  <h3>Varianten (nur Reiter SOUND)</h3>
+  <ul>
+    <li><b>A · Kurz</b>: Preset-Feld, darunter 8 wichtige Regler (Filter, Hüllkurve, Oszillator-Mix, Detune). alle übrigen Regler eingeklappt darunter, nach Bereichen.</li>
+    <li><b>B · Bereiche</b>: Preset-Feld, darunter Bereichs-Reiter (Osz · Filter · Amp · LFO · Effekte · Spiel). Es sind immer nur die Regler eines Bereichs zu sehen.</li>
+  </ul>
+  <p>Preset-Feld antippen öffnet die Liste (wie „Sound wählen“ beim Sampler), nach Art gruppiert. Antippen = wählen + kurz anspielen.</p>
+  <h3>Meine Empfehlung: A</h3>
+  <p><b>Pro:</b> Meistens willst du nur Preset + Helligkeit/Ausklang anpassen, das geht ohne Suchen. Gleiches Muster wie KEYS und Sampler (wenige Regler).</p>
+  <p><b>Contra:</b> Tiefe Klangarbeit (LFO, Effekte) ist eine Ebene tiefer und eine lange Liste. B ist dafür aufgeräumter.</p>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li>Das erste Anlegen lädt das Plugin (0,1 MB) und startet es (~50 ms). In der App passiert das beim Anlegen/Laden der Spur, nicht beim Abspielen.</li>
+    <li>Im Mockup nicht drin: Speichern/Laden, WAV-Export, Song-Kopie, Beat-Reiter, offline.</li>
+    <li>Reglernamen sind noch die englischen des Plugins (außer den 8 wichtigen).</li>
+  </ul>
+  <h3>Zur Entscheidung</h3>
+  <ul>
+    <li>A oder B?</li>
+    <li>Passt die Auswahl der 8 wichtigen Regler?</li>
+    <li>Farbe Pink für SYNTH ok?</li>
+  </ul>
+</template>
 <script>
-const OXO_PARAMS=[["Oscillators", "osc1 shape", 0, 3, 1, false], ["Oscillators", "osc2 shape", 1, 4, 2, false], ["Oscillators", "osc2 pitch", 0, 127, 51, false], ["Oscillators", "osc2 fine tune", 0, 127, 66, false], ["Oscillators", "osc2 kbd track", 0, 1, 1, false], ["Oscillators", "osc mix", 0, 127, 127, false], ["Oscillators", "osc2 sync", 0, 1, 0, false], ["Oscillators", "osc2 ring modulation", 0, 1, 0, false], ["Oscillators", "osc pulse width", 0, 127, 112, false], ["Oscillators", "osc key shift", -24, 24, 0, false], ["Oscillators", "osc mod env on/off", 0, 1, 0, false], ["Oscillators", "osc mod env amount", 0, 127, 64, false], ["Oscillators", "osc mod env attack", 0, 127, 0, false], ["Oscillators", "osc mod env decay", 0, 127, 0, false], ["Filter", "filter type", 0, 4, 1, false], ["Filter", "filter attack", 0, 127, 99, false], ["Filter", "filter decay", 0, 127, 97, false], ["Filter", "filter sustain", 0, 127, 47, false], ["Filter", "filter release", 0, 127, 100, false], ["Filter", "filter freq", 0, 127, 43, false], ["Filter", "filter resonance", 0, 127, 18, false], ["Filter", "filter amount", 0, 127, 87, false], ["Filter", "filter kbd track", 0, 127, 64, false], ["Filter", "filter saturation", 0, 127, 0, false], ["Filter", "filter velocity switch", 0, 1, 1, false], ["Amplifier", "amp attack", 0, 127, 0, false], ["Amplifier", "amp decay", 0, 127, 49, false], ["Amplifier", "amp sustain", 0, 127, 127, false], ["Amplifier", "amp release", 0, 127, 95, false], ["Amplifier", "amp gain", 0, 127, 85, false], ["Amplifier", "amp velocity sens", 0, 127, 0, false], ["Arpeggiator", "arpeggiator type", 1, 4, 1, false], ["Arpeggiator", "arpeggiator oct range", 0, 3, 1, false], ["Arpeggiator", "arpeggiator beat", 0, 18, 14, false], ["Arpeggiator", "arpeggiator gate", 0, 127, 29, false], ["Delay", "delay time", 0, 19, 10, false], ["Delay", "delay feedback", 0, 127, 51, false], ["Delay", "delay dry/wet", 0, 127, 45, false], ["Voice", "play mode type", 0, 2, 0, false], ["Voice", "portament time", 0, 127, 0, false], ["Wheel / MIDI", "pitch bend range", 0, 24, 12, false], ["LFO", "lfo1 destination", 1, 7, 5, false], ["LFO", "lfo1 type", 0, 5, 5, false], ["LFO", "lfo1 speed", 0, 127, 37, false], ["LFO", "lfo1 depth", 0, 127, 41, false], ["Oscillators", "osc1 FM", 0, 127, 0, false], ["LFO", "lfo2 destination", 1, 7, 3, false], ["LFO", "lfo2 type", 0, 5, 4, false], ["LFO", "lfo2 speed", 0, 127, 10, false], ["LFO", "lfo2 depth", 0, 127, 0, false], ["LFO", "midi ctrl sens1", 0, 127, 64, false], ["LFO", "midi ctrl sens2", 0, 127, 64, false], ["LFO", "chorus delay time", 0, 127, 64, false], ["LFO", "chorus depth", 0, 127, 72, false], ["LFO", "chorus rate", 0, 127, 50, false], ["LFO", "chorus feedback", 0, 127, 64, false], ["LFO", "chorus level", 0, 127, 105, false], ["LFO", "lfo1 on/off", 0, 1, 1, false], ["LFO", "lfo2 on/off", 0, 1, 1, false], ["LFO", "arpeggiator on/off", 0, 1, 0, false], ["LFO", "equalizer tone", 0, 127, 64, false], ["LFO", "equalizer freq", 0, 127, 64, false], ["LFO", "equalizer level", 0, 127, 64, false], ["LFO", "equalizer Q", 0, 127, 64, false], ["LFO", "chorus type", 1, 4, 2, false], ["LFO", "delay on/off", 0, 1, 0, false], ["LFO", "chorus on/off", 0, 1, 1, false], ["LFO", "lfo1 tempo sync", 0, 1, 0, false], ["LFO", "lfo1 key sync", 0, 1, 0, false], ["LFO", "lfo2 tempo sync", 0, 1, 0, false], ["LFO", "lfo2 key sync", 0, 1, 0, false], ["Oscillators", "osc mod dest", 0, 2, 0, false], ["Oscillators", "osc1,2 fine tune", 0, 127, 64, false], ["Wheel / MIDI", "unison mode", 0, 1, 0, false], ["Wheel / MIDI", "portament auto mode", 0, 1, 0, false], ["Wheel / MIDI", "unison detune", 0, 127, 26, false], ["Oscillators", "osc1 detune", 0, 127, 0, false], ["Wheel / MIDI", "effect on/off", 0, 1, 0, false], ["Wheel / MIDI", "effect type", 0, 9, 0, false], ["Wheel / MIDI", "effect control1", 0, 127, 64, false], ["Wheel / MIDI", "effect control2", 0, 127, 64, false], ["Wheel / MIDI", "effect level/mix", 0, 127, 64, false], ["Wheel / MIDI", "delay type", 0, 2, 0, false], ["Wheel / MIDI", "delay time spread", 0, 127, 0, false], ["Wheel / MIDI", "unison pan spread", 0, 127, 64, false], ["Wheel / MIDI", "unison pitch", 0, 48, 24, false], ["Wheel / MIDI", "midi ctrl src1", -1, 65535, 45057, false], ["Wheel / MIDI", "midi ctrl assign1", -1, 65535, 44, false], ["Wheel / MIDI", "midi ctrl src2", -1, 65535, 45057, false], ["Wheel / MIDI", "midi ctrl assign2", -1, 65535, 49, false], ["Equalizer", "pan", 0, 127, 64, false], ["Oscillators", "osc phase shift", 0, 127, 0, false], ["Voice", "unison phase shift", 0, 127, 0, false], ["Voice", "unison voice num", 2, 8, 2, false], ["Voice", "polyphony", 1, 32, 16, false], ["Oscillators", "osc1 sub gain", 0, 127, 0, false], ["Oscillators", "osc1 sub shape", 0, 3, 3, false], ["Oscillators", "osc1 sub octave", 0, 1, 1, false], ["Delay", "delay tone", 0, 127, 64, false], ["Master", "volume", 0, 127, 64, false]];
-const OXO_PRESETS=["INIT", "PAD PWM Chorus", "PAD PWM Raw", "PAD Distant Hills", "PAD Negative Resonance", "PAD SuperSaw Viola", "PAD SuperSaw RND LFO", "PAD Deep House 5th", "PAD Juno Soft", "PAD JX-3P Square Chorus", "PAD MKS-70 Warm", "PAD Choir", "PAD JX Hollow", "PAD JX Hollow Gate", "BAS Solid", "BAS Lately Echo", "BAS 101 Square Low", "BAS 242 1982", "BAS BandPass", "BAS BandPass 2", "BAS Analog Bass", "BAS TB-303 Square", "BAS TB-303 Saw", "BAS FM 242-1", "BAS FM 242-2", "BAS FM 242-3", "SYN Juno Res Chords", "SYN Juno Soft Res", "SYN MKS-70 Square Chorus", "SYN JMJ MemoryMoog", "SYN Res Short", "SYN Saw Short", "SYN Short EBM", "SYN Saw Electro", "SYN Sine JP-8", "SYN H3.1 Stabs", "SYN PWM", "SYN FM Pluck", "DUB Chords BandPass", "DUB Chords WH", "DUB DeepH PW WH", "ARP SH-101", "ARP 242 Kampfbereit", "ARP Melodic Saw WH", "ARP Saw Portamento", "ARP Noise RND", "ARP SuperSaw", "ARP SuperSaw Phaser", "ARP Trance Uni", "ARP Sine", "ARP Stranger Things", "Soundtrack", "Analog Strings", "DX7 Tubular Bells", "Phazed Strings", "Fairlight Vox ?", "Choir", "Enigma Strings", "Epic Strings", "Fairlight ARR Voice", "Roland D-50", "JX8P Sync", "PPG Wave Glistening Pad", "Closed Hat", "Open Hi Hat", "Bass Drum", "Snare Drum", "Moving Pad", "Solid Bass", "Lush Pad", "Harp", "Ultra Pluck", "Korg M1 Digital Pan", "Hollow Pad", "JP8000 Saws", "Good Vibes", "One Finger Phazed Pad", "Fanfare", "Korg M1 Perc Organ", "Juno Strings", "Pizzicato", "PPG Bass", "Universe", "Korg M1 Piano", "Roland Fantasia", "Harmony Pad", "Lush XP Pad", "Fender Strat ?", "Cheezy 80's SynBrass", "Jupiter 8 Factory Pad", "JV2080 Euphoria", "PPG Hybrid", "Pulse Pad", "JP8000 Padding", "Jupiter 8 Bass", "Voice Stab", "PPG Bell 1", "Juno Bass", "Basic Organ", "Intro Sweep", "Cinema Strings", "Roland D50 Chimes", "Matrix-12 Pad", "Jupiter 80 Plucked Pad", "Roland D50 Pluck", "Big Brass", "Roland D-50 Dream Pad", "Fresh PPG Pad", "DX7IIFD Bass", "Epic Leader", "Roland D-50 Breather", "SH101 Bass or Lead", "Roland D-50 Flute Pad", "OBX-a Filter Pad", "Roland JP 6 Solo", "Matrix 12 Wonder Pad", "JX8p Bass", "PPG 2.2 Comp Pad", "OSCar Lead", "Jupiter 8 Sweep Pad", "SH101 Lead", "Theramin", "JP8080 Euphoric Strings", "D50 Dream", "JV2080 Plucked Pad", "Big PPG Wave Bass", "D-50 Clean Digital Bells", "Prophet 5 Fresh Pad", "OBX-a Bright Pad", "D-50 Harpsichord", "Jupiter Slow Strings", "Moog Source Lead", "Sequencer Bass", "Cold Brass-String", "D-50 Digital Clav ?", "Jupiter 80 Phased Strings", "XP-60 Moving Pad", "PPG Voca-Pad", "OBX-a Hornz", "Bad Sampled Cello's", "Treated M1 Piano", "Jupiter Horns", "JV2080 Epic Pad", "D-50 Super Dulcimer", "Jupiter 80 Bell Pad", "Attack Angels", "JX3p Filter Pad", "JP8080 Super Lead", "New Universe", "D-50 Ambience", "PPG Atmos Pad", "CS-80 Pad", "Heavy Music Box", "D-50 Shimmer Pad", "Matrix 12 Epic Pad", "M1 Organ", "Synthetic Marimba", "OSCar Hyper Lead", "Melotron Voices", "Square Bass", "The Ultimate Strings", "PPG Fresh Pad", "Hyper Lead", "JX8p Clean Pad", "Ammoco Renagade", "PPG Voca-Lead", "Phased String Pad", "Nineties Pad", "Alpha-Juno Sweep", "D-50 Calm Pad", "Thin Strings", "Short Jupiter", "JV2080 Angel", "Electro Koto", "Polly-800 Pad", "Blow Pad", "ARP Lead", "Ambience", "Spooky Pad"];
-const $=id=>document.getElementById(id);
-let V='a', snd='piano', pIdx=21, view='main', cat='Alle';
-const COL={a:'#ffd166',b:'#ff7eb6'};
-// Preset-Kategorien aus den Namen (Oxo-Werksbank, 179 Presets)
-const CATS=[['Pad',/\bPAD\b|pad\b|Choir|Vox|Voice|Angel|Atmos|Ambience|Universe|Dream/i],['Bass',/\bBAS\b|bass/i],['Lead',/lead|solo|Theramin|Hornz|Brass|Fanfare|Horns/i],['Strings',/string|cello|viola|Pizzicato/i],['Keys',/piano|organ|clav|harpsi|bell|chime|marimba|music box|dulcimer|koto|harp\b/i],['Arp & Pluck',/\bARP\b|pluck|stab|short|seq/i],['Synth',/\bSYN\b|\bDUB\b|saw|pwm|sync|sweep/i],['Drums',/hat|drum|snare/i]];
-const catOf=n=>{ for(const [c,r] of CATS) if(r.test(n)) return c; return 'Sonstige'; };
-const PLAY='<svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M4 2l10 6-10 6z"/></svg>';
-function paint(){
-  document.documentElement.style.setProperty('--c', snd==='oxo'?COL[V]:(V==='b'?COL.b:'#ffd166'));
-  $('ovTrackT').textContent=V==='b'?'SYNTH':'KEYS'; $('ovNameT').textContent=V==='b'?'SYNTH':'KEYS';
-  $('ovSndT').textContent= snd==='oxo'?'OXO SYNTH2':(V==='b'?'– wählen –':snd.toUpperCase());
-  $('hint').textContent= snd==='oxo' ? 'Tippe auf das Regler-Symbol (Klang)' : 'Tippe auf '+$('ovSndT').textContent+' (Sound wählen)';
-  $('ovKlang').style.display=snd==='oxo'?'block':'none';
-}
-function picker(){
-  const B=$('spBody'); let h='';
-  if(V==='a') h+='<div class="kp-sec">Keys</div><div id="soundPickerList">'+[['piano','PIANO','Hammer · Saiten · warm'],['rhodes','RHODES','E-Piano · Glocke · Tremolo']].map(([k,n,d])=>'<div class="kit-chip'+(snd===k?' active':'')+'" data-s="'+k+'"><div class="kn">'+n+'</div><div class="kd">'+d+'</div></div>').join('')+'</div>';
-  h+='<div class="kp-sec">Plugins (WebCLAP)</div><div id="soundPickerList">'
-   +'<div class="kit-chip'+(snd==='oxo'?' active':'')+'" data-s="oxo"><div class="kn">OXO SYNTH2 <span class="ptag">PLUGIN</span></div><div class="kd">Synth1-Nachbau · 179 Presets · 0,1 MB</div></div>'
-   +'<div class="kit-chip soon"><div class="kn">WEITERE PLUGINS</div><div class="kd">z. B. Effekte aus open-webclap – später</div></div></div>';
-  B.innerHTML=h; B.querySelectorAll('[data-s]').forEach(c=>c.onclick=()=>{ snd=c.dataset.s; $('soundPickerOverlay').classList.remove('open'); paint(); });
-  $('soundPickerOverlay').classList.add('open');
-}
-const KURZ=[['Cutoff','filter freq'],['Reso','filter resonance'],['Hüllkurve','filter amount'],['Attack','amp attack'],['Release','amp release'],['Detune','unison detune'],['Chorus','chorus level'],['Delay','delay dry/wet']];
-const P=n=>OXO_PARAMS.find(p=>p[1]===n);
-const pct=(p)=>Math.round((p[4]-p[2])/(p[3]-p[2]||1)*100);
-function srow(label,p){ return '<div class="srow"><label>'+label+'</label><input type="range" min="'+p[2]+'" max="'+p[3]+'" step="'+(p[5]?1:(p[3]-p[2])/200)+'" value="'+p[4]+'"><b class="rs def">'+(p[5]?Math.round(p[4]):pct(p)+'%')+'</b></div>'; }
-function sheet(){
-  $('klT').textContent='Klang · '+(V==='b'?'SYNTH':'KEYS');
-  const R=$('klRows'); $('klBack').hidden=view==='main';
-  if(view==='presets'){
-    $('klT').textContent='Preset wählen'; $('klTabs').style.display='none';
-    let h='<input class="pl-search" placeholder="Suchen …" id="plQ"><div class="pl-chips" id="plCh">'+['Alle'].concat(CATS.map(c=>c[0]),['Sonstige']).map(c=>'<button class="'+(c===cat?'on':'')+'">'+c+'</button>').join('')+'</div><div class="pl-list" id="plL"></div>';
-    R.innerHTML=h; const list=()=>{ const q=($('plQ').value||'').toLowerCase(); $('plL').innerHTML=OXO_PRESETS.map((n,i)=>[n,i]).filter(([n])=>(cat==='Alle'||catOf(n)===cat)&&n.toLowerCase().includes(q)).map(([n,i])=>'<div class="pl-it'+(i===pIdx?' on':'')+'" data-i="'+i+'"><span>'+n+'</span><small>'+catOf(n)+'</small><button aria-label="Anhören">'+PLAY+'</button></div>').join('');
-      $('plL').querySelectorAll('.pl-it').forEach(it=>it.onclick=e=>{ if(e.target.closest('button')) return; pIdx=+it.dataset.i; view='main'; sheet(); }); };
-    $('plCh').querySelectorAll('button').forEach(b=>b.onclick=()=>{ cat=b.textContent; sheet(); }); $('plQ').oninput=list; list(); return;
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='a', area='Filter';
+  const BASE='docs/test/wclap/', COL='#ff7eb6';
+  const D={patches:null, levels:null, params:null, mod:null, err:null};
+  // ---- Plugin + Daten laden (einmal) ----
+  async function wasmFromTarGz(url){
+    const gz=await (await fetch(url)).arrayBuffer(), tar=new Uint8Array(await new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    for(let o=0;o+512<=tar.length;){ const name=new TextDecoder().decode(tar.subarray(o,o+100)).replace(/\0.*$/s,''); if(!name) break;
+      const size=parseInt(new TextDecoder().decode(tar.subarray(o+124,o+136)).replace(/\0.*$/s,'').trim()||'0',8);
+      if(name.replace(/^\.\//,'')==='module.wasm') return tar.slice(o+512,o+512+size); o+=512+Math.ceil(size/512)*512; }
+    throw Error('module.wasm fehlt'); }
+  const scr=src=>new Promise((res,rej)=>{ const s=document.createElement('script'); s.src=src; s.onload=res; s.onerror=rej; document.head.appendChild(s); });
+  const ready=(async()=>{
+    const [pj,lv]=await Promise.all([fetch(BASE+'plugins/oxo-synth2-patches.json').then(r=>r.json()), fetch(BASE+'plugins/oxo-synth2-levels.json').then(r=>r.json())]);
+    D.patches=pj.banks.flatMap(b=>b.patches); D.levels=lv.presets;
+    D.mod=await WebAssembly.compile(await wasmFromTarGz(BASE+'plugins/oxo-synth2.wclap.tar.gz'));
+    await scr(BASE+'ds-wclap.js'); const h=new DsWclap(D.mod,{sampleRate:48000}); D.params=h.params().filter(p=>p.id<99 && !/^midi ctrl/.test(p.name)); h.destroy();
+  })().catch(e=>{ D.err=String(e); console.error(e); });
+  function patchBuf(p){ const name=new TextEncoder().encode(p.name), b=new ArrayBuffer(4+name.length+99*4+2), v=new DataView(b);
+    v.setUint8(0,8); v.setUint16(2,name.length,true); new Uint8Array(b,4,name.length).set(name);
+    for(let k=0;k<99;k++) v.setInt32(4+name.length+4*k, p.values[k]??0, true); v.setUint16(4+name.length+99*4, p.ver||0, true); return b; }
+  // Preset-Art aus dem Namen
+  const CATS=[['Pad',/\bPAD\b|pad\b|Choir|Vox|Voice|Angel|Atmos|Ambience|Universe|Dream|Lush|Cinema|Soundtrack/i],['Bass',/\bBAS\b|bass/i],['Lead',/lead|solo|Theramin|Hornz|Brass|Fanfare|Horns/i],['Strings',/string|cello|viola|Pizzicato/i],['Keys',/piano|organ|clav|harpsi|bell|chime|marimba|music box|dulcimer|koto|harp\b|Fender|Melotron/i],['Arp & Pluck',/\bARP\b|pluck|stab|short|seq/i],['Synth',/\bSYN\b|\bDUB\b|saw|pwm|sync|sweep/i],['Drums',/hat|drum|snare/i]];
+  const catOf=n=>{ if(n==='INIT') return 'Init'; for(const [c,r] of CATS) if(r.test(n)) return c; return 'Sonstige'; };
+  const pName=tr=>D.patches ? (D.patches[tr.plgPreset]||{}).name||'?' : 'OXO SYNTH2';
+  const pVal=(tr,id)=>D.patches[tr.plgPreset].values[id];
+  const pCur=(tr,id)=>tr.plgDiff && tr.plgDiff[id]!=null ? tr.plgDiff[id] : pVal(tr,id);
+  const lvDb=tr=>D.levels ? (D.levels[tr.plgPreset]||{db:0}).db : 0;
+  // ---- Klang: ein Worklet-Knoten je Spur ----
+  function ctxReady(ctx){ if(!ctx._plg) ctx._plg=ctx.audioWorklet.addModule(BASE+'ds-wclap.js').then(()=>ctx.audioWorklet.addModule(BASE+'ds-wclap-proc.js')); return ctx._plg; }
+  async function plgEnsure(tr){
+    if(tr._pn) return tr._pn.ok; if(!audioCtx) initAudio();
+    let res; tr._pn={ok:new Promise(r=>res=r)};
+    await ready; if(D.err) return; await ctxReady(audioCtx); if(!tr.bus) ensureTrackBuses();
+    const node=new AudioWorkletNode(audioCtx,'ds-wclap',{numberOfInputs:0,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{module:D.mod}});
+    await new Promise(r=>{ node.port.onmessage=e=>{ if(e.data.ready||e.data.err) r(); }; });
+    const g=audioCtx.createGain(); node.connect(g); g.connect(tr.bus);
+    Object.assign(tr._pn,{node,g}); plgApply(tr); res(true); return true;
   }
-  $('klTabs').style.display='';
-  const groups={}; OXO_PARAMS.forEach(p=>(groups[p[0]]=groups[p[0]]||[]).push(p));
-  R.innerHTML=
-    '<div class="pl-card"><div class="grow"><b>OXO SYNTH2</b><small>Plugin · WebCLAP · chab (MIT)</small></div><button id="plSwap">Wechseln</button></div>'
-   +'<div class="grp">Preset</div><div class="pl-lcd"><button id="pPrev" aria-label="Vorheriges">‹</button><div class="n" id="pN">'+pIdx+' · '+OXO_PRESETS[pIdx]+'</div><button id="pNext" aria-label="Nächstes">›</button></div>'
-   +'<div class="acts"><button class="act" id="plList"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Alle Presets</button><button class="act"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"></rect><circle cx="9" cy="9" r="1" fill="currentColor"></circle><circle cx="15" cy="15" r="1" fill="currentColor"></circle><circle cx="12" cy="12" r="1" fill="currentColor"></circle></svg>Preset würfeln</button></div>'
-   +'<div class="grp">Wichtig</div>'+KURZ.map(([l,n])=>srow(l,P(n))).join('')
-   +'<div class="grp">Pegel</div><div class="srow"><label>Plugin</label><input type="range" min="-24" max="6" step="0.5" value="-6"><b class="rs">-6 dB</b></div>'
-   +'<p class="pl-note">Ab Werk −6 dB: volle Akkorde mancher Presets gehen sonst über 0 dB (Handytest).</p>'
-   +'<details class="pl-all"><summary>Alle '+OXO_PARAMS.length+' Parameter</summary>'+Object.keys(groups).map(g=>'<div class="grp">'+g+'</div>'+groups[g].map(p=>srow(p[1],p)).join('')).join('')+'</details>';
-  $('pPrev').onclick=()=>{ pIdx=(pIdx+OXO_PRESETS.length-1)%OXO_PRESETS.length; sheet(); };
-  $('pNext').onclick=()=>{ pIdx=(pIdx+1)%OXO_PRESETS.length; sheet(); };
-  $('pN').onclick=$('plList').onclick=()=>{ view='presets'; cat=catOf(OXO_PRESETS[pIdx]); sheet(); };
-  $('plSwap').onclick=()=>{ $('klSheet').classList.remove('open'); picker(); };
+  function plgApply(tr){ const P=tr._pn; if(!P||!P.node) return; P.node.port.postMessage({web:patchBuf(D.patches[tr.plgPreset])});
+    for(const id in (tr.plgDiff||{})) P.node.port.postMessage({p:[+id, tr.plgDiff[id]]});
+    P.g.gain.setTargetAtTime(Math.pow(10,lvDb(tr)/20), audioCtx.currentTime, 0.02); }
+  const key=(tr,n)=>Math.max(0,Math.min(127,33+(tr.rootNote||0)+n+12));
+  function plgNote(tr,t,n,v,l){ const P=tr._pn; if(!P||!P.node){ plgEnsure(tr); return; }
+    const k=key(tr,n), dur=Math.max(0.08, stepDuration()*Math.max(1,l||1)*0.96);
+    P.node.port.postMessage({n:[1,k,Math.min(1,v)],t}); P.node.port.postMessage({n:[0,k,0],t:t+dur}); }
+  function plgLive(tr,n,v){ const P=tr._pn; if(!P||!P.node){ plgEnsure(tr); return {rel(){}}; }
+    const k=key(tr,n); P.node.port.postMessage({n:[1,k,Math.min(1,v||.8)]}); return {rel(){ P.node.port.postMessage({n:[0,k,0]}); }}; }
+  async function plgPreview(tr){ await plgEnsure(tr); const t=audioCtx.currentTime+0.03; [12,15,19].forEach(n=>plgNote(tr,t,n,.8,4)); }
+  transportOn('stop',()=>TRACKS.forEach(t=>{ if(t._pn&&t._pn.node) t._pn.node.port.postMessage({off:1}); }));
+  function plgSetPreset(tr,i){ tr.plgPreset=(i+D.patches.length)%D.patches.length; tr.plgDiff={}; plgApply(tr); }
+  function plgSetParam(tr,id,v){ tr.plgDiff=Object.assign({},tr.plgDiff); if(v===pVal(tr,id)) delete tr.plgDiff[id]; else tr.plgDiff[id]=v;
+    if(tr._pn&&tr._pn.node) tr._pn.node.port.postMessage({p:[id,v]}); }
+  // ---- Instrument im Register ----
+  INSTR.synth={name:'SYNTH', grp:'synth', poly:true, oct:12, cls:'', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · Oxo Synth2',
+    trigger:(t,tr,n,v,l)=>plgNote(tr,t,n,v,l), live:(tr,n,v)=>plgLive(tr,n,v),
+    fields:{plgPreset:1, plgDiff:null}, undo:[], klang:(tr,box,grp)=>plgKlang(tr,box,grp), sub:tr=>D.patches?pName(tr):'',
+    tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SYNTH', short:'SYN', color:COL, vol:0.85, reverbAmount:0.1, delaySend:0}}};
+  { const I=INSTR.synth, o=I.tplOf; I.tpl=Object.assign({}, INSTR[o.base].tpl, {id:'synth'}, o.set, I.fields); o.del.forEach(x=>delete I.tpl[x]);
+    I.def={vol:I.tpl.vol, tune:I.tpl.tune, reverbAmount:I.tpl.reverbAmount, delaySend:I.tpl.delaySend}; }
+  const oAttach=trAttach; trAttach=function(tr,at){ oAttach.apply(this,arguments); if(trInstKey(tr)==='synth'){ if(!tr.plgDiff) tr.plgDiff={}; if(audioCtx) plgEnsure(tr); } };
+  // ---- Reiter SOUND ----
+  const KURZ=[['Helligkeit','filter freq'],['Resonanz','filter resonance'],['Filter-Hüllkurve','filter amount'],['Filter-Ausklang','filter decay'],['Anschlag','amp attack'],['Ausklang','amp release'],['Osz-Mischung','osc mix'],['Verstimmung','unison detune']];
+  const AREAS=[['Osz',/^osc|^unison/],['Filter',/^filter/],['Amp',/^amp|^volume|^pan$/],['LFO',/^lfo/],['Effekte',/^chorus|^delay|^effect|^equalizer/],['Spiel',/^arpeggiator|^play mode|^portament|^pitch bend|^polyphony/]];
+  const areaOf=n=>{ for(const [a,r] of AREAS) if(r.test(n)) return a; return 'Spiel'; };
+  const nice=n=>n.charAt(0).toUpperCase()+n.slice(1);
+  function prow(tr,p,label){ const on=p.max===1&&p.min===0, fmt=v=>on?(v?'an':'aus'):String(v);
+    return soundRow(label||nice(p.name), p.min, p.max, pCur(tr,p.id), pVal(tr,p.id), fmt, v=>plgSetParam(tr,p.id,v)); }
+  function plgKlang(tr,box,grp){
+    const note=t=>{ const h=document.createElement('div'); h.className='kl-note'; h.textContent=t; box.appendChild(h); return h; };
+    if(!D.params){ grp('Plugin'); note(D.err?'Plugin konnte nicht geladen werden: '+D.err:'Oxo Synth2 wird geladen …'); ready.then(()=>{ if(klTr===tr) renderKlang(); }); return; }
+    grp('Preset · Oxo Synth2');
+    const fld=document.createElement('button'); fld.className='smp-fld'; fld.setAttribute('aria-haspopup','dialog');
+    fld.innerHTML='<span class="x"><span class="nm"></span><span class="sb"></span></span>'+FXI.dn;
+    fld.querySelector('.nm').textContent=pName(tr); fld.querySelector('.sb').textContent=catOf(pName(tr))+' · '+(tr.plgPreset)+' / '+(D.patches.length-1);
+    fld.onclick=()=>plgPickOpen(tr); box.appendChild(fld);
+    const ic=d=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+    const a=document.createElement('div'); a.className='acts';
+    a.innerHTML='<button class="act" data-d="-1">'+ic('<path d="M15 5l-7 7 7 7"/>')+'Vorheriges</button><button class="act" data-d="1">Nächstes'+ic('<path d="M9 5l7 7-7 7"/>')+'</button><button class="act" data-x="h">'+ic('<polygon points="7,5 19,12 7,19" fill="currentColor"/>')+'Anhören</button>';
+    a.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ plgSetPreset(tr,tr.plgPreset+(+b.dataset.d)); renderKlang(); plgPreview(tr); if(prIsOpen()) prRenderChrome(); });
+    a.querySelector('[data-x]').onclick=()=>plgPreview(tr); box.appendChild(a);
+    const nd=Object.keys(tr.plgDiff||{}).length, db=lvDb(tr);
+    note('Pegel angeglichen: '+(db>0?'+':'')+String(db).replace('.',',')+' dB (je Preset gemessen)'+(nd?' · '+nd+' Regler geändert':''));
+    if(nd){ const r=document.createElement('div'); r.className='acts'; r.innerHTML='<button class="act">'+ic('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')+'Preset-Werte zurück</button>';
+      r.querySelector('button').onclick=()=>{ const keep=tr.plgDiff; plgSetPreset(tr,tr.plgPreset); renderKlang(); hmToast('Preset-Werte zurückgesetzt',true,()=>{ tr.plgDiff=keep; plgApply(tr); renderKlang(); }); }; box.appendChild(r); }
+    const byName=n=>D.params.find(p=>p.name===n);
+    if(V==='a'){
+      grp('Wichtig'); KURZ.forEach(([l,n])=>{ const p=byName(n); if(p) box.appendChild(prow(tr,p,l)); });
+      const det=document.createElement('details'); det.className='mk-all'; det.open=!!tr._mkAll; det.ontoggle=()=>tr._mkAll=det.open;
+      det.innerHTML='<summary>Alle '+D.params.length+' Regler</summary>'; box.appendChild(det);
+      AREAS.forEach(([ar])=>{ const ps=D.params.filter(p=>areaOf(p.name)===ar); if(!ps.length) return; const g=document.createElement('div'); g.className='grp'; g.textContent=ar==='Osz'?'Oszillator':ar; det.appendChild(g); ps.forEach(p=>det.appendChild(prow(tr,p))); });
+    } else {
+      const seg=document.createElement('div'); seg.className='am-seg mk-areas';
+      AREAS.forEach(([ar])=>{ const b=document.createElement('button'); const n=D.params.filter(p=>areaOf(p.name)===ar && pCur(tr,p.id)!==pVal(tr,p.id)).length;
+        b.innerHTML=ar+(n?'<i></i>':''); if(ar===area) b.classList.add('on'); b.onclick=()=>{ area=ar; renderKlang(); }; seg.appendChild(b); });
+      box.appendChild(seg);
+      D.params.filter(p=>areaOf(p.name)===area).forEach(p=>box.appendChild(prow(tr,p)));
+    }
+  }
+  // ---- Preset-Liste (Fenster wie „Sound wählen“ beim Sampler) ----
+  function plgPickOpen(tr){
+    const o=$id('smpPick'), ls=$id('smpPickList'); o.querySelector('.sh span').textContent='Preset wählen'; ls.innerHTML='';
+    const groups={}; D.patches.forEach((p,i)=>{ (groups[catOf(p.name)]=groups[catOf(p.name)]||[]).push(i); });
+    ['Init','Pad','Keys','Strings','Synth','Lead','Bass','Arp & Pluck','Drums','Sonstige'].forEach(c=>{ if(!groups[c]) return;
+      const h=document.createElement('div'); h.className='sp-h'; h.textContent=c+' · '+groups[c].length; ls.appendChild(h);
+      groups[c].forEach(i=>{ const b=document.createElement('button'); b.className=i===tr.plgPreset?'cur':''; b.innerHTML='<span></span><small></small>';
+        b.querySelector('span').textContent=D.patches[i].name||'(ohne Namen)'; b.querySelector('small').textContent='#'+i;
+        b.onclick=()=>{ plgSetPreset(tr,i); ls.querySelectorAll('.cur').forEach(x=>x.classList.remove('cur')); b.classList.add('cur'); plgPreview(tr); if(klTr===tr) renderKlang(); if(prIsOpen()) prRenderChrome(); };
+        ls.appendChild(b); }); });
+    o.classList.add('open'); const c=ls.querySelector('.cur'); if(c) ls.scrollTop=c.offsetTop-ls.clientHeight/2+c.offsetHeight/2;
+  }
+  const st=document.createElement('style');
+  st.textContent=`details.mk-all{margin-top:8px;border-radius:10px;background:rgba(255,255,255,.03);padding:0 8px 6px}
+  details.mk-all summary{min-height:44px;display:flex;align-items:center;font:700 13px Rajdhani,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--blue-2);cursor:pointer}
+  .mk-areas{margin:8px 0 4px}.mk-areas button{position:relative}.mk-areas i{position:absolute;top:5px;right:6px;width:6px;height:6px;border-radius:50%;background:#ff7eb6}`;
+  document.head.appendChild(st);
+  function setV(v){ V=v; if(klTr && trInstKey(klTr)==='synth' && $id('klSheet').classList.contains('open')) renderKlang(); }
+  async function example(){
+    if(isPlaying) stop();
+    let tr=TRACKS.find(t=>trInstKey(t)==='synth');
+    if(!tr){ if(melCount()>=MEL_MAX){ hmToast('Höchstens '+MEL_MAX+' Melodiespuren – erst eine löschen',false); return; } tr=trAddNew({k:'synth'}); }
+    await ready; const pi=D.patches.findIndex(p=>/Jupiter/i.test(p.name)); plgSetPreset(tr, pi>0?pi:1);
+    const CH=[[12,15,19],[8,12,15],[15,19,22],[10,14,17]]; tr.events=[]; const L=PATTERN_LENGTH/4;
+    CH.forEach((c,k)=>c.forEach(n=>tr.events.push({s:k*L,n,l:L,v:.75,a:false,sl:false}))); evTouch(tr);
+    if(!audioCtx) initAudio(); plgEnsure(tr);
+    setPatternGroup(groupOfTrack(tr),true); selectTrack(TRACKS.indexOf(tr)); renderAllForPage();
+    hmToast('SYNTH mit 4 Akkorden – Play drücken',false);
+  }
+  setV('a');
+  window.__mk={setV,example};
 }
-$('ovSnd').onclick=picker; $('soundPickerCloseBtn').onclick=()=>$('soundPickerOverlay').classList.remove('open');
-$('ovKlang').onclick=()=>{ view='main'; sheet(); $('klSheet').classList.add('open'); };
-$('klX').onclick=()=>$('klSheet').classList.remove('open'); $('klBack').onclick=()=>{ view='main'; sheet(); };
-$('mockBar').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; V=b.dataset.v; [...$('mockBar').children].forEach(x=>x.classList.toggle('on',x===b)); snd=V==='b'?'none':'piano'; $('klSheet').classList.remove('open'); $('soundPickerOverlay').classList.remove('open'); paint(); };
-paint();
+
+// ===== Rahmen-Steuerung =====
+const fR=document.getElementById('fR');
+let V='a';
+function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
+function apply(){ const m=hook(); if(m) m.setV(V); document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); }
+fR.addEventListener('load',()=>setTimeout(apply,700));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; apply(); });
+document.getElementById('exBtn').onclick=()=>{ const m=hook(); if(m) m.example(); };
+const notes=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=notes; const info=document.getElementById('info'); info.innerHTML=notes;
+document.getElementById('infoBtn').onclick=()=>info.classList.toggle('open');
+const fitTop=()=>{ const h=document.getElementById('mbar').offsetHeight; document.getElementById('stage').style.top=h+'px'; info.style.top=h+'px'; }; addEventListener('resize',fitTop); fitTop();
 </script>
-</body></html>
+</body>
+</html>
