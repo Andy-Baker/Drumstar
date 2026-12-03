@@ -33,8 +33,8 @@ async function shareOpen(kind, d){
   else shSheet.appendChild(shEl('div','hl','Tempo, Spuren, Noten, Kit, Sounds und Mixer sind drin. Eigene Samples nicht.'));
   if(url.length>SH_LONG) shSheet.appendChild(shEl('div','sh-warn','Sehr langer Link – manche Messenger kürzen ihn. Dann lieber als Datei exportieren.'));
   const acts=shEl('div','acts');
-  // Teilen-Menü wechselt in eine andere App: Beat vorher stoppen (sonst kratzt es beim App-Wechsel)
-  if(navigator.share) acts.appendChild(shBtn('', SH_IC.send, 'Teilen …', async()=>{ if(isPlaying) stop(); try{ await navigator.share({title:d.name||'Drumstar', url}); }catch(e){} }));
+  // Teilen-Menü wechselt in eine andere App; der Beat läuft weiter (App-Wechsel: transportBackground)
+  if(navigator.share) acts.appendChild(shBtn('', SH_IC.send, 'Teilen …', async()=>{ try{ await navigator.share({title:d.name||'Drumstar', url}); }catch(e){} }));
   acts.appendChild(shBtn(navigator.share?'sec':'', SH_IC.link, 'Link kopieren', async()=>{ hmToast(await shCopy(url)?'Link kopiert':'Kopieren nicht möglich'); }));
   shSheet.appendChild(acts);
   openSheet('shSheet');
