@@ -31,7 +31,11 @@ function visualLoop(){
   if(!isPlaying) return;
   requestAnimationFrame(visualLoop);
   const now=audioCtx.currentTime;
-  while(scheduledSteps.length && scheduledSteps[0].time<=now){
+  // Nur den neuesten fälligen Step zeigen. War die App im Hintergrund (z. B. Teilen in WhatsApp, #32),
+  // hat sich die Warteschlange gefüllt – ältere nicht einzeln nachzeichnen, sonst hängt die Seite.
+  let due=0; while(due<scheduledSteps.length && scheduledSteps[due].time<=now) due++;
+  if(due>1) scheduledSteps.splice(0, due-1);
+  if(due){
     const ev=scheduledSteps.shift();
     modVisAbs=ev.abs; updateAutoVisual();
     if(arrOn() && switchTabIsSong()) ovPlayhead(Math.floor(ev.step/16));

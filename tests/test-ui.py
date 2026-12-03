@@ -428,6 +428,12 @@ async def main():
     r=await pg2.evaluate("({open:document.getElementById('shSheet').classList.contains('open'), t:document.querySelector('#hmToast span').textContent})")
     ok('Teilen: kaputter Link → Hinweis, kein Sheet', not r['open'] and 'ungültig' in r['t'], r)
     ok('Teilen: Empfänger ohne Fehler', not e2, e2); await pg2.close()
+    # Rückstau nach Hintergrund (WhatsApp): Anzeige springt zum neuesten Step statt alle nachzuzeichnen
+    r=await pg.evaluate("""(async()=>{ start(); await new Promise(r=>setTimeout(r,400)); const now=audioCtx.currentTime, n=3000;
+      const old=scheduledSteps.slice(); scheduledSteps=[]; for(let i=0;i<n;i++) scheduledSteps.push({step:i%16,time:now-1+i*0.0003,isFill:false,abs:i});
+      scheduledSteps.push(...old); const t0=performance.now(); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+      const left=scheduledSteps.filter(e=>e.time<=audioCtx.currentTime-0.05).length, ms=performance.now()-t0; stop(); return {left, ms}; })()""")
+    ok('Anzeige: Rückstau nach Hintergrund wird übersprungen (#32)', r['left']==0 and r['ms']<500, r)
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))
