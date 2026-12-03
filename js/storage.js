@@ -356,7 +356,10 @@ async function refreshPatternList(){
       refreshPatternList();
     });
 
-    prowFinish(row, loadBtn, [copyBtn, renameBtn, splitBtn, exportBtn, delBtn]);
+    const shareBtn=document.createElement('button'); shareBtn.className='act sec'; shareBtn.innerHTML=UI_IC.share+'Teilen'; shareBtn.title='Als Link teilen';
+    shareBtn.addEventListener('click', (e)=>{ e.stopPropagation(); shareOpen('beat', item); });
+
+    prowFinish(row, loadBtn, [copyBtn, renameBtn, splitBtn, exportBtn, shareBtn, delBtn]);
     patternList.appendChild(row);
   });
 }
@@ -768,7 +771,9 @@ async function songRefreshList(){
     exportBtn.onclick=e=>{ e.stopPropagation(); exportSingleSong(it); };
     const delBtn=document.createElement('button'); delBtn.className='act sec prow-del'; delBtn.innerHTML=UI_IC.del+'Löschen'; delBtn.title='Löschen';
     delBtn.onclick=async e=>{ e.stopPropagation(); await songDel(it.id); if(it.id===currentSongId) songSetCurrent(null,null); songRefreshList(); };
-    prowFinish(row, loadBtn, [exportBtn, delBtn]);
+    const shareBtn=document.createElement('button'); shareBtn.className='act sec'; shareBtn.innerHTML=UI_IC.share+'Teilen'; shareBtn.title='Als Link teilen';
+    shareBtn.onclick=e=>{ e.stopPropagation(); shareOpen('song', it); };
+    prowFinish(row, loadBtn, [exportBtn, shareBtn, delBtn]);
     songListEl.appendChild(row);
   });
 }
