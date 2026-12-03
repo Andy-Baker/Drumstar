@@ -44,6 +44,15 @@ const INSTR={
           keyMap:tr=>smpIsKeys(tr) ? (tr.smpKeys||{}) : null, keyInfo:(tr,n)=>smpKeyInfo(tr,n),
           klang:(tr,box,grp)=>samplerKlang(tr,box,grp), sub:tr=>samplerSub(tr),
           tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SAMPLER', short:'SMP', color:'#8be86a', vol:0.85, reverbAmount:0.12, delaySend:0}}},
+  // SYNTH (#67): Plugin Oxo Synth2 über den eigenen WebCLAP-Host (js/wclap.js, js/synth.js, Oberfläche js/synth-ui.js).
+  // synP = Preset-Nummer, synD = {Parameter-ID: Wert} nur Abweichungen vom Preset (nur ersetzen, nie ändern).
+  synth:{name:'SYNTH', grp:'synth', poly:true, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · Oxo Synth2',
+          trigger:(t,tr,n,v,l)=>synNote(tr,t,n,v,l), live:(tr,n,v)=>synLive(tr,n,v),
+          fields:{synP:1, synD:null}, undo:[],
+          valid:{synP:v=>Number.isInteger(v) && v>=0 && v<10000,
+            synD:v=>v===null || (typeof v==='object' && !Array.isArray(v) && Object.keys(v).every(k=>/^\d+$/.test(k) && +k<99 && typeof v[k]==='number' && isFinite(v[k])))},
+          klang:(tr,box,grp)=>synKlang(tr,box,grp), sub:tr=>synSub(tr),
+          tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SYNTH', short:'SYN', color:'#ff7eb6', vol:0.85, reverbAmount:0.1, delaySend:0}}},
 };
 function trInst(tr){ return (tr && INSTR[tr.inst||tr.id]) || null; }
 // Eigene Felder des Instruments: speichern (nur gesetzte), laden (fehlend/ungültig → Standard)

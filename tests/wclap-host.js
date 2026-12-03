@@ -5,7 +5,7 @@
 // Vergleich mit dem Signalsmith-Host (bitgleich, Last im Browser): docs/test/wclap/vergleich.html
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..'), DIR = path.join(ROOT, 'docs/test/wclap');
-const DsWclap = require(path.join(DIR, 'ds-wclap.js'));
+const DsWclap = require(path.join(ROOT, 'js/wclap.js'));
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 function wasmFromTarGz(file) {
 	const tar = zlib.gunzipSync(fs.readFileSync(file));

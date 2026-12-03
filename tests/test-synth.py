@@ -1,0 +1,85 @@
+# Drumstar-Test (Playwright, headless): SYNTH-Spur (#67) – Plugin Oxo Synth2 über den eigenen WebCLAP-Host.
+# Anlegen über „Spur hinzufügen“, Klang-Sheet (Preset, Bereichs-Reiter), Klang im WAV-Export (Pegel ≈ KEYS, Preset/Regler wirken,
+# deterministisch), Speichern/Laden (Preset + Abweichungen), Live-Wiedergabe, Freigeben beim Löschen.
+# Host selbst (ohne Browser): node --expose-gc tests/wclap-host.js. Start über tests/run.py. Direkt: python3 test-synth.py URL AUSGABEORDNER
+import asyncio, sys, math
+from playwright.async_api import async_playwright
+URL=sys.argv[1]; OUT=sys.argv[2] if len(sys.argv)>2 else '.'
+res=[]
+from fzscan import FzScan
+def ok(n,c,extra=''): res.append(('PASS ' if c else 'FAIL ')+n+(' '+str(extra) if extra else '')); print(res[-1],flush=True)
+# Spur allein rendern: Dreiklang auf Step 0 (ganzes Pattern lang); liefert RMS früh (0,05–0,6 s) in dB und eine Signatur
+RENDER="""async(o)=>{ const tr=__T.find(t=>t.id===o.id); __T.forEach(t=>t.solo=(t===tr)); tr.reverbAmount=0; tr.delaySend=0; // Hall-Impuls ist zufällig
+  tr.events=[]; [12,15,19].forEach(n=>tr.events.push({s:0,n,l:__ev('PATTERN_LENGTH'),v:.75,a:false,sl:false})); __ev('evTouch')(tr);
+  const b=await __ev('renderPatternToWav')(), d=b.getChannelData(0), sr=b.sampleRate; let s=0, sig=0; const a=Math.floor(sr*.05), e=Math.floor(sr*.6);
+  for(let i=a;i<e;i++) s+=d[i]*d[i]; for(let i=0;i<d.length;i+=97) sig=(sig*31+Math.round(d[i]*1e6))%1000000007;
+  return {db:20*Math.log10(Math.sqrt(s/(e-a))+1e-12), sig}; }"""
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    pg=await b.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)[:300])); pg.on('console',lambda m: m.type=='error' and errs.append(m.text[:200]))
+    await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(1500)
+    ev=lambda s: pg.evaluate("s=>__ev(s)",s)
+    fz=FzScan()
+    async def s(n): await pg.screenshot(path=f'{OUT}/{n}.png'); await fz(pg,n)
+    await pg.evaluate("Promise.resolve(__ev('initAudio')())"); await pg.wait_for_timeout(300)
+    # --- Anlegen
+    ok('Kachel SYNTH in „Spur hinzufügen“', await ev("trTiles().some(o=>o.k==='synth')"))
+    await ev("(()=>{ const t=trAddNew({k:'synth'}); window.__syn=t; })()")
+    await pg.wait_for_function("()=>__ev('SYN').state==='ok'", timeout=20000)
+    i=await ev("({id:__syn.id, inst:__syn.inst, p:__syn.synP, sub:instSub(__syn), n:SYN.patches.length, par:SYN.params.length})")
+    ok('SYNTH-Spur angelegt, Plugin geladen (179 Presets, 100 Regler)', i['inst']=='synth' and i['n']==179 and i['par']==100, i)
+    ok('Spurname zeigt Preset', i['sub']=='PAD PWM Chorus', i['sub'])
+    # --- Klang-Sheet
+    await ev("openKlang(__syn,'sound')"); await pg.wait_for_timeout(500)
+    k=await ev("({fld:!!document.querySelector('#klRows .smp-fld'), tabs:[...document.querySelectorAll('#klSheet .syn-areas button')].map(b=>b.textContent), rows:document.querySelectorAll('#klRows .srow').length, cls:$id('klSheet').classList.contains('syn')})")
+    ok('Reiter SOUND: Preset-Feld + 7 Bereiche (Osz … Spiel) + Regler', k['fld'] and k['tabs']==['Osz','Filter','Amp','LFO','Arp','FX','Spiel'] and k['rows']>=8 and k['cls'], k)
+    await s('synth-klang')
+    await ev("(()=>{ synArea='Arp'; renderKlang(); })()"); await pg.wait_for_timeout(200)
+    t=await ev("[...document.querySelectorAll('#klRows .srow')].map(r=>r.querySelector('label').textContent+'='+r.querySelector('b').textContent)")
+    ok('Bereich Arp: deutsche Namen, Werte als Text des Plugins', t[:2]==['An=aus','Richtung=up&down'], t)
+    await ev("document.querySelector('#klRows .smp-fld').click()"); await pg.wait_for_timeout(300)
+    l=await ev("({open:$id('smpPick').classList.contains('open'), h:[...document.querySelectorAll('#smpPickList .sp-h')].length, cur:(document.querySelector('#smpPickList .cur span')||{}).textContent})")
+    ok('Preset-Liste offen, nach Art gruppiert, aktuelles markiert', l['open'] and l['h']>=5 and l['cur']=='PAD PWM Chorus', l)
+    await s('synth-presets')
+    await ev("(()=>{ smpPickClose(); closeSheets(); })()")
+    # --- Klang im Export
+    keys=await pg.evaluate(RENDER,{'id':'piano'})
+    a=await pg.evaluate(RENDER,{'id':i['id']})
+    a2=await pg.evaluate(RENDER,{'id':i['id']})
+    ok('SYNTH klingt im WAV-Export', a['db']>-50, round(a['db'],1))
+    ok('Pegel ≈ KEYS (±8 dB, Dreiklang)', abs(a['db']-keys['db'])<8, [round(a['db'],1), round(keys['db'],1)])
+    ok('Export deterministisch (zweimal gleich)', a['sig']==a2['sig'])
+    await ev("synSetParam(__syn,19,5)")
+    c=await pg.evaluate(RENDER,{'id':i['id']})
+    ok('Regler wirkt (Helligkeit 5 → leiser/dumpfer)', c['sig']!=a['sig'] and c['db']<a['db'], [round(a['db'],1), round(c['db'],1)])
+    # --- Speichern/Laden: Preset + Abweichung
+    d=await ev("(()=>{ const d=collectPatternData('T',null); return JSON.parse(JSON.stringify(d)); })()")
+    ent=[x for x in d['tracks'] if x.get('id')==i['id']][0]
+    ok('Gespeichert: synP + synD', ent.get('synP')==1 and ent.get('synD')=={'19':5}, {k:ent.get(k) for k in ('synP','synD')})
+    await ev("synSetPreset(__syn,24)")
+    await pg.evaluate("d=>{ __ev('applyPatternData')(d); }", d); await pg.wait_for_timeout(800)
+    r=await ev("(()=>{ const t=__T.find(x=>x.id==='"+i['id']+"'); window.__syn=t; return {p:t.synP, d:t.synD}; })()")
+    ok('Geladen: Preset + Abweichung zurück', r['p']==1 and r['d']=={'19':5}, r)
+    e=await pg.evaluate(RENDER,{'id':i['id']})
+    ok('Nach Laden gleicher Klang (bitgleich)', e['sig']==c['sig'])
+    await ev("synResetParams(__syn)")
+    f=await pg.evaluate(RENDER,{'id':i['id']})
+    ok('Preset-Werte zurück = Preset-Klang (bitgleich)', f['sig']==a['sig'])
+    bad=await ev("(()=>{ const t=trAddNew({k:'synth'}); instLoad(t,{synP:'x', synD:{'abc':1}}); const o={p:t.synP,d:t.synD}; trDelete(t); return o; })()")
+    ok('Ungültige Felder → Standard', bad['p']==1 and bad['d'] is None, bad)
+    # --- Live
+    await ev("(()=>{ __T.forEach(t=>t.solo=(t===__syn)); start(); })()"); await pg.wait_for_timeout(1800)
+    pk=await ev("(()=>{ const a=new Float32Array(2048); let m=0; __syn.analyser.getFloatTimeDomainData(a); a.forEach(v=>m=Math.max(m,Math.abs(v))); return m; })()")
+    ok('Live: SYNTH klingt beim Abspielen', pk>0.005, round(pk,4))
+    await ev("stop()"); await pg.wait_for_timeout(300)
+    # --- Löschen gibt die Instanz frei
+    await ev("trDelete(__syn)"); await pg.wait_for_timeout(300)
+    ok('Spur löschen gibt Plugin-Instanz frei', await ev("SYN_LIVE.size===0 && !__syn._syn"))
+    ok('Schrift überall ≥ 11 px (#19)', not fz.bad, fz.bad)
+    ok('Keine JS-Fehler', not errs, errs[:3])
+    await b.close()
+  fails=[r for r in res if r.startswith('FAIL')]
+  print(f'\n{len(res)-len(fails)}/{len(res)} bestanden'); sys.exit(1 if fails else 0)
+asyncio.run(main())

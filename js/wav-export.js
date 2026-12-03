@@ -56,6 +56,7 @@ async function renderPatternToWav(){
 
   TRACKS.forEach(tr=>{ BUS_KEYS.forEach(k=>tr[k]=null); tr._arpOsc=null; tr._arpFilter=null; tr._arpAmp=null; tr._arpLastFreq=null; tr._arpHeld=false; tr._arpPeak=0; tr._arpEnvT0=0; tr._arpOff=0; tr._arpOffT=0; });
   ensureTrackBuses();
+  const synBak=await synExportPrep(); // SYNTH-Spuren (#67): eigene Plugin-Instanzen im Offline-Kontext
 
   // ---- Alle Steps des Patterns direkt durchplanen (kein Echtzeit-Scheduler nötig) ----
   const anySolo=TRACKS.some(t=>t.solo);
@@ -81,6 +82,7 @@ async function renderPatternToWav(){
     });
   }
 
+  await synExportFlush(synBak); // alle Noten im Worklet angekommen
   const fullBuffer=await offlineCtx.startRendering();
   const cut=Math.round(preRoll*sampleRate), renderedBuffer=liveCtx.createBuffer(2, fullBuffer.length-cut, sampleRate);
   for(let ch=0; ch<2; ch++) renderedBuffer.getChannelData(ch).set(fullBuffer.getChannelData(ch).subarray(cut));
@@ -97,6 +99,7 @@ async function renderPatternToWav(){
     tr._arpAmp=busBackup[i].arpAmp; tr._arpLastFreq=busBackup[i].arpLastFreq; tr._arpHeld=false; tr._arpPeak=0; tr._arpEnvT0=0; tr._arpOff=0; tr._arpOffT=0;
   });
 
+  synExportDone(synBak);
   return renderedBuffer;
 }
 

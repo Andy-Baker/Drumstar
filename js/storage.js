@@ -186,7 +186,7 @@ function applyTrackAndFillData(data){
   renderPageNav();
   selectTrack(activeTrackIdx);
   renderAllForPage();
-  samplerSync(); // Samples der Sampler-Spuren schon jetzt dekodieren (sonst erste Noten stumm)
+  samplerSync(); synSync(); // Samples der Sampler-Spuren schon jetzt dekodieren (sonst erste Noten stumm)
 }
 function applyPatternData(data){
   clipEditEnd();

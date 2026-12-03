@@ -70,7 +70,7 @@ async function beatApply(d, withSound){
     if(withSound) applyTrackSound(tr, sv);
   });
   if(withSound && d.acidAuto){ autoShape=d.acidAuto.shape||'off'; autoBars=d.acidAuto.bars||4; autoDepth=d.acidAuto.depth!=null?d.acidAuto.depth:0.6; syncAutoUI(); }
-  selectTrack(activeTrackIdx); renderAllForPage(); ovRender(); samplerSync();
+  selectTrack(activeTrackIdx); renderAllForPage(); ovRender(); samplerSync(); synSync();
 }
 async function beatSaveGroup(typed){
   if(!beatTracksOf(beatTab).length){ showPatternIOStatus('Keine Spur für diesen Reiter', true); return; }

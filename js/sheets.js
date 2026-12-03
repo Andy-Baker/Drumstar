@@ -256,7 +256,7 @@ function renderKlang(){
   $id('klT').textContent='Klang · '+(arp?prName(tr):tr.name);
   $id('klTabs').style.display=arp?'':'none';
   $id('klTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
-  ['cos','pno','smp'].forEach(c=>$id('klSheet').classList.toggle(c,!!I && I.cls===c)); // Instrumentfarbe
+  ['cos','pno','smp','syn'].forEach(c=>$id('klSheet').classList.toggle(c,!!I && I.cls===c)); // Instrumentfarbe
   const grp=t=>{ const g=document.createElement('div'); g.className='grp'; g.textContent=t; box.appendChild(g); };
   const pct=v=>v+'%', num=(v,d)=>v!=null?v:d;
   if(tab==='sound'){

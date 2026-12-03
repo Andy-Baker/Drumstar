@@ -20,3 +20,6 @@ Lektionen: Host-Knoten braucht einen (stillen) Eingang, sonst rechnet Chrome ihn
 - Pegel-Tabelle `plugins/oxo-synth2-levels.json` (dB je Preset) erzeugt `node tools/oxo-levels.js` (Ziel = Median-Lautheit, 8 Töne ≤ −3 dBFS; Ziel später an KEYS angleichen).
 - `ds-wclap-proc.js`: Noten mit `t` (AudioContext-Zeit) sample-genau, `{off:1}` beim Stopp.
 - Oxo 1.1.1 Eigenheiten: Preset über die Oberfläche (Nachricht 8) wirkt auf den Klang, aber `get_value` meldet danach alte Werte; `clap.state`-Laden setzt nur die Parameterliste, nicht den Klang. → Drumstar führt Werte selbst: Preset + geänderte Parameter (Diff) als Ereignisse (bitgleich wiederherstellbar). Anlegen einer Instanz ~50 ms (Init im Plugin) → nicht während der Wiedergabe im Audio-Thread anlegen.
+
+## Eingebaut (v136)
+Maßgeblich ist jetzt `js/wclap.js` (Host) + `js/synth.js` (SYNTH-Spur) + `plugins/oxo-synth2/`. `ds-wclap.js`/`ds-wclap-proc.js` hier bleiben als eingefrorener Prototyp für `vergleich.html` und das Mockup `docs/mockups/issue-67.html`.

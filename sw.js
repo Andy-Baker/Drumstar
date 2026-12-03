@@ -8,7 +8,7 @@
 //   bei jedem Deploy CACHE hier und alle ?v= in index.html gemeinsam erhöhen (tests/test-sw.py prüft das).
 // - Schriften/Bilder/Samples: Cache zuerst.
 // - Übrige Seiten (Impressum …): stale-while-revalidate. Offline-Fallback nur für Seitenaufrufe.
-const CACHE='mrm44-v135';
+const CACHE='mrm44-v136';
 const OPTIONAL=['./impressum.html','./datenschutz.html','./fonts.css',
   './icons/icon-192.png','./icons/icon-512.png','./icons/logo-drumstar.png',
   './fonts/Rajdhani-Medium.woff','./fonts/Rajdhani-SemiBold.woff','./fonts/Rajdhani-Bold.woff','./fonts/VT323-Regular.woff',
@@ -78,7 +78,7 @@ self.addEventListener('fetch',event=>{
   }
   // App-Dateien und Dateien: Cache zuerst (App-Dateien werden nur über checkUpdate erneuert)
   const isApp=path.startsWith(BASE+'js/') || path.startsWith(BASE+'css/');
-  const isFile=/\.(?:woff2?|ttf|png|jpg|jpeg|svg|ico|mp3)$/i.test(url.pathname);
+  const isFile=/\.(?:woff2?|ttf|png|jpg|jpeg|svg|ico|mp3)$/i.test(url.pathname) || path.startsWith(BASE+'plugins/');  // Plugins (#67): wasm + json
   if(isApp || isFile){
     event.respondWith(caches.match(req,{ignoreSearch:isApp}).then(c=>c||fetch(req).then(r=>store(req,r))));
     return;

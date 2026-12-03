@@ -1,6 +1,7 @@
 "use strict";
 // Start: läuft als letzte Datei, wenn alle Funktionen geladen sind.
 setPatternGroup(patternGroup,false);
+transportOn('start', synOnStart); transportOn('stop', synOnStop); transportOn('step', synOnStep); // SYNTH (#67)
 restoreSampleAssignments();
 nbDefault=collectPatternData('Neuer Beat', null); // „Leer, Standard“ = Zustand beim ersten Start
 restoreLastOpenedOrSeed().then(restoreLastSong).then(shareCheckHash); // #32: geteilter Link → Sheet

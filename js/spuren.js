@@ -55,7 +55,7 @@ function melChanged(sel){
   if(idx<0) idx=0;
   activeTrackIdx=idx; setPatternGroup(groupOfTrack(TRACKS[idx]), false); selectTrack(idx);
   mixerRebuild(); ovRender(); refreshSoloVisuals(); renderAllForPage(); if(prIsOpen()) prBuildMenu();
-  samplerSync();
+  samplerSync(); synSync();
 }
 // Laden: Melodiespuren wie gespeichert (fehlende anlegen, überzählige entfernen, Reihenfolge). Leere Liste = alle gelöscht.
 function melSync(list){

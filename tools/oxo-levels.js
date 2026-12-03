@@ -1,10 +1,10 @@
-// Pegel-Tabelle für Oxo-Presets (#67): node tools/oxo-levels.js  →  docs/test/wclap/plugins/oxo-synth2-levels.json
+// Pegel-Tabelle für Oxo-Presets (#67): node tools/oxo-levels.js  →  plugins/oxo-synth2/levels.json
 // Je Preset offline mit dem eigenen Host: Akkord (4 Töne, Vel 0,8) 1,5 s halten + 1 s Ausklang, außerdem 8 Töne für die Spitze.
 // Ausgleich g (linear): Lautheit (RMS während des Haltens) auf den Median aller Presets, höchstens so laut,
 // dass 8 Töne nicht über −3 dBFS gehen; nie mehr als +12 dB. Sehr leise Presets (Pads mit langem Attack) zählen über den Haltebereich.
 const fs = require('fs'), path = require('path'), zlib = require('zlib');
 const ROOT = path.resolve(__dirname, '..'), DIR = path.join(ROOT, 'docs/test/wclap');
-const DsWclap = require(path.join(DIR, 'ds-wclap.js'));
+const DsWclap = require(path.join(ROOT, 'js/wclap.js'));
 function wasmFromTarGz(file) {
 	const tar = zlib.gunzipSync(fs.readFileSync(file));
 	for (let o = 0; o + 512 <= tar.length;) { const name = tar.subarray(o, o + 100).toString().replace(/\0.*$/s, ''); if (!name) break;
@@ -31,7 +31,7 @@ const med = rows.map(r => db(r.rms)).sort((a, b) => a - b)[rows.length >> 1];
 rows.forEach(r => { let g = med - db(r.rms); g = Math.min(g, -3 - db(r.pk8), 12); r.g = Math.round(g * 10) / 10; });
 const out = { plugin: 'Oxo Synth2 1.1.1', ziel: 'RMS Akkord ' + med.toFixed(1) + ' dBFS, 8 Töne ≤ −3 dBFS', gen: 'tools/oxo-levels.js',
 	presets: rows.map(r => ({ name: r.name, db: r.g, rms: +db(r.rms).toFixed(1), spitze8: +db(r.pk8).toFixed(1) })) };
-fs.writeFileSync(path.join(DIR, 'plugins/oxo-synth2-levels.json'), JSON.stringify(out, null, 0).replace(/\},\{/g, '},\n{'));
+fs.writeFileSync(path.join(PLG, 'levels.json'), JSON.stringify(out, null, 0).replace(/\},\{/g, '},\n{'));
 const over = rows.filter(r => r.pk8 > 1).length;
 console.log(`${rows.length} Presets, Ziel-RMS ${med.toFixed(1)} dBFS, ohne Ausgleich über 0 dBFS bei 8 Tönen: ${over}`);
 console.log('Ausgleich min/max:', Math.min(...rows.map(r => r.g)), '/', Math.max(...rows.map(r => r.g)), 'dB');
