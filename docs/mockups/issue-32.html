@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Beats teilen per Link #32</title>
+<style>
+  :root{ --bg:#0a0d12; --panel:#121820; --line:#1e2733; --tx:#e6e9ef; --dim:#7d8898; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; height:100%; background:var(--bg); color:var(--tx); font:14px/1.35 -apple-system,system-ui,sans-serif; }
+  body{ display:flex; flex-direction:column; }
+  #top{ padding:8px 10px 6px; flex:none; }
+  h1{ font-size:15px; margin:0 0 6px; }
+  .seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+  .seg button{ flex:1; font:inherit; font-size:12.5px; color:var(--dim); background:none; border:0; border-radius:7px; padding:7px 4px; }
+  .seg button.on{ background:#1b2634; color:var(--tx); box-shadow:inset 0 0 0 1px #2c3c50; }
+  #note{ font-size:12px; color:#b9c2cf; margin-top:6px; min-height:32px; }
+  #note b{ color:var(--tx); }
+  #app{ flex:1; border:0; width:100%; display:block; background:#000; }
+</style></head><body>
+<div id="top">
+  <h1>Beats &amp; Songs teilen per Link (#32, Stufe 1 ohne Server)</h1>
+  <div class="seg" id="seg">
+    <button data-v="A" class="on">A · Teilen</button>
+    <button data-v="B">B · Link öffnen</button>
+  </div>
+  <div id="note"></div>
+</div>
+<iframe id="app" src="../../index.html"></iframe>
+<script>
+const NOTES={
+  A:'<b>Absender:</b> Beats-Fenster → Taste <b>Teilen</b> in „Aktueller Beat“ (auch im ⋯ jeder Zeile und bei Songs). Der Beat steckt komprimiert im Link (nach dem #, geht an keinen Server). Größe ist echt gemessen.',
+  B:'<b>Empfänger:</b> Link öffnet Drumstar mit diesem Sheet. <b>Laden</b> = als ungespeicherter Entwurf (Rückgängig im Toast), <b>In Beats speichern</b> = in die eigene Bibliothek. Hier wird der eben erzeugte Link wirklich zurückgelesen.'
+};
+let cur='A';
+const seg=document.getElementById('seg'), note=document.getElementById('note'), fr=document.getElementById('app');
+function setV(v){ cur=v; seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); note.innerHTML=NOTES[v];
+  const w=fr.contentWindow; if(w&&w.__sh32) w.__sh32(v); }
+seg.addEventListener('click',e=>{ const b=e.target.closest('button'); if(b) setV(b.dataset.v); });
+note.innerHTML=NOTES.A;
+
+// In die echte App (gleiche Herkunft) eingespielt. Nichts wird gespeichert (Mockup).
+const INJECT=`
+(function(){
+  const IC_SH='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>';
+  const IC_LINK='<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>';
+  const IC_SEND='<svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.8l7.4-4.3M8.3 13.2l7.4 4.3"/></svg>';
+  const IC_PLAY='<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg>';
+  const IC_SAVE='<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>';
+  const css=document.createElement('style'); css.textContent=\`
+    #pbBtns button{padding:0 6px;gap:5px}
+    .sh32-mark{box-shadow:0 0 0 2px rgba(255,170,60,.85)!important}
+    #sh32 .lnk{display:flex;align-items:center;gap:8px;background:var(--panel-inset,#07080b);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:10px 12px;font:12px ui-monospace,monospace;color:var(--metal,#b8c4d4);overflow:hidden}
+    #sh32 .lnk span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #sh32 .nm{font:700 20px 'Rajdhani',sans-serif;color:var(--white,#fff);letter-spacing:.03em}
+    #sh32 .chips{display:flex;flex-wrap:wrap;gap:6px}
+    #sh32 .chip{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.08em;text-transform:uppercase;padding:4px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);color:var(--metal,#b8c4d4);background:var(--panel,#15171d)}
+    #sh32 .chip.ok{border-color:rgba(63,169,255,.4);color:var(--blue-2,#6cc0ff)}
+    #sh32 .warn{font-size:12px;color:#ffb35c;line-height:1.35}
+    #sh32 .act.sec{border-color:rgba(255,255,255,.12);background:var(--panel-inset,#07080b);color:var(--metal,#b8c4d4)}
+    #sh32 .row{display:flex;gap:8px}
+  \`; document.head.appendChild(css);
+  const sh=document.createElement('div'); sh.className='sheet'; sh.id='sh32'; sh.setAttribute('role','dialog'); document.body.appendChild(sh);
+  const oc=closeSheets; closeSheets=function(){ sh.classList.remove('open'); oc(); };
+
+  // --- echtes Kodieren: JSON → deflate-raw → base64url ---
+  async function z(str){ const cs=new CompressionStream('deflate-raw'); const w=cs.writable.getWriter(); w.write(new TextEncoder().encode(str)); w.close(); return new Uint8Array(await new Response(cs.readable).arrayBuffer()); }
+  async function uz(u8){ const ds=new DecompressionStream('deflate-raw'); const w=ds.writable.getWriter(); w.write(u8); w.close(); return new TextDecoder().decode(await new Response(ds.readable).arrayBuffer()); }
+  const b64=u8=>{ let s=''; u8.forEach(c=>s+=String.fromCharCode(c)); return btoa(s).replace(/\\+/g,'-').replace(/\\//g,'_').replace(/=+$/,''); };
+  const unb64=s=>{ s=s.replace(/-/g,'+').replace(/_/g,'/'); const b=atob(s); return Uint8Array.from(b,c=>c.charCodeAt(0)); };
+  let LINK='', DATA=null;
+  async function makeLink(){
+    const d=collectPatternData((currentLoadedPatternName||'Neuer Beat'), null); delete d.id; delete d.savedAt;
+    const raw=JSON.stringify(d); const enc=b64(await z(raw));
+    LINK='https://andy-baker.github.io/Drumstar/#b='+enc;
+    return {d, raw:raw.length, len:LINK.length, own:/"lib:/.test(raw)};
+  }
+  const kb=n=>(n/1024).toLocaleString('de-DE',{maximumFractionDigits:1})+' KB';
+
+  async function openShare(){
+    const r=await makeLink();
+    sh.innerHTML='<div class="sh"><span>Beat teilen</span><button class="shx" aria-label="Schließen">✕</button></div>'
+     +'<div class="nm"></div>'
+     +'<div class="chips"><span class="chip ok">Link · '+kb(r.len)+'</span><span class="chip">ohne Konto</span><span class="chip">ohne Server</span></div>'
+     +'<div class="lnk">'+IC_LINK.replace('<svg','<svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"')+'<span></span></div>'
+     +(r.own?'<div class="warn">Eigene Samples reisen nicht mit – beim Empfänger klingen diese Spuren stumm bzw. mit Werksklang.</div>':'<div class="hl">Tempo, Spuren, Noten, Kit, Sounds und Mixer sind drin. Eigene Samples nicht.</div>')
+     +'<div class="acts"><button class="act" data-a="send">'+IC_SEND+'Teilen …</button><button class="act sec" data-a="copy">'+IC_LINK+'Link kopieren</button></div>';
+    sh.querySelector('.nm').textContent=currentLoadedPatternName||'Neuer Beat';
+    sh.querySelector('.lnk span').textContent=LINK;
+    sh.querySelector('.shx').onclick=closeSheets;
+    sh.querySelector('[data-a=send]').onclick=()=>{ hmToast('Mockup: öffnet Teilen-Menü des Handys (WhatsApp, Mail …)'); };
+    sh.querySelector('[data-a=copy]').onclick=()=>{ try{ navigator.clipboard.writeText(LINK); }catch(e){} hmToast('Link kopiert'); };
+    openSheet('sh32');
+  }
+
+  async function openRecv(){
+    if(!LINK) await makeLink();
+    DATA=JSON.parse(await uz(unb64(LINK.split('#b=')[1])));   // = was der Empfänger beim Öffnen liest
+    const d=DATA; const mel=(d.mel||[]).map(m=>m.label||({arp:'ACID',cosmic:'COSMIC',piano:'KEYS',sampler:'SAMPLER'})[m.inst]||m.inst||m.id), drt=['DRUMS','PERC'].concat((d.drt||[]).map(x=>x.name||x.id));
+    const own=/"lib:/.test(JSON.stringify(d));
+    sh.innerHTML='<div class="sh"><span>Geteilter Beat</span><button class="shx" aria-label="Schließen">✕</button></div>'
+     +'<div class="nm"></div>'
+     +'<div class="chips"><span class="chip ok">'+Math.round(d.bpm)+' BPM</span><span class="chip">'+(d.patternLength||16)+' Steps</span>'+drt.concat(mel).map(n=>'<span class="chip">'+String(n).toUpperCase()+'</span>').join('')+'</div>'
+     +(own?'<div class="warn">Enthält eigene Samples des Absenders – diese fehlen hier.</div>':'')
+     +'<div class="hl">Dein aktueller Beat bleibt erhalten: Laden lässt sich rückgängig machen.</div>'
+     +'<div class="acts"><button class="act" data-a="load">'+IC_PLAY+'Laden</button><button class="act sec" data-a="save">'+IC_SAVE+'In Beats speichern</button></div>';
+    sh.querySelector('.nm').textContent=d.name||'Geteilter Beat';
+    sh.querySelector('.shx').onclick=closeSheets;
+    sh.querySelector('[data-a=load]').onclick=()=>{
+      const prev=collectPatternData(currentLoadedPatternName||'', currentLoadedPatternId);
+      applyPatternData(Object.assign({},DATA)); closeSheets(); closeAllOverlays(); switchTab('pattern'); syncBottomBarVisibility();
+      hmToast('„'+(DATA.name||'Geteilter Beat')+'“ geladen',true,()=>{ applyPatternData(prev); });
+    };
+    sh.querySelector('[data-a=save]').onclick=()=>{ closeSheets(); hmToast('Mockup: würde als „'+(DATA.name||'Geteilter Beat')+'“ in Beats speichern'); };
+    openSheet('sh32');
+  }
+
+  // Taste „Teilen“ in der Karte + Eintrag im ⋯ jeder Zeile
+  const b=document.createElement('button'); b.id='sh32Btn'; b.innerHTML=IC_SH+'Teilen'; b.className='sh32-mark'; b.onclick=openShare;
+  document.getElementById('pbBtns').appendChild(b);
+  const orig=refreshPatternList;
+  refreshPatternList=async function(){ await orig(); document.querySelectorAll('#patternList .prow-more').forEach(box=>{
+    if(box.querySelector('.sh32')) return; const x=document.createElement('button'); x.className='act sec sh32 sh32-mark'; x.innerHTML=IC_SH+'Teilen';
+    x.onclick=e=>{ e.stopPropagation(); openShare(); }; box.insertBefore(x, box.firstChild); }); };
+
+  window.__sh32=async v=>{ closeSheets(); closeAllOverlays();
+    if(v==='A'){ document.getElementById('lcdPatternBtn').click(); setTimeout(openShare,250); }
+    else { switchTab('pattern'); syncBottomBarVisibility(); setTimeout(openRecv,250); } };
+  window.__sh32(window.__sh32start||'A');
+})();`;
+fr.addEventListener('load',()=>{
+  const w=fr.contentWindow, d=fr.contentDocument; let n=0;
+  const t=setInterval(()=>{ n++;
+    if(w.document.getElementById('appVer') && typeof w.collectPatternData==='function' && typeof w.openSheet==='function' && typeof w.refreshPatternList==='function'){
+      clearInterval(t); w.__sh32start=cur; const s=d.createElement('script'); s.textContent=INJECT; d.body.appendChild(s); }
+    if(n>100) clearInterval(t);
+  },100);
+});
+</script>
+</body></html>
