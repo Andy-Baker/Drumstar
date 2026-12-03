@@ -3,7 +3,24 @@
 // SCHEDULER (Lookahead-Pattern)
 // =========================================================================
 let isPlaying=false, currentStep=0, nextNoteTime=0;
-const scheduleAheadTime=0.12, lookahead=25;
+const AHEAD_FG=0.12, AHEAD_BG=2.0, lookahead=25;
+let scheduleAheadTime=AHEAD_FG;
+// App im Hintergrund (App-Wechsel, #32): Android friert die Seite dabei kurz ein. Dann 2 s im Voraus planen,
+// damit die Wiedergabe die Pause ohne Aussetzer überbrückt; sofort nachplanen, solange die Seite noch läuft.
+// Zurück im Vordergrund wieder knapp planen (Änderungen sind dann nach höchstens 2 s hörbar).
+function transportBackground(bg){
+  scheduleAheadTime=bg ? AHEAD_BG : AHEAD_FG;
+  if(bg && isPlaying && audioCtx) scheduler();
+}
+// Stopp, während noch weit voraus geplant ist (kurz nach der Rückkehr): Ausgang kurz ausblenden, bis alle
+// geplanten Töne begonnen haben, dann sanft wieder auf. Nutzt den vorhandenen Ausgangs-Gain (comp, sonst 1).
+let gateEnd=0;
+function transportGate(now){
+  if(!comp || nextNoteTime-now <= AHEAD_FG+stepDuration()+0.05) return; // normaler Stopp: nichts tun
+  const g=comp.gain; gateEnd=nextNoteTime;
+  g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now+0.03);
+  g.setValueAtTime(0, gateEnd); g.linearRampToValueAtTime(1, gateEnd+0.3);
+}
 let timerID=null;
 // Takt-Geber im Web Worker: Timer im Hauptthread werden von Rendern/Layout
 // blockiert und im Hintergrund-Tab gedrosselt. Der Worker schickt nur Ticks,
@@ -125,6 +142,7 @@ function scheduler(){
 function start(at){
   Promise.resolve(initAudio()).then(()=>{
     if(audioCtx.state!=='running') audioCtx.resume();
+    if(gateEnd+0.3>audioCtx.currentTime) at=Math.max(at||0, gateEnd+0.3); // Ausgang noch zu (transportGate): danach starten
     isPlaying=true; currentStep=0; nextNoteTime=at>audioCtx.currentTime ? at : audioCtx.currentTime+0.06;
     TRACKS.forEach(t=>{ t._arpHeld=false; });
     absStepCounter=0;
@@ -136,6 +154,7 @@ function start(at){
 }
 function stop(){
   isPlaying=false; clearTimeout(timerID);
+  if(audioCtx) transportGate(audioCtx.currentTime);
   if(tickWorker) tickWorker.postMessage(0);
   stopCosmicVoices();
   // Acid-Stimme: gehaltene (Slide-)Noten würden sonst weiterklingen; bereits eingeplante Events werden verworfen

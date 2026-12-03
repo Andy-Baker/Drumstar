@@ -434,6 +434,20 @@ async def main():
       scheduledSteps.push(...old); const t0=performance.now(); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
       const left=scheduledSteps.filter(e=>e.time<=audioCtx.currentTime-0.05).length, ms=performance.now()-t0; stop(); return {left, ms}; })()""")
     ok('Anzeige: Rückstau nach Hintergrund wird übersprungen (#32)', r['left']==0 and r['ms']<500, r)
+    # App-Wechsel: im Hintergrund 2 s im Voraus planen, im Vordergrund wieder 0,12 s
+    r=await pg.evaluate("""(async()=>{ start(); await new Promise(r=>setTimeout(r,300));
+      const ahead=()=>nextNoteTime-audioCtx.currentTime, fg=ahead();
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>true}); document.dispatchEvent(new Event('visibilitychange'));
+      const bg=ahead(); await new Promise(r=>setTimeout(r,300)); const bg2=ahead();
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>false}); document.dispatchEvent(new Event('visibilitychange'));
+      const back=scheduleAheadTime, nn=nextNoteTime; stop(); const t=audioCtx.currentTime; await new Promise(r=>setTimeout(r,120));
+      const muted=comp.gain.value, ge=gateEnd-t; delete document.hidden; start(); await new Promise(r=>setTimeout(r,100));
+      const restart=nextNoteTime-audioCtx.currentTime; stop(); await new Promise(r=>setTimeout(r,2600)); const open=comp.gain.value;
+      return {fg,bg,bg2,back,playing:isPlaying,muted,ge,restart,open}; })()""")
+    ok('App-Wechsel: Hintergrund plant 2 s voraus, Vordergrund wieder knapp (#32)', r['fg']<0.3 and r['bg']>1.8 and r['bg2']>1.8 and r['back']==0.12 and not r['playing'], r)
+    r2=await pg.evaluate("""(async()=>{ const b0=bpm; setBpm(60); start(); await new Promise(r=>setTimeout(r,700)); stop(); const g=comp.gain.value; setBpm(b0); return {g, ge:gateEnd}; })()""")
+    ok('Normaler Stopp (auch langsam) blendet nicht aus', r2['g']==1, r2)
+    ok('App-Wechsel: Stopp mit Rückstau blendet aus, Start wartet, danach wieder offen (#32)', r['muted']<0.01 and r['ge']>1.5 and r['restart']>1.2 and r['open']==1, r)
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))
