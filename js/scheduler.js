@@ -115,6 +115,7 @@ function scheduleStep(step,time){
 function scheduler(){
   // Hing der Hauptthread länger fest, liegen Steps schon in der Vergangenheit:
   // nicht als Schwall nachspielen, sondern still überspringen (Position bleibt).
+  const skip0=nextNoteTime;
   while(nextNoteTime < audioCtx.currentTime - 0.03){
     const swingOffset = (currentStep%2===1) ? stepDuration()*swing : 0;
     if(nextNoteTime + swingOffset >= audioCtx.currentTime) break;
@@ -123,6 +124,7 @@ function scheduler(){
     currentStep=(currentStep+1)%seqLength();
     if(currentStep===0) onLoopRestart();
   }
+  if(nextNoteTime>skip0) audHang(nextNoteTime-skip0); // Hänger merken (#88/#89): Neuaufbau beim nächsten Stopp
   while(nextNoteTime < audioCtx.currentTime + scheduleAheadTime){
     // Swing verschiebt NUR die Position der ungeraden (Off-Beat-)Steps nach
     // hinten — das Grund-Raster (nextNoteTime-Fortschritt) bleibt bei jedem
@@ -140,7 +142,7 @@ function scheduler(){
 }
 // at = Audio-Zeit des ersten Steps (z. B. nach einem Vorzähler), sonst sofort
 function start(at){
-  Promise.resolve(initAudio()).then(()=>{
+  Promise.resolve(AUD.p ? AUD.p.then(()=>initAudio()) : initAudio()).then(()=>{ // läuft gerade ein Audio-Neuaufbau (#88): erst danach
     if(audioCtx.state!=='running') audioCtx.resume();
     if(gateEnd+0.3>audioCtx.currentTime) at=Math.max(at||0, gateEnd+0.3); // Ausgang noch zu (transportGate): danach starten
     isPlaying=true; currentStep=0; nextNoteTime=at>audioCtx.currentTime ? at : audioCtx.currentTime+0.06;
@@ -171,6 +173,7 @@ function stop(){
     t._arpHeld=false;
   });
   transportEmit('stop');
+  audioCheck(); // #88: nach Hänger oder gewachsener Verzögerung Audio neu aufbauen
 }
 
 // =========================================================================

@@ -26,7 +26,7 @@ transportOn('stop', ()=>{
   document.querySelectorAll('.playcol').forEach(el=>el.classList.remove('playcol'));
 });
 
-document.addEventListener('visibilitychange', ()=>transportBackground(document.hidden)); // #32: App-Wechsel ohne Aussetzer
+document.addEventListener('visibilitychange', ()=>{ transportBackground(document.hidden); if(!document.hidden) audioCheck(); }); // #32, #88 // #32: App-Wechsel ohne Aussetzer
 let lastDisplayStep=-1;
 function visualLoop(){
   if(!isPlaying) return;

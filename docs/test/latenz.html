@@ -73,6 +73,12 @@ h1 small{font:600 13px 'Rajdhani';color:var(--dim);letter-spacing:.06em}
   </section>
 
   <section class="card">
+    <h2>5 · Protokoll aus Drumstar</h2>
+    <div class="note">Hänger im Hintergrund und automatische Neuaufbauten der Audio-Verbindung (#88/#89), neueste unten. „lat“ = gemeldete Verzögerung, „lat0“ = Wert beim Start.</div>
+    <div class="lcd" id="audlog" style="display:block;white-space:pre-wrap;font-size:12px"></div>
+  </section>
+
+  <section class="card">
     <h2>Einordnung</h2>
     <div class="scale">
       <b class="ok">unter 15 ms</b><span>wie Hardware – auch Fingerdrumming und schnelles Klavier</span>
@@ -88,6 +94,10 @@ h1 small{font:600 13px 'Rajdhani';color:var(--dim);letter-spacing:.06em}
 let ctx=null, hint='interactive', snd='click', R={};
 const $=id=>document.getElementById(id);
 const ms=s=>Math.round(s*1000*10)/10;
+(function(){ let L=[]; try{ L=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]'); }catch(e){}
+  const T={hang:'Hänger',lat:'Verzögerung gewachsen',neu:'Audio neu aufgebaut',fehler:'Neuaufbau fehlgeschlagen'};
+  document.getElementById('audlog').textContent=L.length ? L.map(e=>e.t.replace('T',' ')+'  '+(T[e.ev]||e.ev)+(e.gap?'  Lücke '+e.gap+' ms':'')+(e.why?'  ('+(T[e.why]||e.why)+', vorher '+e.vorher+' ms)':'')+'  lat '+e.lat+' / lat0 '+e.lat0+(e.bg?'  Hintergrund':'')).join('\n') : 'Noch keine Einträge.';
+})();
 function grade(v){ return v<15?['ok','sehr gut']:v<30?['ok','gut spielbar']:v<50?['mid','spürbar']:['bad','zu langsam zum Live-Spielen']; }
 async function mkCtx(){
   if(ctx){ try{ await ctx.close(); }catch(e){} }

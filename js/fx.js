@@ -313,6 +313,7 @@ function initAudio(){
     workletReady = Promise.resolve();
     micWorkletReady = Promise.resolve();
   }
+  setTimeout(()=>{ if(typeof audSample==='function') audSample(); }, 600); // #88: Ausgangs-Verzögerung merken
   return Promise.all([workletReady, micWorkletReady]);
 }
 function makeNoise(dur){

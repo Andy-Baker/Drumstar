@@ -448,6 +448,22 @@ async def main():
     r2=await pg.evaluate("""(async()=>{ const b0=bpm; setBpm(60); start(); await new Promise(r=>setTimeout(r,700)); stop(); const g=comp.gain.value; setBpm(b0); return {g, ge:gateEnd}; })()""")
     ok('Normaler Stopp (auch langsam) blendet nicht aus', r2['g']==1, r2)
     ok('App-Wechsel: Stopp mit Rückstau blendet aus, Start wartet, danach wieder offen (#32)', r['muted']<0.01 and r['ge']>1.5 and r['restart']>1.2 and r['open']==1, r)
+    # Audio-Wächter (#88/#89): Hänger im Scheduler → beim Stopp neuer AudioContext, alles wieder verkabelt
+    r=await pg.evaluate("""(async()=>{ localStorage.removeItem('mrm44_audlog'); const c0=audioCtx, n0=AUD.n;
+      start(); await new Promise(r=>setTimeout(r,300)); nextNoteTime-=0.8; await new Promise(r=>setTimeout(r,100));
+      const bad=AUD.bad; stop(); await AUD.p; const c1=audioCtx;
+      const tr=TRACKS.find(t=>t.type!=='arp'); triggerTrack(tr, audioCtx.currentTime+0.01, 1, 0);
+      start(); let pk=0; const fd=new Float32Array(2048); for(let i=0;i<20;i++){ await new Promise(r=>setTimeout(r,50)); masterAnalyser.getFloatTimeDomainData(fd); for(const x of fd) pk=Math.max(pk,Math.abs(x)); }
+      const play=isPlaying && nextNoteTime>audioCtx.currentTime; stop(); await new Promise(r=>setTimeout(r,200));
+      const log=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]').map(e=>e.ev);
+      return {bad, neu:c1!==c0, old:c0.state, st:c1.state, n:AUD.n-n0, bus:!!tr.bus && tr.bus.context===c1, an:!!masterAnalyser && masterAnalyser.context===c1,
+        mg:master.gain.value, mv:masterVol, play, pk, bad2:AUD.bad, log}; })()""")
+    ok('Audio-Wächter: Hänger → beim Stopp neu aufgebaut, spielt weiter (#88)', r['bad']=='hang' and r['neu'] and r['old']=='closed' and r['st']=='running' and r['n']==1
+       and r['bus'] and r['an'] and r['pk']>0.01 and abs(r['mg']-r['mv'])<1e-6 and r['play'] and r['bad2']=='' and r['log']==['hang','neu'], r)
+    r=await pg.evaluate("""(async()=>{ const c0=audioCtx; audSample(); const l0=AUD.lat0; await audioCheck(); const same=audioCtx===c0;
+      AUD.lat0=AUD.lat0||0.01; Object.defineProperty(audioCtx,'outputLatency',{configurable:true,get:()=>0.3}); await audioCheck();
+      return {same, neu:audioCtx!==c0, old:c0.state, why:JSON.parse(localStorage.getItem('mrm44_audlog')).slice(-1)[0]}; })()""")
+    ok('Audio-Wächter: gleiche Verzögerung → nichts, gewachsene → neu (#88)', r['same'] and r['neu'] and r['old']=='closed' and r['why'].get('why')=='lat', r)
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))
