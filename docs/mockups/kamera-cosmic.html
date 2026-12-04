@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kamera-Spielfläche · Cosmic (Mockup)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup: Kamera als Eingabe für Cosmic. Aufbau wie die Spielfläche (#xyOverlay): Kopf · Anzeige · Fläche · Optionen · Tasten.
+   Rechte Bildhälfte = Ton-Hand (Höhe = Tonhöhe, Pinch = Ton an), linke Hälfte = Klang-Hand (Höhe = Helligkeit, Hand auf/zu = Resonanz).
+   Ohne Kamera: Finger auf der Fläche spielen die Hände nach (rechts Ton, links Klang). */
+:root{color-scheme:dark;--bg:#050507;--chassis:#0e0e13;--chassis-2:#08080b;--panel:#16161c;--panel-inset:#0a0a0d;
+  --blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--lcd-bg:#04070a;--lcd-fg:#5fc2ff;
+  --cos:#b88cff;--cos-2:#d9c2ff;--cos-dim:rgba(184,140,255,.22)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif;user-select:none;overscroll-behavior:none}
+#ov{position:fixed;inset:0;display:flex;flex-direction:column;gap:12px;max-width:520px;margin:0 auto;
+  padding:calc(10px + env(safe-area-inset-top,0px)) 14px calc(14px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,var(--chassis),var(--chassis-2))}
+#head{display:flex;align-items:center;gap:10px;min-height:52px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.ovt{margin:0;flex:1;font:700 19px 'Rajdhani';letter-spacing:.02em}
+.ovt small{font:700 13px 'Rajdhani';color:var(--cos);margin-left:8px;letter-spacing:.1em}
+.ibtn{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
+.ibtn svg,.seg svg,.rbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn.on{color:var(--cos-2);border-color:rgba(184,140,255,.5);background:var(--cos-dim)}
+#read{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--lcd-bg);border-radius:6px;padding:5px 12px;
+  font:22px 'VT323',monospace;color:var(--lcd-fg);text-shadow:0 0 6px rgba(95,194,255,.5)}
+#readN{min-width:64px;color:var(--cos-2);text-shadow:0 0 6px rgba(184,140,255,.6)}
+#readS{font-size:16px;color:var(--dim);text-shadow:none}
+#pad{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;background:var(--panel-inset);touch-action:none;
+  border:1px solid rgba(184,140,255,.18)}
+#vid{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:.32;filter:grayscale(1) contrast(1.1)}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;
+  background:rgba(10,10,13,.82)}
+#start p{margin:0;color:var(--metal);font-size:15px;line-height:1.4;max-width:290px}
+#start .big{height:54px;padding:0 22px;border-radius:12px;border:1px solid rgba(184,140,255,.55);background:var(--cos-dim);color:var(--cos-2);
+  font:700 16px 'Rajdhani';letter-spacing:.08em;display:flex;align-items:center;gap:10px;cursor:pointer}
+#start .big svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+#start .alt{background:none;border:0;color:var(--dim);font:600 14px 'Rajdhani';text-decoration:underline;cursor:pointer}
+#start small{color:var(--dim);font-size:12.5px}
+.lbl{position:absolute;top:10px;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.14em;color:var(--dim);pointer-events:none}
+#lblL{left:12px} #lblR{left:calc(50% + 12px)}
+#rec{display:none;height:46px;border-radius:8px;background:var(--panel-inset);position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.06)}
+#rec.show{display:block} #rec canvas{width:100%;height:100%;display:block}
+.row{display:flex;gap:10px;align-items:center}
+.seg{display:flex;flex:1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.seg button{flex:1;min-height:44px;border:0;border-left:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--dim);
+  font:700 13px 'Rajdhani';letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px;white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button.on{color:var(--cos-2);background:var(--cos-dim)}
+.cap{font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--dim);width:58px;flex:none;white-space:nowrap}
+select{color-scheme:dark;min-height:44px;padding:0 10px;background:var(--panel);color:var(--blue-2);border:1px solid rgba(255,255,255,.12);border-radius:8px;font:700 13px 'Rajdhani'}
+.rbtn{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);
+  display:flex;align-items:center;gap:8px;font:700 13px 'Rajdhani';letter-spacing:.08em;cursor:pointer}
+.rbtn.rec-on{color:#ff6b6b;border-color:rgba(255,90,90,.5);background:rgba(255,80,80,.12)}
+.rbtn.rec-on svg{fill:#ff5a5a;stroke:#ff5a5a}
+#hint{font-size:12.5px;color:var(--dim);text-align:center;margin-top:-4px}
+</style>
+</head>
+<body>
+<div id="ov">
+  <div id="head">
+    <button class="ibtn" aria-label="Zurück"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h2 class="ovt">Kamera<small>COSMIC</small></h2>
+    <button class="ibtn" id="camFlip" aria-label="Kamerabild ein/aus" title="Kamerabild"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+    <button class="ibtn" aria-label="Schließen" style="font-size:15px">✕</button>
+  </div>
+
+  <div id="read"><span id="readN">—</span><span id="readC">HELL 60%</span><span id="readS">—</span></div>
+
+  <div id="pad">
+    <video id="vid" playsinline muted></video>
+    <canvas id="cv"></canvas>
+    <div class="lbl" id="lblL">KLANG</div>
+    <div class="lbl" id="lblR">TON</div>
+    <div id="start">
+      <p>Rechte Hand spielt: <b>Höhe = Ton</b>, Daumen an Zeigefinger = Ton an.<br>Linke Hand formt: <b>Höhe = Helligkeit</b>, Hand öffnen = Resonanz.</p>
+      <button class="big" id="goCam"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg>KAMERA STARTEN</button>
+      <button class="alt" id="goTouch">ohne Kamera mit Fingern testen</button>
+      <small>Das Bild bleibt auf dem Gerät. Erkennung: MediaPipe Hands.</small>
+    </div>
+  </div>
+
+  <div id="rec"><canvas id="recCv"></canvas></div>
+
+  <div class="row"><span class="cap">SPIEL</span>
+    <div class="seg" id="modeSeg">
+      <button data-m="glide" class="on"><svg viewBox="0 0 24 24"><path d="M3 17c5 0 6-10 18-10"/></svg>GLEITEN</button>
+      <button data-m="step"><svg viewBox="0 0 24 24"><path d="M3 18h5v-5h5V8h5V4"/></svg>STUFEN</button>
+      <button data-m="arp"><svg viewBox="0 0 24 24"><path d="M4 18l4-6 4 3 4-8 4 4"/></svg>ARP</button>
+    </div>
+  </div>
+  <div class="row"><span class="cap">TON AN</span>
+    <div class="seg" id="gateSeg">
+      <button data-g="pinch" class="on">PINCH</button>
+      <button data-g="hand">HAND IM BILD</button>
+    </div>
+  </div>
+  <div class="row">
+    <select id="scaleSel" aria-label="Tonart"></select>
+    <div class="seg" id="octSeg" style="flex:0 0 auto">
+      <button data-o="1" style="padding:0 12px">1</button><button data-o="2" class="on" style="padding:0 12px">2</button><button data-o="3" style="padding:0 12px">3 OKT</button>
+    </div>
+    <button class="rbtn" id="recBtn" aria-label="Aufnehmen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>REC</button>
+  </div>
+  <div id="hint">Mockup · Ton-Hand rechts, Klang-Hand links</div>
+</div>
+
+<script>
+// ---------- Tonarten ----------
+const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
+const SCALES={'Moll':[0,2,3,5,7,8,10],'Moll pent.':[0,3,5,7,10],'Dur':[0,2,4,5,7,9,11],'Dorisch':[0,2,3,5,7,9,10],'Phrygisch':[0,1,3,5,7,8,10]};
+const ROOT=57; // A3
+let scaleKey='Moll', octaves=2, mode='glide', gateMode='pinch', camOn=true;
+const sel=document.getElementById('scaleSel');
+Object.keys(SCALES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent='A '+k;sel.appendChild(o);});
+sel.onchange=()=>{scaleKey=sel.value;};
+function degrees(){const s=SCALES[scaleKey],out=[];for(let o=0;o<octaves;o++)s.forEach(d=>out.push(d+12*o));out.push(12*octaves);return out;}
+const mName=m=>NAMES[m%12]+(Math.floor(m/12)-1);
+const mFreq=m=>440*Math.pow(2,(m-69)/12);
+
+// ---------- Cosmic-Klang (wie liveCosmicOn / triggerCosmicArpStep, aber gehalten statt Pick) ----------
+let ac=null, V=null, master, dlySend, revSend;
+function audioInit(){
+  if(ac) return; ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  const comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
+  master=ac.createGain(); master.gain.value=0.9; master.connect(comp);
+  // Delay (punktierte Achtel bei 120) + kurzer Hall
+  const dl=ac.createDelay(2), fb=ac.createGain(), dlf=ac.createBiquadFilter(); dl.delayTime.value=0.375; fb.gain.value=0.38; dlf.type='lowpass'; dlf.frequency.value=3200;
+  dlySend=ac.createGain(); dlySend.gain.value=0.28; dlySend.connect(dl); dl.connect(dlf).connect(fb).connect(dl); dlf.connect(master);
+  const cv=ac.createConvolver(), len=ac.sampleRate*2.6, ir=ac.createBuffer(2,len,ac.sampleRate);
+  for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);}
+  cv.buffer=ir; revSend=ac.createGain(); revSend.gain.value=0.35; revSend.connect(cv).connect(master);
+  // gehaltene Stimme
+  const f=ac.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2000; f.Q.value=1.2;
+  const amp=ac.createGain(); amp.gain.value=0.0001;
+  const L=ac.createOscillator(),R=ac.createOscillator(),S=ac.createOscillator(),H=ac.createOscillator();
+  L.type=R.type='sawtooth'; S.type='triangle'; H.type='sine'; L.detune.value=-12; R.detune.value=12;
+  const lp=ac.createStereoPanner(),rp=ac.createStereoPanner(); lp.pan.value=-0.55; rp.pan.value=0.55;
+  const sg=ac.createGain(); sg.gain.value=0.05; const hg=ac.createGain(); hg.gain.value=0.01;
+  L.connect(lp).connect(f); R.connect(rp).connect(f); S.connect(sg).connect(f); H.connect(hg).connect(amp);
+  f.connect(amp); amp.connect(master); amp.connect(dlySend); amp.connect(revSend);
+  [L,R,S,H].forEach(o=>{o.frequency.value=220;o.start();});
+  V={f,amp,L,R,S,H,on:false,note:null};
+}
+const PEAK=0.16;
+function setPitch(m,tc){const t=ac.currentTime,fr=mFreq(m);
+  [V.L,V.R].forEach(o=>o.frequency.setTargetAtTime(fr,t,tc)); V.S.frequency.setTargetAtTime(fr/2,t,tc); V.H.frequency.setTargetAtTime(Math.min(12000,fr*2),t,tc);}
+function cutHz(c){return 700+c*7600;}
+function voiceOn(m){const t=ac.currentTime; setPitch(m,0.001);
+  V.amp.gain.cancelScheduledValues(t); V.amp.gain.setValueAtTime(Math.max(0.0001,V.amp.gain.value),t); V.amp.gain.linearRampToValueAtTime(PEAK,t+0.012);
+  pick(); V.on=true; V.note=m;}
+function voiceOff(){if(!V.on)return; const t=ac.currentTime; V.amp.gain.cancelScheduledValues(t); V.amp.gain.setValueAtTime(Math.max(0.0001,V.amp.gain.value),t); V.amp.gain.setTargetAtTime(0.0001,t,0.12); V.on=false; V.note=null;}
+// Filter-Pick beim Anschlag (Cosmic-Charakter), danach führt die Klang-Hand
+let pickUntil=0;
+function pick(){const t=ac.currentTime,base=cutHz(ctl.cut); V.f.frequency.cancelScheduledValues(t);
+  V.f.frequency.setValueAtTime(Math.min(15000,base*2.6),t); V.f.frequency.setTargetAtTime(base,t+0.01,0.12); pickUntil=t+0.35;}
+function setTone(){if(!ac)return; const t=ac.currentTime;
+  if(t>pickUntil) V.f.frequency.setTargetAtTime(cutHz(ctl.cut),t,0.03);
+  V.f.Q.setTargetAtTime(0.65+ctl.res*7,t,0.05);}
+// Arp-Pick: eigene Stimme pro Note (wie triggerCosmicArpStep)
+function arpPluck(time,m,vel){
+  const fr=mFreq(m), base=cutHz(ctl.cut), f=ac.createBiquadFilter(); f.type='lowpass'; f.Q.value=0.65+ctl.res*5;
+  f.frequency.setValueAtTime(Math.min(15000,base*2.4),time); f.frequency.exponentialRampToValueAtTime(Math.max(280,base*0.5),time+0.35);
+  const a=ac.createGain(), pk=PEAK*vel; a.gain.setValueAtTime(0.0001,time); a.gain.linearRampToValueAtTime(pk,time+0.01); a.gain.setTargetAtTime(0.0001,time+0.06,0.12);
+  const L=ac.createOscillator(),R=ac.createOscillator(); L.type=R.type='sawtooth'; L.frequency.value=R.frequency.value=fr; L.detune.value=-12; R.detune.value=12;
+  const lp=ac.createStereoPanner(),rp=ac.createStereoPanner(); lp.pan.value=-0.6; rp.pan.value=0.6;
+  L.connect(lp).connect(f); R.connect(rp).connect(f); f.connect(a); a.connect(master); a.connect(dlySend); a.connect(revSend);
+  L.start(time); R.start(time); L.stop(time+0.9); R.stop(time+0.9);
+}
+
+// ---------- Steuerzustand ----------
+// hands: {pitch:{x,y,pinch,open,seen}, tone:{...}} in Bildkoordinaten 0..1 (gespiegelt wie Anzeige)
+const H={pitch:null, tone:null}, ctl={cut:0.6,res:0.2}, sm={py:0.5,cy:0.4,op:0.2};
+let gate=false, curDeg=null;
+function posToNote(y){const d=degrees(); const i=Math.max(0,Math.min(d.length-1,Math.floor((1-y)*d.length))); return {i,m:ROOT+d[i]};}
+
+function update(){
+  if(H.tone&&H.tone.seen){ sm.cy+=(H.tone.y-sm.cy)*0.35; sm.op+=(H.tone.open-sm.op)*0.3;
+    ctl.cut=Math.max(0,Math.min(1,1-(sm.cy-0.1)/0.8)); ctl.res=Math.max(0,Math.min(1,sm.op)); setTone(); }
+  const p=H.pitch, want=p&&p.seen&&(gateMode==='hand'||p.pinch);
+  if(p&&p.seen) sm.py+=(p.y-sm.py)*0.45;
+  const n=posToNote(sm.py);
+  if(mode==='arp'){ if(want&&!gate){arpStart();} if(!want&&gate){gate=false;} if(want) curDeg=n.i; }
+  else if(want){
+    if(!gate){ voiceOn(n.m); gate=true; curDeg=n.i; recNote(n.m); }
+    else if(n.i!==curDeg){ curDeg=n.i;
+      if(mode==='glide') setPitch(n.m,0.045); else { setPitch(n.m,0.002); pick(); }
+      V.note=n.m; recNote(n.m); }
+  } else if(gate){ voiceOff(); gate=false; curDeg=null; }
+  // Anzeige
+  document.getElementById('readN').textContent=gate?(mode==='arp'?mName(ROOT+degrees()[curDeg])+'↗':mName(V.note)):'—';
+  document.getElementById('readC').textContent='HELL '+Math.round(ctl.cut*100)+'%  RES '+Math.round(ctl.res*100)+'%';
+}
+
+// ---------- Arp (16tel, 120 BPM): Dreiklang ab gewählter Stufe, auf- und ab ----------
+let arpT=0, arpI=0, arpTimer=null; const BPM=120, STEP=60/BPM/4;
+function arpStart(){gate=true; arpT=ac.currentTime+0.02; arpI=0; if(!arpTimer) arpTimer=setInterval(arpTick,25);}
+function arpTick(){ if(!gate){clearInterval(arpTimer);arpTimer=null;return;}
+  const d=degrees(), sc=SCALES[scaleKey];
+  while(arpT<ac.currentTime+0.1){
+    const base=curDeg||0, pat=[0,2,4,7,4,2], k=pat[arpI%pat.length];
+    // Stufe base + k Skalenschritte (Akkord in der Tonart)
+    const idx=base+k, m=ROOT+sc[idx%sc.length]+12*Math.floor(idx/sc.length);
+    arpPluck(arpT,m,arpI%4===0?1:0.75); if(arpI%2===0) recNote(m,arpT);
+    arpT+=STEP; arpI++;
+  }
+}
+
+// ---------- Aufnahme-Streifen (Mockup: 2 Takte, auf 16tel gerastert) ----------
+let recOn=false, rec0=0, recNotes=[];
+function recNote(m,t){ if(!recOn) return; const tt=(t||ac.currentTime)-rec0, s=Math.round(tt/STEP)%32; recNotes=recNotes.filter(e=>e.s!==s); recNotes.push({s,m}); }
+document.getElementById('recBtn').onclick=e=>{ audioInit(); recOn=!recOn; e.currentTarget.classList.toggle('rec-on',recOn);
+  document.getElementById('rec').classList.toggle('show',recOn||recNotes.length>0); if(recOn){rec0=ac.currentTime;recNotes=[];} };
+function drawRec(){ const c=document.getElementById('recCv'); if(!c.offsetWidth) return; const w=c.width=c.offsetWidth*devicePixelRatio, h=c.height=c.offsetHeight*devicePixelRatio, x=c.getContext('2d');
+  for(let s=0;s<32;s++){x.fillStyle=s%4===0?'rgba(255,255,255,.07)':'rgba(255,255,255,.025)'; x.fillRect(s*w/32,0,1,h);}
+  const lo=ROOT, hi=ROOT+12*octaves+1;
+  recNotes.forEach(e=>{x.fillStyle='#b88cff'; x.fillRect(e.s*w/32+1,h-((e.m-lo)/(hi-lo))*h-4*devicePixelRatio,w/32-2,4*devicePixelRatio);});
+  if(recOn&&ac){const s=((ac.currentTime-rec0)/STEP)%32; x.fillStyle='rgba(255,90,90,.8)'; x.fillRect(s*w/32,0,2,h);} }
+
+// ---------- Zeichnen ----------
+const cv=document.getElementById('cv'), cx=cv.getContext('2d'); let lastLm=[];
+function draw(){
+  const w=cv.width=cv.offsetWidth*devicePixelRatio, h=cv.height=cv.offsetHeight*devicePixelRatio, dpr=devicePixelRatio;
+  cx.clearRect(0,0,w,h);
+  // Mitte
+  cx.fillStyle='rgba(255,255,255,.08)'; cx.fillRect(w/2-0.5*dpr,0,dpr,h);
+  // Ton-Raster rechts
+  const d=degrees(), n=d.length;
+  for(let i=0;i<n;i++){ const y0=h-(i+1)*h/n, act=gate&&curDeg===i, root=d[i]%12===0;
+    cx.fillStyle=act?'rgba(184,140,255,.30)':(root?'rgba(184,140,255,.09)':(i%2?'rgba(255,255,255,.02)':'rgba(255,255,255,0)')); cx.fillRect(w/2,y0,w/2,h/n);
+    cx.fillStyle='rgba(255,255,255,.06)'; cx.fillRect(w/2,y0,w/2,dpr);
+    cx.font=`700 ${10*dpr}px 'JetBrains Mono'`; cx.fillStyle=act?'#d9c2ff':(root?'rgba(217,194,255,.7)':'rgba(125,129,140,.8)'); cx.textAlign='right';
+    if(h/n>11*dpr) cx.fillText(NAMES[(ROOT+d[i])%12],w-8*dpr,y0+h/n/2+4*dpr); }
+  // Helligkeit links: Säule
+  const bx=12*dpr, bw=6*dpr, top=34*dpr, bh=h-top-14*dpr;
+  cx.fillStyle='rgba(255,255,255,.06)'; cx.fillRect(bx,top,bw,bh);
+  const g=cx.createLinearGradient(0,top+bh,0,top); g.addColorStop(0,'#3fa9ff'); g.addColorStop(1,'#d9c2ff');
+  cx.fillStyle=g; cx.fillRect(bx,top+bh*(1-ctl.cut),bw,bh*ctl.cut);
+  cx.fillStyle='rgba(184,140,255,.8)'; cx.fillRect(bx+bw+4*dpr,top+bh*(1-ctl.res),3*dpr,bh*ctl.res);
+  // Hände
+  lastLm.forEach(lm=>{ const P=lm.map(p=>[(1-p.x)*w,p.y*h]);
+    const C=[[0,1,2,3,4],[0,5,6,7,8],[5,9,10,11,12],[9,13,14,15,16],[13,17,18,19,20],[0,17]];
+    cx.strokeStyle='rgba(63,169,255,.55)'; cx.lineWidth=2*dpr; C.forEach(ch=>{cx.beginPath();ch.forEach((k,i)=>i?cx.lineTo(...P[k]):cx.moveTo(...P[k]));cx.stroke();});
+    P.forEach((p,i)=>{cx.fillStyle=(i===4||i===8)?'#d9c2ff':'#8fd4ff'; cx.beginPath(); cx.arc(p[0],p[1],(i===4||i===8?4:2.5)*dpr,0,7); cx.fill();}); });
+  // Fingerpunkte (Touch-Ersatz)
+  ['pitch','tone'].forEach(k=>{const p=H[k]; if(!p||!p.seen||!p.touch) return; const x=p.x*w,y=p.y*h;
+    cx.strokeStyle=k==='pitch'?'#b88cff':'#3fa9ff'; cx.lineWidth=2*dpr; cx.beginPath(); cx.arc(x,y,(k==='pitch'&&gate?30:24)*dpr,0,7); cx.stroke();});
+  // Pinch-Anzeige an der Ton-Hand
+  if(H.pitch&&H.pitch.seen&&!H.pitch.touch){ const x=H.pitch.x*w,y=H.pitch.y*h; cx.strokeStyle=gate?'#d9c2ff':'rgba(184,140,255,.4)'; cx.lineWidth=(gate?3:1.5)*dpr; cx.beginPath(); cx.arc(x,y,34*dpr,0,7); cx.stroke(); }
+}
+
+// ---------- Kamera + MediaPipe ----------
+let lmk=null, lastVT=-1, fps=0, fpsN=0, fpsT=0, detMs=0;
+async function startCam(){
+  audioInit(); const st=document.getElementById('start'); st.querySelector('p').textContent='Kamera und Handerkennung werden geladen …';
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});
+    const v=document.getElementById('vid'); v.srcObject=stream; await v.play();
+    const V0='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+    const {FilesetResolver,HandLandmarker}=await import(V0+'/vision_bundle.mjs');
+    const fs=await FilesetResolver.forVisionTasks(V0+'/wasm');
+    const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:d},
+      runningMode:'VIDEO',numHands:2,minHandDetectionConfidence:0.5,minHandPresenceConfidence:0.5,minTrackingConfidence:0.5});
+    try{ lmk=await HandLandmarker.createFromOptions(fs,opt('GPU')); }catch(e){ lmk=await HandLandmarker.createFromOptions(fs,opt('CPU')); }
+    st.style.display='none';
+  }catch(e){ st.querySelector('p').textContent='Kamera nicht verfügbar ('+(e.name||e.message)+'). Mit Fingern testen geht trotzdem.'; }
+}
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function readHand(lm,prev){
+  const palm=dist(lm[0],lm[9])||0.1, pr=dist(lm[4],lm[8])/palm;
+  const pinch=prev&&prev.pinch ? pr<0.5 : pr<0.32; // Hysterese gegen Flattern
+  const open=([8,12,16,20].reduce((s,k)=>s+dist(lm[k],lm[0]),0)/4/palm-1.0)/1.0;
+  const c=lm[9]; // Mittelhand = ruhigster Punkt
+  return {x:1-c.x,y:c.y,pinch,open:Math.max(0,Math.min(1,open)),seen:true};
+}
+function detect(){
+  const v=document.getElementById('vid');
+  if(lmk&&v.readyState>=2&&v.currentTime!==lastVT){ lastVT=v.currentTime; const t0=performance.now();
+    const r=lmk.detectForVideo(v,t0); detMs=detMs*0.9+(performance.now()-t0)*0.1; fpsN++;
+    lastLm=r.landmarks||[]; let gotP=false,gotT=false;
+    lastLm.forEach(lm=>{ const side=(1-lm[9].x)>0.5?'pitch':'tone'; const h=readHand(lm,H[side]); if(side==='pitch'){if(!gotP){H.pitch=h;gotP=true;}} else if(!gotT){H.tone=h;gotT=true;} });
+    if(!gotP&&H.pitch&&!H.pitch.touch) H.pitch.seen=false; if(!gotT&&H.tone&&!H.tone.touch) H.tone.seen=false;
+  }
+  const now=performance.now(); if(now-fpsT>1000){fps=fpsN;fpsN=0;fpsT=now;
+    document.getElementById('readS').textContent=lmk?(fps+' FPS · '+Math.round(detMs)+' MS'):'FINGER';}
+}
+
+// ---------- Finger-Ersatz ----------
+const pad=document.getElementById('pad'), ptr={};
+function pt(e){const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
+pad.addEventListener('pointerdown',e=>{ if(document.getElementById('start').style.display!=='none') return; audioInit(); ac.resume();
+  pad.setPointerCapture(e.pointerId); const p=pt(e), side=p.x>0.5?'pitch':'tone'; ptr[e.pointerId]=side;
+  H[side]={x:p.x,y:p.y,pinch:true,open:side==='tone'?(H.tone?H.tone.open:0.2):0,seen:true,touch:true}; });
+pad.addEventListener('pointermove',e=>{ const side=ptr[e.pointerId]; if(!side) return; const p=pt(e); H[side].x=p.x; H[side].y=p.y; });
+const up=e=>{ const side=ptr[e.pointerId]; if(!side) return; delete ptr[e.pointerId]; H[side].seen=false; };
+pad.addEventListener('pointerup',up); pad.addEventListener('pointercancel',up);
+// Mausrad / zweiter Finger nicht nötig: Resonanz im Fingermodus über horizontale Position der Klang-Hand
+setInterval(()=>{ if(H.tone&&H.tone.touch&&H.tone.seen) H.tone.open=Math.max(0,Math.min(1,H.tone.x*2)); },30);
+
+document.getElementById('goCam').onclick=()=>{ startCam(); };
+document.getElementById('goTouch').onclick=()=>{ audioInit(); ac.resume(); document.getElementById('start').style.display='none'; document.getElementById('readS').textContent='FINGER'; };
+document.getElementById('camFlip').onclick=e=>{ camOn=!camOn; document.getElementById('vid').style.opacity=camOn?'':'0'; e.currentTarget.classList.toggle('on',!camOn); };
+const segs=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset);});
+segs('modeSeg',d=>{ if(gate&&V&&mode!=='arp') voiceOff(); gate=false; mode=d.m; });
+segs('gateSeg',d=>{ gateMode=d.g; });
+segs('octSeg',d=>{ octaves=+d.o; });
+
+(function loop(){ detect(); if(ac) update(); draw(); drawRec(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>
