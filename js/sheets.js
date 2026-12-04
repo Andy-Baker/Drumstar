@@ -250,8 +250,8 @@ function openKlang(tr,tab){
 }
 function renderKlang(){
   const box=$id('klRows'); eqStop(); $id('klBack').hidden=!klView.length;
-  if(klView.length || klMode!=='klang'){ box.innerHTML=''; $id('klTabs').style.display='none'; $id('klSheet').classList.remove('cos','pno','smp'); fxRenderView(box,klView.length?klView[klView.length-1]:{v:klMode}); return; }
-  const tr=klTr, arp=tr.type==='arp', I=trInst(tr); box.innerHTML='';
+  if(klView.length || klMode!=='klang'){ box.innerHTML=''; $id('klTabs').style.display='none'; $id('klSheet').classList.remove('cos','pno','smp','syn'); box.classList.remove('syn-ui'); fxRenderView(box,klView.length?klView[klView.length-1]:{v:klMode}); return; }
+  const tr=klTr, arp=tr.type==='arp', I=trInst(tr); box.innerHTML=''; box.classList.remove('syn-ui');
   const tab=arp?klTab:'fx';
   $id('klT').textContent='Klang · '+(arp?prName(tr):tr.name);
   $id('klTabs').style.display=arp?'':'none';

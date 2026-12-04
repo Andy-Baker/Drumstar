@@ -18,41 +18,64 @@ const SYN_AREAS=[
     ['Equalizer'],[60,'Ton'],[61,'Frequenz'],[62,'Pegel'],[63,'Güte']]],
   ['Spiel',[['Spielweise'],[38,'Art'],[94,'Stimmen'],[39,'Portamento'],[74,'Portamento automatisch'],[40,'Pitch-Bend-Bereich']]],
 ];
-let synArea='Filter';
+let synArea='';   // offene Karte ('' = alle zu: Start mit Übersicht)
+const SYN_NAME={Osz:'Oszillator',Filter:'Filter',Amp:'Lautstärke',LFO:'LFO',Arp:'Arpeggiator',FX:'Effekte',Spiel:'Spielweise'};
+// Kurzinfo je Bereich im Kartenkopf
+const SYN_SUM={Osz:tr=>synFmt(0,synVal(tr,0))+' + '+synFmt(1,synVal(tr,1)), Filter:tr=>synFmt(14,synVal(tr,14))+' · '+synVal(tr,19), Amp:tr=>'A '+synVal(tr,25)+' · R '+synVal(tr,28),
+  LFO:tr=>'1 '+(synVal(tr,57)?'an':'aus')+' · 2 '+(synVal(tr,58)?'an':'aus'), Arp:tr=>synVal(tr,59)?'an · '+synFmt(33,synVal(tr,33)):'aus',
+  FX:tr=>[[77,'Effekt'],[66,'Chorus'],[65,'Delay']].filter(x=>synVal(tr,x[0])).map(x=>x[1]).join(' · ')||'alle aus', Spiel:tr=>synFmt(38,synVal(tr,38))+' · '+synFmt(94,synVal(tr,94))};
 const SYN_CATS=[['Pad',/\bPAD\b|pad\b|Choir|Vox|Voice|Angel|Atmos|Ambience|Universe|Dream|Lush|Cinema|Soundtrack/i],['Bass',/\bBAS\b|bass/i],['Lead',/lead|solo|Theramin|Hornz|Brass|Fanfare|Horns/i],['Strings',/string|cello|viola|Pizzicato/i],['Keys',/piano|organ|clav|harpsi|bell|chime|marimba|music box|dulcimer|koto|harp\b|Fender|Melotron/i],['Arp & Pluck',/\bARP\b|pluck|stab|short|seq/i],['Synth',/\bSYN\b|\bDUB\b|saw|pwm|sync|sweep/i],['Drums',/hat|drum|snare/i]];
 function synCat(n){ if(n==='INIT') return 'Init'; for(const [c,r] of SYN_CATS) if(r.test(n)) return c; return 'Sonstige'; }
 function synFmt(id,v){ const t=SYN.info ? SYN.info.fmt(id,v) : String(v); return t==='on'?'an':t==='off'?'aus':t; }
 function synSub(tr){ return SYN.patches ? synName(tr) : ''; }
-function synAreaDirty(tr,a){ return a[1].some(x=>typeof x[0]==='number' && tr.synD && tr.synD[x[0]]!=null); }
+function synAreaN(tr,A){ return A[1].filter(x=>typeof x[0]==='number' && tr.synD && tr.synD[x[0]]!=null).length; }
+// Reiter SOUND (v138, Mockup docs/mockups/issue-67-sound.html v3): LCD + 4 Icon-Knöpfe, darunter 7 aufklappbare Karten (eine offen, kein Springen)
 function synKlang(tr,box,grp){
-  const note=t=>{ const h=document.createElement('div'); h.className='kl-note'; h.textContent=t; box.appendChild(h); return h; };
-  if(SYN.state!=='ok'){ grp('Oxo Synth2'); synLoad(); note(SYN.state==='err' ? 'Plugin konnte nicht geladen werden ('+SYN.err+'). Offline? Mit Internet einmal öffnen, danach geht es offline.' : 'Plugin wird geladen …'); return; }
+  box.classList.add('syn-ui');
+  if(SYN.state!=='ok'){ grp('Oxo Synth2'); synLoad(); const h=document.createElement('div'); h.className='kl-note'; h.textContent=SYN.state==='err' ? 'Plugin konnte nicht geladen werden ('+SYN.err+'). Offline? Mit Internet einmal öffnen, danach geht es offline.' : 'Plugin wird geladen …'; box.appendChild(h); return; }
   grp('Preset · Oxo Synth2');
   const fld=document.createElement('button'); fld.className='smp-fld'; fld.setAttribute('aria-haspopup','dialog'); fld.setAttribute('aria-label','Preset wählen');
   fld.innerHTML='<span class="x"><span class="nm"></span><span class="sb"></span></span>'+FXI.dn;
   fld.querySelector('.nm').textContent=synName(tr); fld.querySelector('.sb').textContent=synCat(synName(tr))+' · '+synIdx(tr)+' / '+(SYN.patches.length-1);
   fld.onclick=()=>synPickOpen(tr); box.appendChild(fld);
   const ic=d=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
-  const a=document.createElement('div'); a.className='acts';
-  a.innerHTML='<button class="act" data-d="-1" aria-label="Vorheriges Preset">'+ic('<path d="M15 5l-7 7 7 7"/>')+'Vorheriges</button><button class="act" data-d="1" aria-label="Nächstes Preset">Nächstes'+ic('<path d="M9 5l7 7-7 7"/>')+'</button><button class="act" data-x="h">'+ic('<polygon points="7,5 19,12 7,19" fill="currentColor"/>')+'Anhören</button>';
-  a.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{ synSetPreset(tr,synIdx(tr)+(+b.dataset.d)); synPreview(tr); synChangedUi(tr); });
-  a.querySelector('[data-x]').onclick=()=>synPreview(tr); box.appendChild(a);
-  const nd=Object.keys(tr.synD||{}).length, db=synLevelDb(tr);
-  note('Pegel angeglichen: '+(db>0?'+':'')+String(db).replace('.',',')+' dB (je Preset gemessen)'+(nd?' · '+nd+' Regler geändert':''));
-  if(nd){ const r=document.createElement('div'); r.className='acts'; r.innerHTML='<button class="act">'+ic('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')+'Preset-Werte zurück</button>';
-    r.querySelector('button').onclick=()=>{ const keep=tr.synD; synResetParams(tr); synChangedUi(tr); hmToast('Preset-Werte zurückgesetzt',true,()=>{ tr.synD=keep; synApply(tr); synChangedUi(tr); }); }; box.appendChild(r); }
-  const seg=document.createElement('div'); seg.className='am-seg syn-areas'; seg.setAttribute('role','tablist');
-  SYN_AREAS.forEach(A=>{ const b=document.createElement('button'); b.setAttribute('role','tab'); b.textContent=A[0]; if(synAreaDirty(tr,A)) b.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>');
-    if(A[0]===synArea){ b.classList.add('on'); b.setAttribute('aria-selected','true'); } b.onclick=()=>{ synArea=A[0]; renderKlang(); }; seg.appendChild(b); });
-  box.appendChild(seg);
-  const A=SYN_AREAS.find(x=>x[0]===synArea)||SYN_AREAS[1];
-  A[1].forEach(x=>{ if(typeof x[0]!=='number'){ grp(x[0]); return; }
-    const p=SYN.params.find(q=>q.id===x[0]); if(!p) return;
-    box.appendChild(soundRow(x[1], p.min, p.max, synVal(tr,p.id), synPVal(tr,p.id), v=>synFmt(p.id,v), v=>{ synSetParam(tr,p.id,v); synMarkTabs(tr); })); });
+  const a=document.createElement('div'); a.className='syn-bar';
+  a.innerHTML='<button class="act" aria-label="Vorheriges Preset">'+ic('<path d="M15 5l-7 7 7 7"/>')+'</button><button class="act" aria-label="Nächstes Preset">'+ic('<path d="M9 5l7 7-7 7"/>')+'</button>'
+    +'<button class="act" aria-label="Anhören">'+ic('<polygon points="7,5 19,12 7,19" fill="currentColor"/>')+'</button><button class="act" data-x="r" aria-label="Preset-Werte zurück">'+ic('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')+'</button>';
+  const bs=a.querySelectorAll('button'), step=d=>{ synSetPreset(tr,synIdx(tr)+d); synPreview(tr); synChangedUi(tr); };
+  bs[0].onclick=()=>step(-1); bs[1].onclick=()=>step(1); bs[2].onclick=()=>synPreview(tr);
+  bs[3].disabled=!Object.keys(tr.synD||{}).length;
+  bs[3].onclick=()=>{ const keep=tr.synD; synResetParams(tr); synChangedUi(tr); hmToast('Preset-Werte zurückgesetzt',true,()=>{ tr.synD=keep; synApply(tr); synChangedUi(tr); }); };
+  box.appendChild(a);
+  const dn=ic('<path d="M6 9l6 6 6-6"/>');
+  SYN_AREAS.forEach(A=>{
+    const open=A[0]===synArea, c=document.createElement('div'); c.className='syn-acc'+(open?' open':''); c.dataset.a=A[0];
+    c.innerHTML='<button aria-expanded="'+open+'"><span class="h"><b></b><span></span></span><span class="c"></span>'+dn+'</button>';
+    c.querySelector('b').textContent=SYN_NAME[A[0]]; synAccHead(tr,c);
+    c.querySelector('button').onclick=e=>{ const y=e.currentTarget.getBoundingClientRect().top; synArea=open?'':A[0]; renderKlang();
+      synKeepAt(A[0],y); };
+    if(open){ const bd=document.createElement('div'); bd.className='bd';
+      A[1].forEach(x=>{ if(typeof x[0]!=='number'){ if(x[0]===SYN_NAME[A[0]]) return; const g=document.createElement('div'); g.className='grp'; g.textContent=x[0]; bd.appendChild(g); return; }
+        const p=SYN.params.find(q=>q.id===x[0]); if(!p) return;
+        const r=soundRow(x[1], p.min, p.max, synVal(tr,p.id), synPVal(tr,p.id), v=>synFmt(p.id,v), v=>{ synSetParam(tr,p.id,v); synAccHead(tr,c); bs[3].disabled=!Object.keys(tr.synD||{}).length; });
+        bd.appendChild(r); });
+      c.appendChild(bd); }
+    box.appendChild(c); });
 }
-// nur die Punkte an den Bereichs-Reitern aktualisieren (nicht neu zeichnen, sonst reißt das Ziehen ab)
-function synMarkTabs(tr){ document.querySelectorAll('#klSheet .syn-areas button').forEach((b,i)=>{ const d=synAreaDirty(tr,SYN_AREAS[i]), has=!!b.querySelector('i');
-  if(d && !has) b.insertAdjacentHTML('beforeend','<i aria-hidden="true"></i>'); else if(!d && has) b.querySelector('i').remove(); }); }
+// Kopf der angetippten Karte bleibt an seiner Stelle (kein Springen): über scrollTop ausgleichen; reicht das nicht
+// (Karte darüber geht zu, Sheet schon ganz oben), füllt ein Platzhalter oben die Lücke. Ist er aus dem Blick, verschwindet er ohne Ruck.
+function synKeepAt(a,y){
+  const sh=$id('klSheet'), box=$id('klRows'), n=box.querySelector('.syn-acc[data-a="'+a+'"]>button'); if(!n) return;
+  const d=n.getBoundingClientRect().top-y, want=sh.scrollTop+d;
+  if(want>=0){ sh.scrollTop=want; return; }
+  const g=document.createElement('div'); g.className='syn-gap'; g.style.height=(-want)+'px'; box.insertBefore(g, box.firstChild); sh.scrollTop=0;
+  const off=()=>{ if(!g.isConnected){ sh.removeEventListener('scroll',off); return; }
+    if(g.getBoundingClientRect().bottom<=sh.getBoundingClientRect().top){ const h=g.offsetHeight; g.remove(); sh.scrollTop-=h; sh.removeEventListener('scroll',off); } };
+  sh.addEventListener('scroll',off,{passive:true});
+}
+// Kartenkopf: Kurzinfo + „n geändert“ (ohne neu zu zeichnen, sonst reißt das Ziehen ab)
+function synAccHead(tr,c){ const A=SYN_AREAS.find(x=>x[0]===c.dataset.a), n=synAreaN(tr,A);
+  c.querySelector('.h span').textContent=SYN_SUM[A[0]](tr); c.querySelector('.c').textContent=n?n+' geändert':''; }
 function synChangedUi(tr){ if(klTr===tr && $id('klSheet').classList.contains('open')) renderKlang(); if(typeof prIsOpen==='function' && prIsOpen()) prRenderChrome(); }
 // Preset-Liste: Fenster wie „Sound wählen“ beim Sampler (#smpPick), nach Art gruppiert; Antippen = wählen + anspielen, bleibt offen
 function synPickOpen(tr){
