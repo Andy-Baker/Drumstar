@@ -35,7 +35,7 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 <body>
 <div id="mbar">
   <span>#67</span>
-  <div class="g"><button data-v="a" class="on">A Reiter</button><button data-v="b">B Durchgehend</button><button data-v="c">C Aufklappen</button><button data-v="d">D Kacheln</button></div>
+  <span>v3 · Aufklappen</span>
   <span class="sp"></span>
   <button id="exBtn">Öffnen</button>
   <button id="infoBtn">ⓘ</button>
@@ -46,47 +46,44 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 </div>
 <div id="info"></div>
 <template id="notes">
-  <h3>Stand v2 (4.12.)</h3>
-  <p>Fest nach deiner Wahl: <b>LCD + 4 Icon-Knöpfe wie A</b>, <b>Regler wie B</b> (einzeilig, breite Namensspalte). Dazu dunklerer Hintergrund, Wert pink = geändert, Doppeltipp auf einen Regler = Preset-Wert.</p>
-  <p>Die Varianten unterscheiden jetzt nur, <b>wie man zu den Reglern kommt</b>. Gilt für 93 Regler in 7 Bereichen.</p>
-  <h3>Varianten</h3>
+  <h3>Stand v3 (4.12.)</h3>
   <ul>
-    <li><b>A · Reiter</b> (wie bisher): sieben Reiter, immer ein Bereich sichtbar. Die Reiter bleiben beim Scrollen oben.</li>
-    <li><b>B · Durchgehend</b>: alle Bereiche untereinander in einer langen Liste. Die Reiter springen zum Bereich und wandern beim Scrollen mit, man kann also auch einfach durchwischen.</li>
-    <li><b>C · Aufklappen</b>: sieben Karten mit Kurzinfo (z. B. „LP24 · 52“, „Arp an · 1/16“) und der Zahl geänderter Regler. Es ist immer nur eine offen.</li>
-    <li><b>D · Kacheln</b>: eine Übersicht wie ein Bedienfeld. Antippen öffnet den Bereich, „‹ Bereiche“ führt zurück.</li>
+    <li>Entschieden: <b>C · Aufklappen</b>, Kopf wie A (LCD + 4 Icon-Knöpfe), Regler einzeilig.</li>
+    <li><b>Kein Springen</b> mehr: Die angetippte Karte bleibt beim Öffnen genau an ihrer Stelle, auch wenn darüber eine andere Karte zugeht.</li>
+    <li><b>Keine Überlagerung</b>: Die Wertspalte ist fest 100 px breit, Wert + Zurück-Symbol passen hinein (z. B. „random ↺“). Die Schieber sind alle gleich lang und stehen bündig untereinander.</li>
+    <li>Mehr Luft: Reglerzeilen 52 px, größere Abstände zwischen LCD und Knöpfen, zwischen den Karten und vor den Zwischenüberschriften. Offene Karte mit Trennlinie unter dem Kopf.</li>
+    <li>Wert antippen (Rahmen mit ↺) = zurück auf den Preset-Wert, wie überall in der App. Doppeltipp entfällt.</li>
   </ul>
-  <h3>Meine Meinung: C</h3>
-  <p><b>Pro:</b> Du siehst auf einen Blick, was im Sound steckt (Arp an? Welche Effekte?) und wo du etwas geändert hast, ohne einen Bereich zu öffnen. Die Liste bleibt trotzdem kurz, und die Namen auf den Karten sind ausgeschrieben statt „Osz“.</p>
-  <p><b>Contra:</b> Ein Tipp mehr als bei Reitern, und beim Wechsel springt die Seite. Wenn du viel hin- und herspringst, ist A schneller. B ist am besten zum Stöbern, aber die Liste ist sehr lang (93 Regler).</p>
-  <p>D ist C sehr ähnlich, nur mit zusätzlicher Ebene. Am schönsten, aber am Handy der längste Weg.</p>
+  <p>Zum Testen: Arpeggiator öffnen, alle Regler nach rechts, dann Effekte öffnen. Die Karte darf nicht springen.</p>
 </template>
 <script>
 // ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
 function MK(){
   if(window.__mk) return;
-  let V='a', openTile=null;
+  let V='c', openTile=null;
   const st=document.createElement('style');
   st.textContent=`
   #sheetVeil{background:rgba(0,0,0,.88)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
   #klSheet .syn-areas{position:sticky;top:-14px;z-index:3;margin:8px -16px 2px;padding:6px 16px;background:#0f1015;border-radius:0;box-shadow:0 6px 10px -6px #000}
-  .mk .smp-fld{margin:2px 0 0}
-  .mk .mk-bar{display:flex;gap:8px;margin:8px 0 2px}
+  .mk .smp-fld{margin:4px 0 0}
+  .mk .mk-bar{display:flex;gap:10px;margin:12px 0 6px}
   .mk .mk-bar .act{flex:1;min-height:48px;margin:0;padding:0}
   .mk .mk-bar .act svg{width:22px;height:22px}
   .mk .mk-bar .act:disabled{opacity:.3;pointer-events:none}
-  .mk .grp{margin:14px 0 2px}
-  #klSheet .mk .srow{grid-template-columns:112px 1fr 58px;gap:10px;min-height:46px}
-  #klSheet .mk .srow label{font-size:13.5px;line-height:1.1;overflow-wrap:anywhere}
-  #klSheet .mk .srow b{font-size:19px}
+  .mk .grp{margin:18px 0 4px}
+  #klSheet .mk .srow{grid-template-columns:84px minmax(0,1fr) 100px;gap:10px;min-height:52px}
+  #klSheet .mk .srow label{font-size:13.5px;line-height:1.15;overflow-wrap:anywhere}
+  #klSheet .mk .srow input{min-width:0}
+  #klSheet .mk .srow b{font-size:18px;max-width:100px;overflow:hidden;text-overflow:ellipsis}
+  #klSheet .mk .srow b.rs:not(.def){padding:0 6px 0 7px;gap:3px}
   #klSheet .mk .srow.ch b{color:#ff7eb6;opacity:1}
   /* B: durchgehend, Bereichs-Titel */
   .mk-sec{scroll-margin-top:52px}
   .mk-sec>h4{margin:18px 0 0;padding:8px 0 4px;border-top:1px solid #23262e;font:700 15px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:#ff7eb6}
   .mk-sec:first-of-type>h4{border-top:0;margin-top:6px}
   /* C: Akkordeon */
-  .mk-acc{margin-top:8px;border:1px solid #23262e;border-radius:12px;background:#13151b;overflow:hidden}
-  .mk-acc>button{width:100%;min-height:56px;display:grid;grid-template-columns:1fr auto 22px;align-items:center;gap:10px;padding:6px 14px;background:none;border:0;color:var(--white);text-align:left;cursor:pointer}
+  .mk-acc{margin-top:10px;border:1px solid #23262e;border-radius:12px;background:#13151b;overflow:hidden}
+  .mk-acc>button{width:100%;min-height:64px;display:grid;grid-template-columns:1fr auto 22px;align-items:center;gap:10px;padding:6px 14px;background:none;border:0;color:var(--white);text-align:left;cursor:pointer}
   .mk-acc>button .h{display:flex;flex-direction:column;gap:1px}
   .mk-acc>button .h b{font:700 16px 'Rajdhani';letter-spacing:.08em;text-transform:uppercase}
   .mk-acc>button .h span{font:15px 'VT323',monospace;color:var(--lcd-fg);opacity:.7}
@@ -94,8 +91,8 @@ function MK(){
   .mk-acc>button svg{width:18px;height:18px;transition:transform .15s;color:var(--blue-2)}
   .mk-acc.open>button svg{transform:rotate(180deg)}
   .mk-acc.open{border-color:rgba(255,126,182,.45)}
-  .mk-acc .bd{padding:0 14px 10px}
-  .mk-acc .bd .grp:first-child{margin-top:4px}
+  .mk-acc .bd{padding:0 12px 14px;border-top:1px solid #23262e}
+  .mk-acc .bd .grp:first-child{margin-top:12px}
   /* D: Kacheln */
   .mk-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
   .mk-tile{position:relative;min-height:84px;padding:10px 12px;border-radius:12px;border:1px solid #262a33;background:linear-gradient(#15171e,#101217);color:var(--white);text-align:left;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
@@ -121,9 +118,12 @@ function MK(){
   const changed=(tr,id)=>tr.synD && tr.synD[id]!=null;
   const nCh=(tr,A)=>A[1].filter(x=>typeof x[0]==='number' && changed(tr,x[0])).length;
   const resetBtn=tr=>{ const x=document.querySelector('#klRows [data-x=r]'); if(x) x.disabled=!Object.keys(tr.synD||{}).length; };
+  // Kopf der offenen Karte (Kurzinfo, Zahl geänderter Regler) gleich mitziehen
+  function accUpd(tr,r){ const c=r.closest('.mk-acc'); if(!c) return; const A=SYN_AREAS.find(x=>x[0]===c.dataset.a), n=nCh(tr,A);
+    c.querySelector('.h span').textContent=SUM[A[0]](tr); c.querySelector('.c').textContent=n?n+' geändert':''; }
   function dbl(el,fn){ let t=0; el.addEventListener('pointerup',()=>{ const n=Date.now(); if(n-t<300) fn(); t=n; }); }
-  function row(tr,p,label){ const r=soundRow(label,p.min,p.max,synVal(tr,p.id),synPVal(tr,p.id),v=>synFmt(p.id,v),v=>{ synSetParam(tr,p.id,v); r.classList.toggle('ch',changed(tr,p.id)); synMarkTabs(tr); resetBtn(tr); });
-    r.classList.toggle('ch',changed(tr,p.id)); const inp=r.querySelector('input'); dbl(inp,()=>{ inp.value=synPVal(tr,p.id); inp.dispatchEvent(new Event('input')); }); return r; }
+  function row(tr,p,label){ const r=soundRow(label,p.min,p.max,synVal(tr,p.id),synPVal(tr,p.id),v=>synFmt(p.id,v),v=>{ synSetParam(tr,p.id,v); r.classList.toggle('ch',changed(tr,p.id)); synMarkTabs(tr); resetBtn(tr); accUpd(tr,r); });
+    r.classList.toggle('ch',changed(tr,p.id)); return r; }
   // Regler eines Bereichs in einen Behälter (mit Unter-Überschriften)
   function areaRows(tr,A,into,skip){ A[1].forEach(x=>{ if(typeof x[0]!=='number'){ if(skip && x[0]===NAME[A[0]]) return; const g=document.createElement('div'); g.className='grp'; g.textContent=x[0]; into.appendChild(g); return; }
     const p=SYN.params.find(q=>q.id===x[0]); if(p) into.appendChild(row(tr,p,x[1])); }); }
@@ -163,7 +163,9 @@ function MK(){
       SYN_AREAS.forEach(A=>{ const c=document.createElement('div'); c.className='mk-acc'+(A[0]===synArea?' open':''); const n=nCh(tr,A);
         c.innerHTML='<button><span class="h"><b></b><span></span></span><span class="c">'+(n?n+' geändert':'')+'</span>'+I.dn+'</button>';
         c.querySelector('b').textContent=NAME[A[0]]; c.querySelector('.h span').textContent=SUM[A[0]](tr);
-        c.querySelector('button').onclick=()=>{ synArea=A[0]===synArea?'':A[0]; renderKlang(); requestAnimationFrame(()=>{ const o=$id('klRows').querySelector('.mk-acc.open'); if(o) SH().scrollTo({top:o.offsetTop-8,behavior:'smooth'}); }); };
+        c.dataset.a=A[0];
+        c.querySelector('button').onclick=e=>{ const y=e.currentTarget.getBoundingClientRect().top; synArea=A[0]===synArea?'':A[0]; renderKlang();
+          const n=$id('klRows').querySelector('.mk-acc[data-a="'+A[0]+'"]>button'); if(n) SH().scrollTop+=n.getBoundingClientRect().top-y; };
         if(A[0]===synArea){ const bd=document.createElement('div'); bd.className='bd'; areaRows(tr,A,bd,true); c.appendChild(bd); }
         box.appendChild(c); });
     } else { // Kacheln: Übersicht wie ein Bedienfeld, Antippen öffnet den Bereich
@@ -187,7 +189,7 @@ function MK(){
   window.__mk={setV,open};
 }
 // ===== Rahmen-Steuerung =====
-const fR=document.getElementById('fR'); let V='a';
+const fR=document.getElementById('fR'); let V='c';
 function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object'||w.eval('typeof synKlang')!=='function') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
 function apply(){ const m=hook(); if(m) m.setV(V); document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); }
 fR.addEventListener('load',()=>setTimeout(()=>{ apply(); const m=hook(); if(m) m.open(); },900));
