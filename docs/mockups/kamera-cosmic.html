@@ -22,7 +22,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);font-fami
 .ovt small{font:700 13px 'Rajdhani';color:var(--cos);margin-left:8px;letter-spacing:.1em}
 .ibtn{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);
   display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
-.ibtn svg,.seg svg,.rbtn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ibtn svg,.seg svg,.rbtn svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ibtn.on{color:var(--cos-2);border-color:rgba(184,140,255,.5);background:var(--cos-dim)}
 #read{display:flex;justify-content:space-between;align-items:baseline;gap:10px;background:var(--lcd-bg);border-radius:6px;padding:5px 12px;
   font:22px 'VT323',monospace;color:var(--lcd-fg);text-shadow:0 0 6px rgba(95,194,255,.5)}
@@ -47,7 +47,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--white);font-fami
 .row{display:flex;gap:10px;align-items:center}
 .seg{display:flex;flex:1;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
 .seg button{flex:1;min-height:44px;border:0;border-left:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--dim);
-  font:700 13px 'Rajdhani';letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px;white-space:nowrap}
+  font:700 13px 'Rajdhani';letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 4px;white-space:nowrap}
 .seg button:first-child{border-left:0}
 .seg button.on{color:var(--cos-2);background:var(--cos-dim)}
 .cap{font:700 10.5px 'JetBrains Mono',monospace;letter-spacing:.12em;color:var(--dim);width:58px;flex:none;white-space:nowrap}
@@ -85,11 +85,19 @@ select{color-scheme:dark;min-height:44px;padding:0 10px;background:var(--panel);
 
   <div id="rec"><canvas id="recCv"></canvas></div>
 
-  <div class="row"><span class="cap">SPIEL</span>
+  <div class="row">
     <div class="seg" id="modeSeg">
       <button data-m="glide" class="on"><svg viewBox="0 0 24 24"><path d="M3 17c5 0 6-10 18-10"/></svg>GLEITEN</button>
       <button data-m="step"><svg viewBox="0 0 24 24"><path d="M3 18h5v-5h5V8h5V4"/></svg>STUFEN</button>
       <button data-m="arp"><svg viewBox="0 0 24 24"><path d="M4 18l4-6 4 3 4-8 4 4"/></svg>ARP</button>
+      <button data-m="chord"><svg viewBox="0 0 24 24"><path d="M8 20V9a2 2 0 0 1 4 0v4M12 12V6a2 2 0 0 1 4 0v7M16 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-3l-2-3a2 2 0 0 1 3-2l1 1"/></svg>AKKORD</button>
+    </div>
+  </div>
+  <div class="row" id="chordRow" style="display:none"><span class="cap">WECHSEL</span>
+    <div class="seg" id="swSeg">
+      <button data-w="now">SOFORT</button>
+      <button data-w="beat" class="on">SCHLAG</button>
+      <button data-w="bar">TAKT</button>
     </div>
   </div>
   <div class="row"><span class="cap">TON AN</span>
@@ -114,6 +122,15 @@ const NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','H'];
 const SCALES={'Moll':[0,2,3,5,7,8,10],'Moll pent.':[0,3,5,7,10],'Dur':[0,2,4,5,7,9,11],'Dorisch':[0,2,3,5,7,9,10],'Phrygisch':[0,1,3,5,7,8,10]};
 const ROOT=57; // A3
 let scaleKey='Moll', octaves=2, mode='glide', gateMode='pinch', camOn=true;
+// ---------- Akkord-Modus: Finger der linken Hand = Akkord, rechte Hand = Melodie aus Akkordtönen ----------
+// 1–5 Finger → Stufe (Moll: i iv v VI VII, Dur: I IV V vi ii). Daumen zählt mit, egal ob man mit Daumen oder Zeigefinger anfängt.
+// Faust oder Hand weg = Pause. Wechsel wartet je nach Einstellung auf den nächsten Schlag/Takt → Erkennungs-Verzögerung unhörbar.
+let swMode='beat', chordIdx=null, pending=null, fCand=-1, fCandN=0, fStable=-1;
+const scale7=()=>SCALES[scaleKey].length===7?SCALES[scaleKey]:SCALES['Moll'];
+const chordMap=()=>scaleKey==='Dur'?[0,3,4,5,1]:[0,3,4,5,6];
+function chordSemis(ci){const s=scale7(), d=chordMap()[ci]; return [d,d+2,d+4].map(i=>s[i%7]+12*Math.floor(i/7));}
+function chordName(ci){const c=chordSemis(ci), th=c[1]-c[0], fi=c[2]-c[0]; return NAMES[(ROOT+c[0])%12]+(fi===6?'°':th===3?'m':'');}
+function melTones(){ if(chordIdx==null) return []; const c=chordSemis(chordIdx), out=[]; for(let o=0;o<octaves;o++) c.forEach(x=>out.push(x+12*o)); out.push(c[0]+12*octaves); return out; }
 const sel=document.getElementById('scaleSel');
 Object.keys(SCALES).forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent='A '+k;sel.appendChild(o);});
 sel.onchange=()=>{scaleKey=sel.value;};
@@ -178,8 +195,9 @@ let gate=false, curDeg=null;
 function posToNote(y){const d=degrees(); const i=Math.max(0,Math.min(d.length-1,Math.floor((1-y)*d.length))); return {i,m:ROOT+d[i]};}
 
 function update(){
-  if(H.tone&&H.tone.seen){ sm.cy+=(H.tone.y-sm.cy)*0.35; sm.op+=(H.tone.open-sm.op)*0.3;
-    ctl.cut=Math.max(0,Math.min(1,1-(sm.cy-0.1)/0.8)); ctl.res=Math.max(0,Math.min(1,sm.op)); setTone(); }
+  if(H.tone&&H.tone.seen&&!(mode==='chord'&&H.tone.touch)){ sm.cy+=(H.tone.y-sm.cy)*0.35; sm.op+=(H.tone.open-sm.op)*0.3;
+    ctl.cut=Math.max(0,Math.min(1,1-(sm.cy-0.1)/0.8)); if(mode!=='chord') ctl.res=Math.max(0,Math.min(1,sm.op)); setTone(); }
+  if(mode==='chord'){ chordUpdate(); return; }
   const p=H.pitch, want=p&&p.seen&&(gateMode==='hand'||p.pinch);
   if(p&&p.seen) sm.py+=(p.y-sm.py)*0.45;
   const n=posToNote(sm.py);
@@ -195,6 +213,37 @@ function update(){
   document.getElementById('readC').textContent='HELL '+Math.round(ctl.cut*100)+'%  RES '+Math.round(ctl.res*100)+'%';
 }
 
+function chordUpdate(){
+  if(!cTimer) chordClockStart();
+  // Finger entprellen: 4 gleiche Bilder hintereinander (~130 ms)
+  const raw=(H.tone&&H.tone.seen)?Math.min(5,H.tone.fingers||0):0;
+  if(raw===fCand) fCandN++; else {fCand=raw; fCandN=1;}
+  if(fCandN>=4 && fCand!==fStable){ fStable=fCand; pending=fStable===0?-1:fStable-1; if(swMode==='now'){ applyPending(); } }
+  // Melodie: rechte Hand auf den Akkordtönen
+  const p=H.pitch, want=chordIdx!=null&&p&&p.seen&&(gateMode==='hand'||p.pinch);
+  if(p&&p.seen) sm.py+=(p.y-sm.py)*0.45;
+  const L=melTones();
+  if(want&&L.length){ const i=Math.max(0,Math.min(L.length-1,Math.floor((1-sm.py)*L.length))), m=ROOT+12+L[i];
+    if(!gate){ voiceOn(m); gate=true; curDeg=i; recNote(m); }
+    else if(i!==curDeg||m!==V.note){ const nr=i!==curDeg; curDeg=i; setPitch(m,0.035); if(nr) pick(); V.note=m; recNote(m); }
+  } else if(gate){ voiceOff(); gate=false; curDeg=null; }
+  document.getElementById('readN').textContent=chordIdx==null?'—':chordName(chordIdx)+(gate?' · '+mName(V.note):'');
+  document.getElementById('readC').textContent='HELL '+Math.round(ctl.cut*100)+'%';
+}
+function applyPending(){ if(pending==null) return; chordIdx=pending<0?null:pending; pending=null; cArp=0;
+  if(chordIdx==null&&gate){ voiceOff(); gate=false; curDeg=null; } }
+// Takt-Uhr (120 BPM, 16tel): Wechsel auf Schlag/Takt, Begleitung = Cosmic-Arp über den Akkord
+let cT=0, cI=0, cArp=0, cTimer=null;
+function chordClockStart(){ cT=ac.currentTime+0.05; cI=0; cTimer=setInterval(chordTick,25); }
+function chordClockStop(){ clearInterval(cTimer); cTimer=null; chordIdx=null; pending=null; fStable=-1; fCand=-1; }
+function chordTick(){
+  while(cT<ac.currentTime+0.1){
+    if(pending!=null && (swMode==='now' || (swMode==='beat'&&cI%4===0) || (swMode==='bar'&&cI%16===0))) applyPending();
+    if(chordIdx!=null){ const c=chordSemis(chordIdx), t=[c[0],c[1],c[2],c[0]+12], pat=[0,1,2,3,2,1], m=ROOT+t[pat[cArp%6]];
+      arpPluck(cT,m,cArp%4===0?0.95:0.7); if(cArp%2===0) recNote(m,cT); cArp++; }
+    cT+=STEP; cI++;
+  }
+}
 // ---------- Arp (16tel, 120 BPM): Dreiklang ab gewählter Stufe, auf- und ab ----------
 let arpT=0, arpI=0, arpTimer=null; const BPM=120, STEP=60/BPM/4;
 function arpStart(){gate=true; arpT=ac.currentTime+0.02; arpI=0; if(!arpTimer) arpTimer=setInterval(arpTick,25);}
@@ -227,6 +276,8 @@ function draw(){
   cx.clearRect(0,0,w,h);
   // Mitte
   cx.fillStyle='rgba(255,255,255,.08)'; cx.fillRect(w/2-0.5*dpr,0,dpr,h);
+  if(mode==='chord'){ drawChord(w,h,dpr); }
+  else {
   // Ton-Raster rechts
   const d=degrees(), n=d.length;
   for(let i=0;i<n;i++){ const y0=h-(i+1)*h/n, act=gate&&curDeg===i, root=d[i]%12===0;
@@ -234,6 +285,7 @@ function draw(){
     cx.fillStyle='rgba(255,255,255,.06)'; cx.fillRect(w/2,y0,w/2,dpr);
     cx.font=`700 ${10*dpr}px 'JetBrains Mono'`; cx.fillStyle=act?'#d9c2ff':(root?'rgba(217,194,255,.7)':'rgba(125,129,140,.8)'); cx.textAlign='right';
     if(h/n>11*dpr) cx.fillText(NAMES[(ROOT+d[i])%12],w-8*dpr,y0+h/n/2+4*dpr); }
+  }
   // Helligkeit links: Säule
   const bx=12*dpr, bw=6*dpr, top=34*dpr, bh=h-top-14*dpr;
   cx.fillStyle='rgba(255,255,255,.06)'; cx.fillRect(bx,top,bw,bh);
@@ -252,6 +304,29 @@ function draw(){
   if(H.pitch&&H.pitch.seen&&!H.pitch.touch){ const x=H.pitch.x*w,y=H.pitch.y*h; cx.strokeStyle=gate?'#d9c2ff':'rgba(184,140,255,.4)'; cx.lineWidth=(gate?3:1.5)*dpr; cx.beginPath(); cx.arc(x,y,34*dpr,0,7); cx.stroke(); }
 }
 
+function drawChord(w,h,dpr){
+  // links: fünf Akkord-Felder (Finger 1–5), aktiv gefüllt, vorgemerkt gestrichelt
+  const top=34*dpr, zh=(h-top-10*dpr)/5, x0=26*dpr, zw=w/2-x0-10*dpr;
+  for(let k=0;k<5;k++){ const y=top+k*zh, act=chordIdx===k, pend=pending===k;
+    cx.fillStyle=act?'rgba(184,140,255,.30)':'rgba(255,255,255,.03)'; rr(x0,y+3*dpr,zw,zh-6*dpr,8*dpr); cx.fill();
+    if(pend){ cx.setLineDash([5*dpr,4*dpr]); cx.strokeStyle='#d9c2ff'; cx.lineWidth=1.5*dpr; rr(x0,y+3*dpr,zw,zh-6*dpr,8*dpr); cx.stroke(); cx.setLineDash([]); }
+    // Finger-Punkte
+    for(let f=0;f<5;f++){ cx.fillStyle=f<=k?(act?'#d9c2ff':'rgba(184,140,255,.55)'):'rgba(255,255,255,.10)'; cx.beginPath(); cx.arc(x0+14*dpr+f*9*dpr,y+zh/2,3*dpr,0,7); cx.fill(); }
+    cx.font=`700 ${Math.min(22,zh/dpr*0.42)*dpr}px Rajdhani`; cx.textAlign='right'; cx.fillStyle=act?'#f4f5f7':'rgba(199,203,212,.75)';
+    cx.fillText(chordName(k),x0+zw-12*dpr,y+zh/2+7*dpr); }
+  // Schlag-Anzeige (4 Punkte) oben, damit man sieht, wann der Wechsel greift
+  if(ac&&cTimer){ const beat=Math.floor((cI-1)/4)%4; for(let b=0;b<4;b++){ cx.fillStyle=b===beat?'#d9c2ff':'rgba(255,255,255,.12)'; cx.beginPath(); cx.arc(w-58*dpr+b*12*dpr,17*dpr,3*dpr,0,7); cx.fill(); } }
+  // rechts: Melodie-Zeilen = Akkordtöne
+  const L=melTones(), n=Math.max(1,L.length);
+  if(!L.length){ cx.font=`600 ${13*dpr}px Rajdhani`; cx.textAlign='center'; cx.fillStyle='rgba(125,129,140,.9)'; cx.fillText('erst Akkord zeigen',w*0.75,h/2); return; }
+  for(let i=0;i<n;i++){ const y0=h-(i+1)*h/n, act=gate&&curDeg===i, root=i%3===0;
+    cx.fillStyle=act?'rgba(184,140,255,.30)':(root?'rgba(184,140,255,.09)':'rgba(255,255,255,0)'); cx.fillRect(w/2,y0,w/2,h/n);
+    cx.fillStyle='rgba(255,255,255,.06)'; cx.fillRect(w/2,y0,w/2,dpr);
+    cx.font=`700 ${10*dpr}px 'JetBrains Mono'`; cx.textAlign='right'; cx.fillStyle=act?'#d9c2ff':(root?'rgba(217,194,255,.7)':'rgba(125,129,140,.8)');
+    cx.fillText(NAMES[(ROOT+L[i])%12],w-8*dpr,y0+h/n/2+4*dpr); }
+}
+function rr(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();}
+
 // ---------- Kamera + MediaPipe ----------
 let lmk=null, lastVT=-1, fps=0, fpsN=0, fpsT=0, detMs=0;
 async function startCam(){
@@ -269,12 +344,17 @@ async function startCam(){
   }catch(e){ st.querySelector('p').textContent='Kamera nicht verfügbar ('+(e.name||e.message)+'). Mit Fingern testen geht trotzdem.'; }
 }
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+// Finger zählen: Spitze weiter vom Handgelenk als das Mittelgelenk = gestreckt (Abstandsverhältnis → unabhängig von der Entfernung)
+function countFingers(lm,palm){ let n=0;
+  [[8,6],[12,10],[16,14],[20,18]].forEach(([t,j])=>{ if(dist(lm[t],lm[0])>dist(lm[j],lm[0])*1.12) n++; });
+  if(dist(lm[4],lm[5])/palm>0.6 && dist(lm[4],lm[17])>dist(lm[3],lm[17])*1.04) n++; // Daumen abgespreizt
+  return n; }
 function readHand(lm,prev){
   const palm=dist(lm[0],lm[9])||0.1, pr=dist(lm[4],lm[8])/palm;
   const pinch=prev&&prev.pinch ? pr<0.5 : pr<0.32; // Hysterese gegen Flattern
   const open=([8,12,16,20].reduce((s,k)=>s+dist(lm[k],lm[0]),0)/4/palm-1.0)/1.0;
   const c=lm[9]; // Mittelhand = ruhigster Punkt
-  return {x:1-c.x,y:c.y,pinch,open:Math.max(0,Math.min(1,open)),seen:true};
+  return {x:1-c.x,y:c.y,pinch,open:Math.max(0,Math.min(1,open)),fingers:countFingers(lm,palm),seen:true};
 }
 function detect(){
   const v=document.getElementById('vid');
@@ -293,18 +373,24 @@ const pad=document.getElementById('pad'), ptr={};
 function pt(e){const r=pad.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width,y:(e.clientY-r.top)/r.height};}
 pad.addEventListener('pointerdown',e=>{ if(document.getElementById('start').style.display!=='none') return; audioInit(); ac.resume();
   pad.setPointerCapture(e.pointerId); const p=pt(e), side=p.x>0.5?'pitch':'tone'; ptr[e.pointerId]=side;
-  H[side]={x:p.x,y:p.y,pinch:true,open:side==='tone'?(H.tone?H.tone.open:0.2):0,seen:true,touch:true}; });
-pad.addEventListener('pointermove',e=>{ const side=ptr[e.pointerId]; if(!side) return; const p=pt(e); H[side].x=p.x; H[side].y=p.y; });
+  H[side]={x:p.x,y:p.y,pinch:true,open:side==='tone'?(H.tone?H.tone.open:0.2):0,seen:true,touch:true};
+  if(side==='tone') H.tone.fingers=zoneOf(p.y); });
+function zoneOf(y){ const r=pad.getBoundingClientRect(), top=34/r.height; return Math.max(1,Math.min(5,1+Math.floor((y-top)/(1-top-10/r.height)*5))); }
+pad.addEventListener('pointermove',e=>{ const side=ptr[e.pointerId]; if(!side) return; const p=pt(e); H[side].x=p.x; H[side].y=p.y; if(side==='tone') H.tone.fingers=zoneOf(p.y); });
 const up=e=>{ const side=ptr[e.pointerId]; if(!side) return; delete ptr[e.pointerId]; H[side].seen=false; };
 pad.addEventListener('pointerup',up); pad.addEventListener('pointercancel',up);
 // Mausrad / zweiter Finger nicht nötig: Resonanz im Fingermodus über horizontale Position der Klang-Hand
-setInterval(()=>{ if(H.tone&&H.tone.touch&&H.tone.seen) H.tone.open=Math.max(0,Math.min(1,H.tone.x*2)); },30);
+setInterval(()=>{ if(mode!=='chord'&&H.tone&&H.tone.touch&&H.tone.seen) H.tone.open=Math.max(0,Math.min(1,H.tone.x*2)); },30);
 
 document.getElementById('goCam').onclick=()=>{ startCam(); };
 document.getElementById('goTouch').onclick=()=>{ audioInit(); ac.resume(); document.getElementById('start').style.display='none'; document.getElementById('readS').textContent='FINGER'; };
 document.getElementById('camFlip').onclick=e=>{ camOn=!camOn; document.getElementById('vid').style.opacity=camOn?'':'0'; e.currentTarget.classList.toggle('on',!camOn); };
 const segs=(id,fn)=>document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.toggle('on',x===b)); fn(b.dataset);});
-segs('modeSeg',d=>{ if(gate&&V&&mode!=='arp') voiceOff(); gate=false; mode=d.m; });
+segs('modeSeg',d=>{ if(gate&&V) voiceOff(); gate=false; curDeg=null; if(mode==='chord'&&cTimer) chordClockStop(); mode=d.m;
+  const ch=mode==='chord'; document.getElementById('chordRow').style.display=ch?'':'none';
+  document.getElementById('lblL').textContent=ch?'AKKORD · FINGER':'KLANG'; document.getElementById('lblR').textContent=ch?'MELODIE':'TON';
+  document.getElementById('hint').textContent=ch?'Links Finger = Akkord, Faust = Pause · rechts Melodie':'Mockup · Ton-Hand rechts, Klang-Hand links'; });
+segs('swSeg',d=>{ swMode=d.w; });
 segs('gateSeg',d=>{ gateMode=d.g; });
 segs('octSeg',d=>{ octaves=+d.o; });
 
