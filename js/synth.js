@@ -17,7 +17,7 @@ function synLoad(){
     const [pj,lv,mod]=await Promise.all([fetch(SYN_DIR+'patches.json').then(r=>{ if(!r.ok) throw Error('patches '+r.status); return r.json(); }),
       fetch(SYN_DIR+'levels.json').then(r=>r.ok?r.json():{presets:[]}).catch(()=>({presets:[]})), wclapModule(SYN_DIR+'module.wasm')]);
     SYN.patches=pj.banks.flatMap(b=>b.patches.map(p=>Object.assign({bank:b.name},p))); SYN.levels=lv.presets||[]; SYN.mod=mod;
-    SYN.info=new DsWclap(mod,{sampleRate:48000}); SYN.params=SYN.info.params();
+    SYN.info=new DsWclap(mod,{sampleRate:48000, mem:wclapMem(mod)}); SYN.params=SYN.info.params();
     SYN.state='ok'; synChanged();
   })().catch(e=>{ SYN.state='err'; SYN.err=String(e&&e.message||e); synLoadP=null; console.warn('SYNTH:',e); synChanged(); });
   return synLoadP;

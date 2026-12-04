@@ -67,4 +67,11 @@ console.log(`     Anlegen je Instanz: ${(tMk / 200).toFixed(0)} ms (Init des Plu
 const h6 = viaDiff(patches[1], {}); [48, 55, 60, 63, 67, 70, 74, 79].forEach(k => h6.note(true, k, 0.8, 0));
 const n = Math.round(SR * 5 / 128); let t = process.hrtime.bigint(); for (let b = 0; b < n; b++) h6.process([L, R], 128); t = Number(process.hrtime.bigint() - t) / 1e6;
 ok(t / 5000 < 0.5, `Rechenlast 8 Stimmen (${patches[1].name}): ${(t / 50).toFixed(2)} % eines Kerns`); h6.destroy();
+// Zweites Plugin mit importiertem (geteiltem) Speicher und WASI-Uhr: PICOH-101 (clap-wrapper-Build). Ohne „shared“ wie im Browser.
+{ const raw = fs.readFileSync(path.join(ROOT, 'plugins/picoh-101/module.wasm')), d = DsWclap.scan(raw);
+  ok(d && d.shared && d.max === 32768, 'PICOH-101: Speicher-Import erkannt ' + JSON.stringify(d && { min: d.min, max: d.max, shared: d.shared }));
+  const pm = new WebAssembly.Module(DsWclap.unshare(raw, d)); d.shared = false;
+  const x = new DsWclap(pm, { sampleRate: SR, mem: d }), xp = x.params();
+  ok(x.desc.name === 'PICOH-101' && xp.length === 32 && x.fmt(12, 800) === '800 Hz', `PICOH-101 geladen: ${xp.length} Parameter, Texte vom Plugin`);
+  const y = render(x, [45], 200, 100); ok(peak(y) > 0.05, 'PICOH-101 klingt: Spitze ' + peak(y).toFixed(3)); x.destroy(); }
 console.log(fails ? `\n${fails} FEHLER` : '\nalles bestanden'); process.exit(fails ? 1 : 0);
