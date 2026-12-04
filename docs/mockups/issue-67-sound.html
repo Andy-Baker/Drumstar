@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SYNTH · Reiter SOUND aufräumen (#67)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu #67 (Handytest 4.12.): Reiter SOUND der SYNTH-Spur aufräumen. Echte App im Rahmen (klingt), nur synKlang wird ersetzt. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .g{display:flex;align-items:center;gap:4px}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#02111f}
+#mbar .sp{flex:1}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:320px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:20px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0} .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#67</span>
+  <div class="g"><button data-v="a" class="on">A Gestapelt</button><button data-v="b">B LCD-Pfeile</button><button data-v="c">C Drehregler</button></div>
+  <span class="sp"></span>
+  <button id="exBtn">Öffnen</button>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Was das ist</h3>
+  <p>Die echte App (klingt). Ersetzt ist nur der Reiter <b>SOUND</b> der SYNTH-Spur. <b>Öffnen</b> legt bei Bedarf eine SYNTH-Spur an und öffnet das Klang-Sheet.</p>
+  <h3>In allen Varianten (aus deinem Handytest)</h3>
+  <ul>
+    <li>Text „Pegel angeglichen …“ ist weg.</li>
+    <li>Die Reglernamen überschneiden sich nicht mehr mit den Reglern.</li>
+    <li>„Preset-Werte zurück“ sitzt jetzt in der Reihe mit Vorheriges/Nächstes/Anhören. Ist nichts geändert, ist der Knopf ausgegraut, damit nichts springt.</li>
+    <li>Engere Abstände, vor allem zwischen LCD und Knöpfen.</li>
+    <li>Hintergrund hinter dem Sheet deutlich dunkler (88 % statt 53 %) und leicht weichgezeichnet. Das gilt für <b>alle</b> Sheets.</li>
+    <li><b>Neu:</b> Die Bereichs-Reiter bleiben beim Scrollen oben stehen.</li>
+    <li><b>Neu:</b> Geänderte Werte sind pink. Doppeltipp auf einen Regler stellt den Preset-Wert wieder her.</li>
+  </ul>
+  <h3>Varianten</h3>
+  <ul>
+    <li><b>A · Gestapelt</b>: Name und Wert stehen auf einer Zeile, der Regler darunter über die volle Breite. Die vier Knöpfe sind nur Icons. So bleibt Platz für lange Namen.</li>
+    <li><b>B · LCD-Pfeile</b>: ‹ › sitzen im LCD (große Tippflächen links und rechts), darunter Anhören + Zurück mit Text. Regler einzeilig, mit breiterer Namensspalte und Umbruch statt Überlappung.</li>
+    <li><b>C · Drehregler</b>: wie A oben, die Regler als Drehknöpfe im Raster (3 je Reihe, nach oben/unten ziehen), Schalter (An/Aus) als Taste. Wirkt wie ein Instrument und spart am meisten Platz.</li>
+  </ul>
+  <h3>Meine Empfehlung: A</h3>
+  <p><b>Pro:</b> Am besten lesbar, große Zugwege für feines Einstellen, lange Namen kein Problem. Die Icon-Leiste ist kompakt (UI-Regel: Icons statt Text).</p>
+  <p><b>Contra:</b> Etwas mehr Scrollen als C. C sieht am schönsten aus, aber Drehknöpfe sind am Handy fummeliger als lange Schieber.</p>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='a';
+  const st=document.createElement('style');
+  st.textContent=`
+  #sheetVeil{background:rgba(0,0,0,.88)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+  #klSheet .syn-areas{position:sticky;top:-14px;z-index:3;margin:8px -16px 2px;padding:6px 16px;background:#0f1015;border-radius:0;box-shadow:0 6px 10px -6px #000}
+  .mk .smp-fld{margin:2px 0 0}
+  .mk .mk-bar{display:flex;gap:8px;margin:8px 0 2px}
+  .mk .mk-bar .act{flex:1;min-height:48px;margin:0;padding:0}
+  .mk .mk-bar .act svg{width:22px;height:22px}
+  .mk .mk-bar .act:disabled{opacity:.3;pointer-events:none}
+  .mk .grp{margin:14px 0 2px}
+  /* A: gestapelte Regler */
+  .mk-sr{padding:6px 0 2px}
+  .mk-sr .t{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .mk-sr .t span{font-size:14px;color:var(--dim)}
+  .mk-sr .t b{font-family:'VT323',monospace;font-size:20px;color:var(--lcd-fg);font-weight:400;opacity:.55}
+  .mk-sr.ch .t b{color:#ff7eb6;opacity:1}
+  .mk-sr input{width:100%;height:34px;margin:0;accent-color:#ff7eb6}
+  /* B: LCD mit Pfeilen, einzeilige Regler ohne Überlappung */
+  .mk-lcd{display:grid;grid-template-columns:52px 1fr 52px;align-items:stretch;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.3);border-radius:10px;overflow:hidden;margin-top:2px}
+  .mk-lcd>button{background:none;border:0;color:var(--blue-2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .mk-lcd>button:active{background:rgba(63,169,255,.15)}
+  .mk-lcd>button svg{width:24px;height:24px}
+  .mk-lcd .smp-fld{border:0;border-left:1px solid rgba(63,169,255,.15);border-right:1px solid rgba(63,169,255,.15);border-radius:0;margin:0;box-shadow:none;padding:6px 10px}
+  .mk-b2 .act{font-size:14px}
+  #klSheet .mk-b .srow{grid-template-columns:112px 1fr 58px;gap:10px;min-height:46px}
+  #klSheet .mk-b .srow label{font-size:13.5px;line-height:1.1;overflow-wrap:anywhere}
+  #klSheet .mk-b .srow b{font-size:19px}
+  #klSheet .mk-b .srow.ch b{color:#ff7eb6;opacity:1}
+  /* C: Drehregler */
+  .mk-kg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 6px;margin-top:2px}
+  .mk-k{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:10px;touch-action:none;user-select:none;cursor:ns-resize}
+  .mk-k svg{width:62px;height:62px}
+  .mk-k .v{font-family:'VT323',monospace;font-size:18px;color:var(--lcd-fg);opacity:.6;line-height:1;min-height:18px;text-align:center}
+  .mk-k.ch .v{color:#ff7eb6;opacity:1}
+  .mk-k .n{font-size:12.5px;color:var(--dim);text-align:center;line-height:1.1;min-height:28px;padding:0 2px}
+  .mk-k.drag{background:rgba(255,126,182,.08)}
+  .mk-tg{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 0 4px}
+  .mk-tg button{width:62px;height:40px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.08);color:var(--blue-2);font:700 13px 'Rajdhani';cursor:pointer}
+  .mk-tg button.on{background:#ff7eb6;border-color:#ff7eb6;color:#1a0710}
+  .mk-tg .n{font-size:12.5px;color:var(--dim);text-align:center;line-height:1.1;min-height:28px}
+  `;
+  document.head.appendChild(st);
+  const ic=d=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+  const I={prev:ic('<path d="M15 5l-7 7 7 7"/>'), next:ic('<path d="M9 5l7 7-7 7"/>'), play:ic('<polygon points="7,5 19,12 7,19" fill="currentColor"/>'), reset:ic('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>')};
+  const changed=(tr,id)=>tr.synD && tr.synD[id]!=null;
+  const isSw=p=>p.min===0 && p.max===1;
+  function areaTabs(tr,box){
+    const seg=document.createElement('div'); seg.className='am-seg syn-areas';
+    SYN_AREAS.forEach(A=>{ const b=document.createElement('button'); b.textContent=A[0]; if(synAreaDirty(tr,A)) b.insertAdjacentHTML('beforeend','<i></i>');
+      if(A[0]===synArea) b.classList.add('on'); b.onclick=()=>{ synArea=A[0]; renderKlang(); }; seg.appendChild(b); });
+    box.appendChild(seg);
+  }
+  function field(tr){ const fld=document.createElement('button'); fld.className='smp-fld';
+    fld.innerHTML='<span class="x"><span class="nm"></span><span class="sb"></span></span>'+(V==='b'?'':FXI.dn);
+    fld.querySelector('.nm').textContent=synName(tr); fld.querySelector('.sb').textContent=synCat(synName(tr))+' · '+synIdx(tr)+' / '+(SYN.patches.length-1);
+    fld.onclick=()=>synPickOpen(tr); return fld; }
+  const step=(tr,d)=>{ synSetPreset(tr,synIdx(tr)+d); synPreview(tr); renderKlang(); };
+  const reset=tr=>{ const keep=tr.synD; synResetParams(tr); renderKlang(); hmToast('Preset-Werte zurückgesetzt',true,()=>{ tr.synD=keep; synApply(tr); renderKlang(); }); };
+  // Wert setzen + Kennzeichnung aktualisieren (ohne neu zu zeichnen)
+  function setVal(tr,p,v,el,out){ synSetParam(tr,p.id,v); el.classList.toggle('ch',changed(tr,p.id)); out.textContent=synFmt(p.id,v); synMarkTabs(tr);
+    const r=document.querySelector('#klRows [data-x=r]'); if(r) r.disabled=!Object.keys(tr.synD||{}).length; }
+  function dbl(el,fn){ let t=0; el.addEventListener('pointerup',()=>{ const n=Date.now(); if(n-t<300) fn(); t=n; }); }
+  function rowA(tr,p,label){ const r=document.createElement('div'); r.className='mk-sr'+(changed(tr,p.id)?' ch':'');
+    r.innerHTML='<div class="t"><span></span><b></b></div><input type="range" step="1">'; r.querySelector('span').textContent=label;
+    const inp=r.querySelector('input'), b=r.querySelector('b'); inp.min=p.min; inp.max=p.max; inp.value=synVal(tr,p.id); b.textContent=synFmt(p.id,+inp.value);
+    inp.oninput=()=>setVal(tr,p,+inp.value,r,b); dbl(inp,()=>{ inp.value=synPVal(tr,p.id); setVal(tr,p,+inp.value,r,b); });
+    return r; }
+  function rowB(tr,p,label){ const r=soundRow(label,p.min,p.max,synVal(tr,p.id),synPVal(tr,p.id),v=>synFmt(p.id,v),v=>{ synSetParam(tr,p.id,v); r.classList.toggle('ch',changed(tr,p.id)); synMarkTabs(tr); const x=document.querySelector('#klRows [data-x=r]'); if(x) x.disabled=!Object.keys(tr.synD||{}).length; });
+    r.classList.toggle('ch',changed(tr,p.id)); const inp=r.querySelector('input'); dbl(inp,()=>{ inp.value=synPVal(tr,p.id); inp.dispatchEvent(new Event('input')); }); return r; }
+  function knob(tr,p,label){
+    if(isSw(p)){ const w=document.createElement('div'); w.className='mk-tg'; w.innerHTML='<button></button><div class="n"></div>'; const b=w.querySelector('button'); w.querySelector('.n').textContent=label;
+      const upd=()=>{ const v=synVal(tr,p.id); b.textContent=v?'AN':'AUS'; b.classList.toggle('on',!!v); }; upd();
+      b.onclick=()=>{ synSetParam(tr,p.id,synVal(tr,p.id)?0:1); upd(); synMarkTabs(tr); const x=document.querySelector('#klRows [data-x=r]'); if(x) x.disabled=!Object.keys(tr.synD||{}).length; }; return w; }
+    const k=document.createElement('div'); k.className='mk-k'+(changed(tr,p.id)?' ch':'');
+    k.innerHTML='<svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="22" fill="#15171d" stroke="#262a33" stroke-width="2"/><path class="tr" fill="none" stroke="#2a2f3a" stroke-width="4" stroke-linecap="round"/><path class="ar" fill="none" stroke="#ff7eb6" stroke-width="4" stroke-linecap="round"/><line class="ln" x1="31" y1="31" x2="31" y2="14" stroke="#e8eaf0" stroke-width="3" stroke-linecap="round"/></svg><div class="v"></div><div class="n"></div>';
+    k.querySelector('.n').textContent=label; const v=k.querySelector('.v');
+    const A0=-135, A1=135, R=27, pt=a=>{ const r=(a-90)*Math.PI/180; return [31+R*Math.cos(r), 31+R*Math.sin(r)]; };
+    const arc=(a,b)=>{ const [x0,y0]=pt(a),[x1,y1]=pt(b); return `M${x0} ${y0} A${R} ${R} 0 ${b-a>180?1:0} 1 ${x1} ${y1}`; };
+    k.querySelector('.tr').setAttribute('d',arc(A0,A1));
+    let val=synVal(tr,p.id);
+    const draw=()=>{ const f=(val-p.min)/(p.max-p.min||1), a=A0+f*(A1-A0); k.querySelector('.ar').setAttribute('d', f>0.003?arc(A0,a):'M0 0');
+      k.querySelector('.ln').setAttribute('transform','rotate('+a+' 31 31)'); v.textContent=synFmt(p.id,val); }; draw();
+    let y0=0, v0=0;
+    k.addEventListener('pointerdown',e=>{ k.setPointerCapture(e.pointerId); y0=e.clientY; v0=val; k.classList.add('drag'); });
+    k.addEventListener('pointermove',e=>{ if(!k.classList.contains('drag')) return; const nv=Math.max(p.min,Math.min(p.max,Math.round(v0+(y0-e.clientY)*(p.max-p.min)/160)));
+      if(nv!==val){ val=nv; draw(); setVal(tr,p,val,k,v); } });
+    k.addEventListener('pointerup',()=>k.classList.remove('drag')); k.addEventListener('pointercancel',()=>k.classList.remove('drag'));
+    dbl(k,()=>{ val=synPVal(tr,p.id); draw(); setVal(tr,p,val,k,v); });
+    return k; }
+  window.synKlang=function(tr,box,grp){
+    box.classList.add('mk'); box.classList.toggle('mk-b',V==='b');
+    if(SYN.state!=='ok'){ grp('Oxo Synth2'); synLoad(); const h=document.createElement('div'); h.className='kl-note'; h.textContent=SYN.state==='err'?'Plugin konnte nicht geladen werden.':'Plugin wird geladen …'; box.appendChild(h); return; }
+    const nd=Object.keys(tr.synD||{}).length;
+    grp('Preset · Oxo Synth2');
+    if(V==='b'){
+      const l=document.createElement('div'); l.className='mk-lcd';
+      l.innerHTML='<button aria-label="Vorheriges Preset">'+I.prev+'</button><span></span><button aria-label="Nächstes Preset">'+I.next+'</button>';
+      l.replaceChild(field(tr), l.querySelector('span')); const bs=l.querySelectorAll(':scope>button'); bs[0].onclick=()=>step(tr,-1); bs[1].onclick=()=>step(tr,1); box.appendChild(l);
+      const a=document.createElement('div'); a.className='mk-bar mk-b2';
+      a.innerHTML='<button class="act" data-x="h">'+I.play+'Anhören</button><button class="act" data-x="r">'+I.reset+'Preset-Werte</button>';
+      a.querySelector('[data-x=h]').onclick=()=>synPreview(tr); const r=a.querySelector('[data-x=r]'); r.disabled=!nd; r.onclick=()=>reset(tr); box.appendChild(a);
+    } else {
+      box.appendChild(field(tr));
+      const a=document.createElement('div'); a.className='mk-bar';
+      a.innerHTML='<button class="act" aria-label="Vorheriges Preset">'+I.prev+'</button><button class="act" aria-label="Nächstes Preset">'+I.next+'</button><button class="act" data-x="h" aria-label="Anhören">'+I.play+'</button><button class="act" data-x="r" aria-label="Preset-Werte zurück">'+I.reset+'</button>';
+      const bs=a.querySelectorAll('button'); bs[0].onclick=()=>step(tr,-1); bs[1].onclick=()=>step(tr,1); bs[2].onclick=()=>synPreview(tr); bs[3].disabled=!nd; bs[3].onclick=()=>reset(tr); box.appendChild(a);
+    }
+    areaTabs(tr,box);
+    const A=SYN_AREAS.find(x=>x[0]===synArea)||SYN_AREAS[1]; let grid=null;
+    A[1].forEach(x=>{ if(typeof x[0]!=='number'){ grp(x[0]); grid=null; return; }
+      const p=SYN.params.find(q=>q.id===x[0]); if(!p) return;
+      if(V==='c'){ if(!grid){ grid=document.createElement('div'); grid.className='mk-kg'; box.appendChild(grid); } grid.appendChild(knob(tr,p,x[1])); }
+      else box.appendChild(V==='b'?rowB(tr,p,x[1]):rowA(tr,p,x[1])); });
+  };
+  function setV(v){ V=v; if(klTr && synIs(klTr) && $id('klSheet').classList.contains('open')) renderKlang(); }
+  async function open(){
+    let tr=TRACKS.find(synIs);
+    if(!tr){ if(melCount()>=MEL_MAX){ hmToast('Höchstens '+MEL_MAX+' Melodiespuren',false); return; } tr=trAddNew({k:'synth'});
+      const CH=[[12,15,19],[8,12,15],[15,19,22],[10,14,17]], L=PATTERN_LENGTH/4; tr.events=[]; CH.forEach((c,k)=>c.forEach(n=>tr.events.push({s:k*L,n,l:L,v:.75,a:false,sl:false}))); evTouch(tr); }
+    await synLoad(); if(!tr.synD || !Object.keys(tr.synD).length){ const i=SYN.patches.findIndex(p=>p.name==='PAD Choir'); if(i>=0) synSetPreset(tr,i); }
+    synArea='Amp'; openKlang(tr,'sound');
+  }
+  window.__mk={setV,open};
+}
+// ===== Rahmen-Steuerung =====
+const fR=document.getElementById('fR'); let V='a';
+function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object'||w.eval('typeof synKlang')!=='function') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
+function apply(){ const m=hook(); if(m) m.setV(V); document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); }
+fR.addEventListener('load',()=>setTimeout(()=>{ apply(); const m=hook(); if(m) m.open(); },900));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; apply(); });
+document.getElementById('exBtn').onclick=()=>{ const m=hook(); if(m) m.open(); };
+const notes=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=notes; const info=document.getElementById('info'); info.innerHTML=notes;
+document.getElementById('infoBtn').onclick=()=>info.classList.toggle('open');
+const fitTop=()=>{ const h=document.getElementById('mbar').offsetHeight; document.getElementById('stage').style.top=h+'px'; info.style.top=h+'px'; }; addEventListener('resize',fitTop); fitTop();
+</script>
+</body>
+</html>
