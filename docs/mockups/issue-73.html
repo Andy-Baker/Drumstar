@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MIDI-Keyboard (#73)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #73: MIDI-Keyboard anschließen. Die echte App läuft im Rahmen; Einstellungen, MIDI-Lampe,
+   Echtzeit-Aufnahme mit Ausgleich und Step-Eingabe werden zur Laufzeit eingehängt. Echtes Web MIDI geht mit,
+   unten eine simulierte Tastatur (auch Computertasten A W S E D F T G Z H U J K, Oktave Y / X). */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex;gap:0}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:84px;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+body.nokb #stage{bottom:0}
+.ph{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:340px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:20px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+/* Simulierte Tastatur (steht für das angeschlossene Keyboard) */
+#kbd{position:fixed;left:0;right:0;bottom:0;height:84px;z-index:180;display:flex;align-items:stretch;gap:6px;padding:20px 8px calc(6px + env(safe-area-inset-bottom,0px));background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-top:1px dashed rgba(63,169,255,.45)}
+body.nokb #kbd{display:none}
+#kbd .oc{display:flex;flex-direction:column;gap:4px;width:34px}
+#kbd .oc button{flex:1;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);color:var(--blue-2);font:700 13px 'JetBrains Mono',monospace;cursor:pointer;padding:0}
+#keys{position:relative;flex:1;touch-action:none;user-select:none}
+#keys i{position:absolute;top:0;border-radius:0 0 4px 4px;cursor:pointer}
+#keys i.w{height:100%;background:#d9dde4;border:1px solid #0b0e13}
+#keys i.b{height:58%;background:#151a22;border:1px solid #000;z-index:1}
+#keys i.dn{background:var(--blue)!important}
+#keys .lb{position:absolute;left:4px;bottom:3px;font:700 10px 'JetBrains Mono',monospace;color:#4a5160;pointer-events:none;z-index:2}
+#kbd .tag{position:absolute;right:10px;top:4px;font:700 10px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#kbd.off #keys{opacity:.35}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#73</span>
+  <span class="vs"><button data-var="A" class="on">A</button><button data-var="B">B</button></span>
+  <span class="sp"></span>
+  <button data-go="set">Einst.</button><button data-go="roll">Roll</button><button data-go="play">Spielen</button><button data-go="drums">Drums</button>
+  <button id="kbBtn" class="on" aria-label="Tastatur ein/aus">⌨</button>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag" allow="midi"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<div id="kbd" class="off">
+  <span class="tag" id="kbTag">MOCKUP-TASTATUR · MIDI AUS</span>
+  <div class="oc"><button data-o="1" aria-label="Oktave höher">+</button><button data-o="-1" aria-label="Oktave tiefer">−</button></div>
+  <div id="keys"></div>
+</div>
+<template id="notes">
+  <h3>Die Idee</h3>
+  <p>Ein <b>MIDI-Keyboard</b> (USB-Kabel über OTG-Adapter oder Bluetooth) spielt immer die <b>gewählte Spur</b>: Melodiespuren (Acid, Cosmic, Keys, Sampler, SYNTH, eigene Spuren) als Töne, Drums/Perc nach GM-Belegung (C1 Kick, D1 Snare, F♯1 Hi-Hat zu, A♯1 offen, C♯2 Crash, D♯2 Ride …).</p>
+  <p>Im Mockup: unten die <b>Mockup-Tastatur</b> (steht für das Keyboard, auch Computertasten A–K, Oktave Y/X). Ein echtes Keyboard am Handy geht auch, wenn du „Keyboard verwenden“ einschaltest.</p>
+  <h3>Einschalten (Einst.)</h3>
+  <ul>
+    <li>Zahnrad → neuer Bereich <b>MIDI-Keyboard</b>: „Keyboard verwenden“ (Chrome fragt einmal nach Erlaubnis), Liste der gefundenen Geräte mit Lampe, „Spielt: gewählte Spur“.</li>
+    <li><b>Ausgleich</b> (ms): beim Einspielen rücken die Noten um diese Zeit nach vorn (Testgerät gemessen ≈ 70 ms). Gilt fürs Gerät, nicht fürs Pattern.</li>
+    <li>Ist es an, steht oben neben dem Zahnrad eine kleine <b>MIDI-Lampe</b>: blau = verbunden, blitzt bei jeder Taste. Antippen = dieser Bereich. In der Piano Roll dieselbe Lampe im Kopf.</li>
+  </ul>
+  <h3>Echtzeit (Roll → Spielen)</h3>
+  <ul><li>Wie heute mit den Bildschirm-Tasten: Aufnahme ● an, Play, spielen. Die Bildschirm-Klaviatur leuchtet mit. Noten aufs 16tel-Raster, Ausgleich abgezogen. Haltepedal (CC64) wird beachtet.</li></ul>
+  <h3>Step-Eingabe</h3>
+  <ul>
+    <li>Blauer <b>Cursor</b> im Raster. Taste(n) drücken = Note(n) am Cursor in der gewählten Länge; alle Tasten los = Cursor springt weiter. Akkorde: gleichzeitig drücken. Ein Akkord = ein Rückgängig-Schritt.</li>
+    <li>Fußleiste: ‹ zurück · Länge (1/16 · 1/8 · 1/4 · 1/2) · › Pause · ✕ Ende. Raster antippen = Cursor dorthin.</li>
+    <li><b>A</b>: eigene Taste „Step-Eingabe“ in der Werkzeugleiste (Pfeil mit Strich).</li>
+    <li><b>B</b>: keine neue Taste — steht der Transport und die Piano Roll ist im Bearbeiten-Modus, setzt eine Keyboard-Taste direkt eine Note und der Cursor erscheint.</li>
+  </ul>
+  <h3>Drums (Drums)</h3>
+  <ul><li>Drum- oder Perc-Zeile wählen und spielen: Taste nach GM → passende Zeile der Spur (Ride-Bell = D♯3/F3 → Ride „Bell“). Im Mockup nur live, Aufnehmen der Drums ist eine offene Frage.</li></ul>
+  <h3>Bewusst nicht drin</h3>
+  <ul><li>Keyboard-Teilung links/rechts (#79), Latenz messen in der App, MIDI-Ausgang, Regler über Drehknöpfe (CC) steuern.</li></ul>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  const M={on:false, lat:70, sus:false, susQ:[], act:new Map(), step:false, cur:0, len:1, held:new Set(), grp:false, inputs:[], sim:true, err:''};
+  const VAR=()=>window.__mkVar||'A';
+  const css=document.createElement('style'); css.textContent=`
+    #mkLamp,#mkPrLamp{position:relative;display:none}
+    #mkLamp.show,#mkPrLamp.show{display:flex}
+    #mkLamp svg,#mkPrLamp svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+    #mkLamp svg .f,#mkPrLamp svg .f{fill:currentColor;stroke:none}
+    .mk-led{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#3a4250;transition:background .25s,box-shadow .25s}
+    .on .mk-led{background:#3fa9ff;box-shadow:0 0 6px rgba(63,169,255,.8)}
+    .hit .mk-led{background:#d6f0ff;box-shadow:0 0 12px #8fd4ff;transition:none}
+    #mkSec .mk-dev{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+    #mkSec .mk-dev i{width:9px;height:9px;border-radius:50%;background:#3a4250;flex:none}
+    #mkSec .mk-dev.ok i{background:#3fa9ff;box-shadow:0 0 6px rgba(63,169,255,.8)}
+    #mkSec .mk-dev b{font-size:15px;display:block}#mkSec .mk-dev span{font-size:12px;color:var(--dim)}
+    #mkSec .mk-tr{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--dim)}
+    #mkSec .mk-tr b{color:var(--white);font-size:15px;display:flex;align-items:center;gap:6px}
+    #mkSec .mk-tr b i{width:10px;height:10px;border-radius:50%}
+    #mkSec .hl{text-align:left}
+    #mkSec.off .mk-more{display:none}
+    #setSheet{max-height:88vh;overflow:auto}
+    .mk-cur{position:absolute;top:0;background:rgba(63,169,255,.13);border-left:2px solid #3fa9ff;pointer-events:none;z-index:3}
+    .mk-cur::before{content:"";position:absolute;top:0;left:-7px;border:6px solid transparent;border-top:8px solid #3fa9ff}
+    #prFoot .mk-st{display:flex;align-items:center;gap:6px;width:100%}
+    #prFoot .mk-st .am-seg{flex:1;margin:0}#prFoot .mk-st .am-seg button{min-height:44px;font-size:13px}
+    #prFoot .mk-st .pos{font-family:'VT323',monospace;font-size:20px;color:var(--lcd-fg);min-width:52px;text-align:center}
+  `; document.head.appendChild(css);
+  const IC={
+    midi:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle class="f" cx="7.6" cy="12" r="1.15"/><circle class="f" cx="16.4" cy="12" r="1.15"/><circle class="f" cx="9" cy="8.4" r="1.15"/><circle class="f" cx="15" cy="8.4" r="1.15"/><circle class="f" cx="12" cy="7.1" r="1.15"/><path d="M10.5 17.2h3"/></svg>',
+    step:'<svg viewBox="0 0 24 24"><path d="M5 5v14"/><path d="M9 12h10M15 8l4 4-4 4"/></svg>',
+    l:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', r:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'};
+  // ---- MIDI-Lampe in der Transportleiste und im Kopf der Piano Roll ----
+  const lamp=document.createElement('button'); lamp.className='ib'; lamp.id='mkLamp'; lamp.setAttribute('aria-label','MIDI-Keyboard'); lamp.innerHTML=IC.midi+'<i class="mk-led"></i>';
+  $id('settingsBtn').before(lamp); lamp.onclick=()=>openSet();
+  const lamp2=lamp.cloneNode(true); lamp2.id='mkPrLamp'; document.querySelector('#prTop [data-pa=klang]').before(lamp2); lamp2.onclick=()=>openSet();
+  let hitT=0; function flash(){ [lamp,lamp2].forEach(l=>l.classList.add('hit')); clearTimeout(hitT); hitT=setTimeout(()=>[lamp,lamp2].forEach(l=>l.classList.remove('hit')),90); }
+  function lampSync(){ const ok=M.on && devs().length>0; [lamp,lamp2].forEach(l=>{ l.classList.toggle('show',M.on); l.classList.toggle('on',ok); }); }
+  // ---- Einstellungen: Bereich MIDI-Keyboard ----
+  const sec=document.createElement('div'); sec.id='mkSec'; sec.className='off'; $id('setSheet').appendChild(sec);
+  function devs(){ const a=M.inputs.map(i=>({n:i.name||'MIDI-Gerät', s:'verbunden'})); if(M.sim) a.push({n:'Mockup-Tastatur', s:'simuliert (unten)'}); return a; }
+  function secRender(){
+    const tr=TRACKS[activeTrackIdx], d=devs(), dt=tr && tr.type!=='arp' ? dtOfRow(tr.id) : null;
+    sec.className=M.on?'':'off';
+    sec.innerHTML='<div class="grp">MIDI-Keyboard</div>'
+      +'<div class="pr-orow"><div class="tx"><b>Keyboard verwenden</b><span>USB-Kabel (OTG) oder Bluetooth</span></div><div class="am-seg" id="mkOn"><button class="'+(M.on?'':'on')+'">AUS</button><button class="'+(M.on?'on':'')+'">AN</button></div></div>'
+      +'<div class="mk-more">'
+      +(d.length ? d.map(x=>'<div class="mk-dev ok"><i></i><div><b>'+x.n+'</b><span>'+x.s+'</span></div></div>').join('')
+        : '<div class="mk-dev"><i></i><div><b>Kein Gerät gefunden</b><span>'+(M.err||'Kabel anstecken. Bluetooth: erst in Android koppeln.')+'</span></div></div>')
+      +'<div class="mk-tr">Spielt<b><i style="background:'+(tr?tr.color||'#3fa9ff':'#3fa9ff')+'"></i>'+(dt ? dt.name+' · GM-Belegung' : (tr?trTitle(tr):''))+'</b>&nbsp;= gewählte Spur</div>'
+      +'<div class="srow"><label>Ausgleich</label><input type="range" min="0" max="200" step="5" id="mkLat" value="'+M.lat+'"><b id="mkLatV">'+M.lat+' ms</b></div>'
+      +'<div class="hl">Beim Einspielen rücken Noten um diese Zeit nach vorn. Testgerät ≈ 70 ms.</div>'
+      +'</div>';
+    sec.querySelectorAll('#mkOn button').forEach((b,i)=>b.onclick=()=>setOn(i===1));
+    const r=$id('mkLat'); if(r) r.oninput=()=>{ M.lat=+r.value; $id('mkLatV').textContent=M.lat+' ms'; };
+  }
+  function openSet(){ if(prIsOpen()) prClose(); syncSettingsUI(); secRender(); openSheet('setSheet'); setTimeout(()=>sec.scrollIntoView({block:'nearest'}),240); }
+  const oOpen=openSheet; openSheet=function(id){ if(id==='setSheet') secRender(); return oOpen(id); };
+  function setOn(v){ M.on=v; if(v && navigator.requestMIDIAccess && !M.acc){
+      navigator.requestMIDIAccess().then(acc=>{ M.acc=acc; const bind=()=>{ M.inputs=[]; acc.inputs.forEach(i=>{ i.onmidimessage=e=>msg(e.data); M.inputs.push(i); }); lampSync(); secRender(); }; acc.onstatechange=bind; bind(); })
+        .catch(()=>{ M.err='Kein Zugriff (Erlaubnis verweigert?)'; secRender(); }); }
+    else if(v && !navigator.requestMIDIAccess) M.err='Dieser Browser kann kein MIDI (iPhone/iPad).';
+    if(!v) allOff(); lampSync(); secRender(); window.__mkState && window.__mkState(M.on);
+  }
+  function msg(d){ if(!M.on) return; const c=d[0]&0xf0;
+    if(c===0x90 && d[2]>0) noteOn(d[1],d[2]/127); else if(c===0x80 || c===0x90) noteOff(d[1]);
+    else if(c===0xB0 && d[1]===64) sus(d[2]>=64); }
+  // ---- Drums nach GM ----
+  const GM={35:'bd',36:'bd',37:'rs',38:'sd',40:'sd',39:'hc',42:'ch',44:'ch',46:'oh',41:'lt',43:'lt',45:'lt',47:'ht',48:'ht',50:'ht',49:'cy',52:'cy',55:'cy',57:'cy',51:'rd',59:'rd',53:'rd',56:'cb',75:'cl',70:'mr',69:'mr'};
+  function drumRow(tr,m){ const b=GM[m]; if(!b) return null; const dt=dtOfRow(tr.id);
+    let id=dt.rows.find(r=>rowBase(r)===b); if(!id){ const o=DRUM_TRACKS.find(x=>x.rows.indexOf(b)>=0); id=o&&b; }
+    return id ? TRACKS.find(t=>t.id===id) : null; }
+  // ---- Noten ----
+  function audioOk(){ if(!audioCtx) initAudio(); if(audioCtx && audioCtx.state!=='running') audioCtx.resume(); return !!audioCtx; }
+  function stepOn(){ return M.step && prIsOpen() && prMode==='edit'; }
+  function noteOn(m,v){
+    if(!M.on || !audioOk()) return; flash();
+    const tr=prIsOpen()?prTr:TRACKS[activeTrackIdx]; if(!tr) return; const vel=Math.max(0.1,Math.min(1,v));
+    if(tr.type!=='arp'){ const row=drumRow(tr,m); if(row) triggerTrack(row,audioCtx.currentTime+0.005,vel*1.15,(m===53?1:0)); return; }
+    const n=m-45-(tr.rootNote||0); if(n<PR_LO || n>PR_HI) return;
+    if(VAR()==='B' && prIsOpen() && prMode==='edit' && !isPlaying && !M.step){ M.step=true; M.grp=false; prRenderChrome(); }
+    if(M.act.has(m)) noteOff(m);
+    const h=trInst(tr).live(tr,n,vel,M.act.size>0);
+    let rc=null;
+    if(stepOn()) stepPut(tr,n,vel); else rc=recStart(tr,n,vel);
+    M.act.set(m,{tr,n,h,rc}); M.held.add(m); key(n,true);
+  }
+  function noteOff(m){ const c=M.act.get(m); if(!c) return; M.act.delete(m); key(c.n,false); recEnd(c.rc);
+    const rel=()=>{ if(isPoly(c.tr)){ if(c.h) c.h.rel(); } else if(![...M.act.values()].some(o=>o.tr===c.tr)) liveAcidOff(c.tr); };
+    if(M.sus) M.susQ.push(rel); else rel();
+    M.held.delete(m); if(stepOn() && M.held.size===0 && M.grp) stepGo(M.len); }
+  function sus(on){ M.sus=on; if(!on) M.susQ.splice(0).forEach(f=>f()); }
+  function allOff(){ [...M.act.keys()].forEach(noteOff); sus(false); }
+  function key(n,dn){ if(!prIsOpen() || prMode!=='play') return; const el=prKb.querySelector('[data-n="'+n+'"]'); if(el) el.classList.toggle('down',dn); }
+  // Echtzeit: wie prRecStart, aber Zeitpunkt um den Ausgleich zurückgerechnet
+  function recStart(tr,n,vel){
+    if(!prIsOpen() || !prRec || !isPlaying || arrOn()) return null;
+    if(hmConvert(tr)) prRecSnap=true; if(!prRecSnap){ taSnapshot(); prRecSnap=true; }
+    const L=seqLength(), p0=prStepPos()-(M.lat/1000)/stepDuration(), p=((p0%L)+L)%L, s=Math.round(p)%PATTERN_LENGTH;
+    tr.events = isPoly(tr) ? tr.events.filter(e=>!(e.s===s && e.n===n)) : tr.events.filter(e=>!(e.s<=s && s<e.s+e.l));
+    const ev={s,n,l:1,v:vel,a:false,sl:false}; tr.events.push(ev); evTouch(tr); refreshTrackStepVisuals(tr);
+    return {ev,t0:p,tr};
+  }
+  function recEnd(rc){ if(!rc) return; const L=seqLength(); let d=prStepPos()-(M.lat/1000)/stepDuration()-rc.t0; d=((d%L)+L)%L;
+    rc.ev.l=Math.max(1,Math.min(PATTERN_LENGTH-rc.ev.s,Math.round(d))); evTouch(rc.tr); refreshTrackStepVisuals(rc.tr); }
+  // ---- Step-Eingabe ----
+  function stepPut(tr,n,vel){
+    if(!M.grp){ if(!hmConvert(tr)) taSnapshot(); M.grp=true; }
+    const s=M.cur, l=Math.min(M.len,PATTERN_LENGTH-s);
+    tr.events = isPoly(tr) ? tr.events.filter(e=>!(e.s===s && e.n===n)) : tr.events.filter(e=>!(e.s<s+l && s<e.s+e.l));
+    tr.events.push({s,n,l,v:vel,a:false,sl:false}); evTouch(tr); refreshTrackStepVisuals(tr); prDraw();
+  }
+  function stepGo(d){ M.cur=((M.cur+d)%PATTERN_LENGTH+PATTERN_LENGTH)%PATTERN_LENGTH; M.grp=false;
+    const v=prV(prTr), x=M.cur*v.cw; if(x<v.sx || x+v.cw>v.sx+prVW()){ v.sx=Math.max(0,x-v.cw*2); prClamp(v); } prDraw(); footSync(); }
+  const oDraw=prDraw; prDraw=function(){ oDraw(); if(!stepOn()) return; const box=$id('prNotes'), v=prV(prTr); if(!box) return;
+    const c=document.createElement('div'); c.className='mk-cur'; c.style.left=(M.cur*v.cw)+'px'; c.style.width=Math.max(3,M.len*v.cw)+'px'; c.style.height=(prR.length*v.rh)+'px'; box.appendChild(c); };
+  const LENS=[[1,'1/16'],[2,'1/8'],[4,'1/4'],[8,'1/2']];
+  function footSync(){ const p=$id('mkPos'); if(p) p.textContent=prPosTxt(M.cur); }
+  const oChrome=prRenderChrome; prRenderChrome=function(){ oChrome();
+    if(!prTr) return; [lamp2].forEach(()=>lampSync());
+    if(prMode==='edit' && VAR()==='A' && !prLandOn() && !prSelOk()){ const sp=$id('prTool').querySelector('.prsp'); if(sp){ const b=document.createElement('button'); b.className='ib'+(M.step?' on':''); b.dataset.mk='step'; b.setAttribute('aria-label','Step-Eingabe'); b.innerHTML=IC.step; sp.before(b); } }
+    if(stepOn() && !prSelOk() && !prLandOn()){
+      $id('prFoot').innerHTML='<div class="mk-st"><button class="pr-tb" data-mk="back" aria-label="Zurück">'+IC.l+'</button>'
+        +'<div class="am-seg">'+LENS.map(([l,t])=>'<button data-mk="len" data-l="'+l+'" class="'+(M.len===l?'on':'')+'">'+t+'</button>').join('')+'</div>'
+        +'<span class="pos" id="mkPos">'+prPosTxt(M.cur)+'</span>'
+        +'<button class="pr-tb" data-mk="rest" aria-label="Pause">'+IC.r+'</button><button class="pr-tb" data-mk="end" aria-label="Step-Eingabe beenden">'+IC.x+'</button></div>';
+    }
+  };
+  prWin.addEventListener('click',e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; const a=b.dataset.mk;
+    if(a==='step'){ M.step=!M.step; M.grp=false; if(M.step && isPlaying) $id('playBtn').click(); }
+    else if(a==='end'){ M.step=false; }
+    else if(a==='len'){ M.len=+b.dataset.l; }
+    else if(a==='back'){ stepGo(-M.len); }
+    else if(a==='rest'){ stepGo(M.len); }
+    prRenderChrome(); prDraw(); });
+  // Raster antippen = Cursor dorthin (nur in der Step-Eingabe)
+  prView.addEventListener('pointerdown',e=>{ if(!stepOn()) return; e.stopPropagation(); e.preventDefault();
+    const r=prView.getBoundingClientRect(), v=prV(prTr); M.cur=Math.max(0,Math.min(PATTERN_LENGTH-1,Math.floor((e.clientX-r.left+v.sx)/v.cw))); M.grp=false; prDraw(); footSync(); },true);
+  const oMode=prSetMode; prSetMode=function(m){ if(m!=='edit') M.step=false; return oMode(m); };
+  const oClose=prClose; prClose=function(){ allOff(); M.step=false; return oClose(); };
+  transportOn('start',()=>{ if(M.step){ M.step=false; if(prIsOpen()){ prRenderChrome(); prDraw(); } } });
+  // ---- Mockup-Steuerung ----
+  function roll(play){ closeSheets(); const tr=TRACKS.find(t=>t.type==='arp' && (t.inst||t.id)==='piano') || TRACKS.find(t=>t.type==='arp'); if(!tr) return;
+    if(!prIsOpen()) prOpen(tr); setTimeout(()=>{ prSetMode(play?'play':'edit'); prRender(); },60); }
+  function drums(){ closeSheets(); if(prIsOpen()) prClose(); const i=TRACKS.findIndex(t=>t.id==='bd'); if(i>=0) selectTrack(i); }
+  window.__mk={noteOn, noteOff, set:openSet, roll:()=>roll(false), play:()=>roll(true), drums, on:()=>M.on, setOn,
+    redraw:()=>{ if(prIsOpen()){ prRenderChrome(); prDraw(); } }};
+}
+// ===== Rahmen =====
+const fR=document.getElementById('fR');
+document.getElementById('side').innerHTML=document.getElementById('notes').innerHTML;
+document.getElementById('info').innerHTML=document.getElementById('notes').innerHTML;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object') return null; if(!w.__mk){ w.__mkState=kbState; w.eval('('+MK.toString()+')()'); } }catch(e){ console.error(e); return null; } return w.__mk; }
+function kbState(on){ document.getElementById('kbd').classList.toggle('off',!on); document.getElementById('kbTag').textContent='MOCKUP-TASTATUR · '+(on?'OKTAVE '+(oct-1):'MIDI AUS – Einst. → AN'); }
+fR.addEventListener('load',()=>setTimeout(()=>{ const m=hook(); if(m) m.set(); },400));
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ document.getElementById('info').classList.remove('open'); const m=hook(); if(m) m[b.dataset.go](); });
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>{ fR.contentWindow.__mkVar=b.dataset.var; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x===b)); const m=hook(); if(m) m.redraw(); });
+document.getElementById('kbBtn').onclick=e=>{ document.body.classList.toggle('nokb'); e.target.classList.toggle('on'); };
+// Mockup-Tastatur: 2 Oktaven, Anschlag nach Höhe (oben leise, unten laut)
+let oct=4; const keysEl=document.getElementById('keys'), down=new Map();
+function buildKeys(){ keysEl.innerHTML=''; const W=[0,2,4,5,7,9,11,12,14,16,17,19,21,23,24], ww=100/W.length;
+  W.forEach((s,i)=>{ const k=document.createElement('i'); k.className='w'; k.dataset.m=12*(oct+1)+s; k.style.left=(i*ww)+'%'; k.style.width=ww+'%'; keysEl.appendChild(k); });
+  [[1,0],[3,1],[6,3],[8,4],[10,5],[13,7],[15,8],[18,10],[20,11],[22,12]].forEach(([s,i])=>{ const k=document.createElement('i'); k.className='b'; k.dataset.m=12*(oct+1)+s; k.style.left=((i+1)*ww-ww*0.3)+'%'; k.style.width=(ww*0.6)+'%'; keysEl.appendChild(k); });
+  const lb=document.createElement('span'); lb.className='lb'; lb.textContent='C'+(oct-1); keysEl.appendChild(lb);
+  kbState(!!(hook()&&hook().on())); }
+function kOn(id,el,y){ const m=hook(); if(!m) return; const r=el.getBoundingClientRect(), v=0.35+0.65*Math.max(0,Math.min(1,(y-r.top)/r.height));
+  down.set(id,{el,m:+el.dataset.m}); el.classList.add('dn'); m.noteOn(+el.dataset.m,v); }
+function kOff(id){ const d=down.get(id); if(!d) return; down.delete(id); d.el.classList.remove('dn'); const m=hook(); if(m) m.noteOff(d.m); }
+keysEl.addEventListener('pointerdown',e=>{ const k=e.target.closest('i'); if(!k) return; keysEl.setPointerCapture(e.pointerId); kOn(e.pointerId,k,e.clientY); });
+keysEl.addEventListener('pointermove',e=>{ const d=down.get(e.pointerId); if(!d) return; const el=document.elementFromPoint(e.clientX,e.clientY), k=el&&el.closest&&el.closest('#keys i'); if(k && k!==d.el){ kOff(e.pointerId); kOn(e.pointerId,k,e.clientY); } });
+['pointerup','pointercancel'].forEach(t=>keysEl.addEventListener(t,e=>kOff(e.pointerId)));
+document.querySelectorAll('#kbd [data-o]').forEach(b=>b.onclick=()=>{ oct=Math.max(1,Math.min(7,oct+ +b.dataset.o)); buildKeys(); });
+const CK='awsedftgzhujk';
+function ckey(e,on){ if(e.repeat || e.target.tagName==='INPUT') return; const k=e.key.toLowerCase();
+  if(on && (k==='y'||k==='x')){ oct=Math.max(1,Math.min(7,oct+(k==='x'?1:-1))); buildKeys(); return; }
+  const i=CK.indexOf(k); if(i<0) return; const m=hook(); if(!m) return; const n=12*(oct+1)+i; if(on) m.noteOn(n,0.8); else m.noteOff(n);
+  const el=keysEl.querySelector('[data-m="'+n+'"]'); if(el) el.classList.toggle('dn',on); }
+[window].forEach(t=>{ t.addEventListener('keydown',e=>ckey(e,true)); t.addEventListener('keyup',e=>ckey(e,false)); });
+fR.addEventListener('load',()=>{ try{ fR.contentWindow.addEventListener('keydown',e=>ckey(e,true)); fR.contentWindow.addEventListener('keyup',e=>ckey(e,false)); }catch(e){} });
+buildKeys();
+</script>
+</body>
+</html>
