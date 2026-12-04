@@ -1,34 +1,46 @@
-// SYNTH-Spur (#67, Mockup docs/mockups/issue-67.html, Variante B): Plugin-Instrument Oxo Synth2 über den eigenen WebCLAP-Host (js/wclap.js).
-// Klang-Engine ohne DOM (Oberfläche: js/synth-ui.js). Felder der Spur (INSTR.synth.fields):
-//   synP = Preset-Nummer in plugins/oxo-synth2/patches.json · synD = {Parameter-ID: Wert}, nur Abweichungen vom Preset (wird nur ersetzt, nie verändert).
-// Preset-Wert k = Parameter-ID k (k < 99, geprüft in tests/wclap-host.js). Oxo übernimmt clap.state-Laden nicht in den Klang
-// und meldet nach einem Preset alte Werte → Drumstar führt die Werte selbst: Preset über die Plugin-Oberfläche + Abweichungen als Ereignisse.
-// Pegel je Preset aus levels.json (tools/oxo-levels.js) + SYN_TRIM (gegen KEYS abgeglichen, tests/test-audio.py).
-// Ein Worklet-Knoten (= eine Plugin-Instanz) je Spur und AudioContext in tr._syn; Anlegen ~50 ms im Audio-Thread → beim Laden/Anlegen der Spur (synSync).
-const SYN_DIR='./plugins/oxo-synth2/', SYN_TRIM=-3;   // dB: Median der Presets ≈ KEYS (Dreiklang, erste 0,55 s; tests/test-synth.py)
-const SYN={state:'', err:'', patches:null, levels:null, params:null, mod:null, info:null};
-let synLoadP=null, synOnChange=null;   // synOnChange: Oberfläche meldet sich (neu zeichnen, wenn geladen)
+// SYNTH-Spuren (#67, #93): Plugin-Instrumente über den eigenen WebCLAP-Host (js/wclap.js). Klang-Engine ohne DOM (Oberfläche: js/synth-ui.js).
+// Plugin-Register SYN_PLUG: je Plugin Ordner, Art der Presets und Ladezustand. Welches Plugin eine Spur spielt, sagt ihr Instrument (INSTR[..].plug).
+//   oxo   = Oxo Synth2 (Synth1-Nachbau, MIT): Presets patches.json, Preset geht als Oberflächen-Nachricht 8 ans Plugin (synPatchBuf),
+//           Preset-Wert k = Parameter-ID k (k < 99). Oxo übernimmt clap.state nicht in den Klang und meldet nach einem Preset alte Werte → Werte führt Drumstar.
+//   picoh = PICOH-101 (SH-101-Nachbau, MIT, clap-wrapper-Build): Presets presets.json = {Parameter-ID: Wert}, fehlende = Grundeinstellung; alles über Parameter-Ereignisse.
+// Felder der Spur: synP = Preset-Nummer · synD = {Parameter-ID: Wert}, nur Abweichungen vom Preset (wird nur ersetzt, nie verändert).
+// Pegel je Preset aus levels.json (tools/oxo-levels.js, tools/picoh-levels.js) + SYN_TRIM.
+// Ein Worklet-Knoten (= eine Plugin-Instanz) je Spur und AudioContext in tr._syn; Anlegen im Audio-Thread → beim Laden/Anlegen der Spur (synSync).
+const SYN_TRIM=-3;   // dB: Oxo-Median ≈ KEYS (Dreiklang, erste 0,55 s; tests/test-synth.py)
+const SYN_PLUG={
+  oxo:  {key:'oxo',   name:'Oxo Synth2', dir:'./plugins/oxo-synth2/', kind:'oxo'},
+  picoh:{key:'picoh', name:'PICOH-101',  dir:'./plugins/picoh-101/',  kind:'param'},
+};
+for(const k in SYN_PLUG) Object.assign(SYN_PLUG[k],{state:'', err:'', patches:null, levels:null, params:null, mod:null, info:null, loadP:null});
+const SYN=SYN_PLUG.oxo;   // Kurzform für Oxo (Tests)
+let synOnChange=null;   // Oberfläche meldet sich (neu zeichnen, wenn geladen)
 function synChanged(){ if(synOnChange) synOnChange(); }
-// Plugin + Presets + Pegel laden (einmal). Hauptthread-Instanz SYN.info nur für Reglerliste und Wert-Texte.
-function synLoad(){
-  if(synLoadP) return synLoadP;
-  SYN.state='load'; SYN.err='';
-  synLoadP=(async()=>{
-    const [pj,lv,mod]=await Promise.all([fetch(SYN_DIR+'patches.json').then(r=>{ if(!r.ok) throw Error('patches '+r.status); return r.json(); }),
-      fetch(SYN_DIR+'levels.json').then(r=>r.ok?r.json():{presets:[]}).catch(()=>({presets:[]})), wclapModule(SYN_DIR+'module.wasm')]);
-    SYN.patches=pj.banks.flatMap(b=>b.patches.map(p=>Object.assign({bank:b.name},p))); SYN.levels=lv.presets||[]; SYN.mod=mod;
-    SYN.info=new DsWclap(mod,{sampleRate:48000, mem:wclapMem(mod)}); SYN.params=SYN.info.params();
-    SYN.state='ok'; synChanged();
-  })().catch(e=>{ SYN.state='err'; SYN.err=String(e&&e.message||e); synLoadP=null; console.warn('SYNTH:',e); synChanged(); });
-  return synLoadP;
+function synPlugKey(tr){ const I=tr && INSTR[tr.inst||tr.id]; return I && I.plug || null; }
+function synIs(tr){ return !!synPlugKey(tr); }
+function synRec(tr){ return SYN_PLUG[synPlugKey(tr)] || SYN; }
+// Plugin + Presets + Pegel laden (einmal je Plugin). Hauptthread-Instanz R.info nur für Reglerliste und Wert-Texte.
+function synLoad(k){
+  const R=typeof k==='object' ? k : SYN_PLUG[k||'oxo']; if(R.loadP) return R.loadP;
+  R.state='load'; R.err='';
+  R.loadP=(async()=>{
+    const [pj,lv,mod]=await Promise.all([fetch(R.dir+(R.kind==='oxo'?'patches.json':'presets.json')).then(r=>{ if(!r.ok) throw Error('Presets '+r.status); return r.json(); }),
+      fetch(R.dir+'levels.json').then(r=>r.ok?r.json():{presets:[]}).catch(()=>({presets:[]})), wclapModule(R.dir+'module.wasm')]);
+    R.patches=R.kind==='oxo' ? pj.banks.flatMap(b=>b.patches.map(p=>Object.assign({bank:b.name},p))) : pj.presets;
+    R.levels=lv.presets||[]; R.mod=mod;
+    R.info=new DsWclap(mod,{sampleRate:48000, mem:wclapMem(mod)}); R.params=R.info.params();
+    R.state='ok'; synChanged();
+  })().catch(e=>{ R.state='err'; R.err=String(e&&e.message||e); R.loadP=null; console.warn('SYNTH '+R.name+':',e); synChanged(); });
+  return R.loadP;
 }
-function synIs(tr){ return !!tr && (tr.inst||tr.id)==='synth'; }
-function synIdx(tr){ const n=SYN.patches?SYN.patches.length:1; const i=tr.synP|0; return i>=0 && i<n ? i : 1; }
-function synPatch(tr){ return SYN.patches ? SYN.patches[synIdx(tr)] : null; }
-function synName(tr){ const p=synPatch(tr); return p ? (p.name||'(ohne Namen)') : 'Oxo Synth2'; }
-function synPVal(tr,id){ const p=synPatch(tr); return p && id<99 ? p.values[id] : (SYN.params ? (SYN.params.find(x=>x.id===id)||{def:0}).def : 0); }
+function synIdx(tr){ const R=synRec(tr), n=R.patches?R.patches.length:1; const i=tr.synP|0; return i>=0 && i<n ? i : Math.min(1,n-1); }
+function synPatch(tr){ const R=synRec(tr); return R.patches ? R.patches[synIdx(tr)] : null; }
+function synName(tr){ const p=synPatch(tr); return p ? (p.name||'(ohne Namen)') : synRec(tr).name; }
+function synDef(R,id){ const q=R.params && R.params.find(x=>x.id===id); return q ? q.def : 0; }
+function synPVal(tr,id){ const R=synRec(tr), p=synPatch(tr);
+  if(R.kind==='oxo') return p && id<99 ? p.values[id] : synDef(R,id);
+  return p && p.v && p.v[id]!=null ? p.v[id] : synDef(R,id); }
 function synVal(tr,id){ return tr.synD && tr.synD[id]!=null ? tr.synD[id] : synPVal(tr,id); }
-function synLevelDb(tr){ const l=SYN.levels && SYN.levels[synIdx(tr)]; return (l ? l.db : 0)+SYN_TRIM; }
+function synLevelDb(tr){ const R=synRec(tr), l=R.levels && R.levels[synIdx(tr)]; return (l ? l.db : 0)+SYN_TRIM; }
 function synPatchBuf(p){ const name=new TextEncoder().encode(p.name||''), b=new ArrayBuffer(4+name.length+99*4+2), v=new DataView(b);
   v.setUint8(0,8); v.setUint16(2,name.length,true); new Uint8Array(b,4,name.length).set(name);
   for(let k=0;k<99;k++) v.setInt32(4+name.length+4*k, p.values[k]??0, true); v.setUint16(4+name.length+99*4, p.ver||0, true); return b; }
@@ -39,8 +51,8 @@ function synEnsure(tr){
   if(tr._syn && tr._syn.ctx===audioCtx) return tr._syn;
   const S={ctx:audioCtx, node:null, g:null, q:[], bus:null}; tr._syn=S; SYN_LIVE.add(tr);
   S.ready=(async()=>{
-    await synLoad(); if(SYN.state!=='ok') throw Error(SYN.err||'Plugin nicht geladen');
-    const node=await wclapNode(S.ctx, SYN.mod);
+    const R=synRec(tr); await synLoad(R); if(R.state!=='ok') throw Error(R.err||'Plugin nicht geladen');
+    const node=await wclapNode(S.ctx, R.mod);
     if(tr._syn!==S){ node.port.postMessage({destroy:1}); return; }
     if(!tr.bus) ensureTrackBuses();
     const g=S.ctx.createGain(); node.connect(g); g.connect(tr.bus); S.node=node; S.g=g; S.bus=tr.bus;
@@ -54,18 +66,18 @@ function synFree(tr){ const S=tr._syn; if(!S) return; tr._syn=null; SYN_LIVE.del
   if(S.node){ try{ S.g.disconnect(); }catch(e){} S.node.port.postMessage({destroy:1}); } }
 // Nach Laden/Spuränderung: Plugin laden, Knoten für SYNTH-Spuren anlegen, verwaiste freigeben
 function synSync(){
-  const any=TRACKS.some(synIs); if(any) synLoad();
+  const any=TRACKS.some(synIs); TRACKS.forEach(t=>{ if(synIs(t)) synLoad(synPlugKey(t)); });
   SYN_LIVE.forEach(t=>{ if(!TRACKS.includes(t) || !synIs(t)) synFree(t); });
   if(any && audioCtx) TRACKS.forEach(t=>{ if(synIs(t)){ const S=synEnsure(t); if(S && S.g && S.bus!==t.bus){ try{ S.g.disconnect(); }catch(e){} S.g.connect(t.bus); S.bus=t.bus; }
     if(S && S.node && S.sig!==synSig(t)) synApply(t); } });   // geladener Beat mit anderem Preset/Reglern
 }
 // Preset + Abweichungen + Pegel an das Plugin
 function synSig(tr){ return synIdx(tr)+':'+JSON.stringify(tr.synD||{}); }
-function synApply(tr){ const S=tr._syn; if(!S || !S.node || !SYN.patches) return; S.sig=synSig(tr);
-  S.node.port.postMessage({web:synPatchBuf(synPatch(tr))});
-  for(const id in (tr.synD||{})) S.node.port.postMessage({p:[+id, tr.synD[id]]});
+function synApply(tr){ const S=tr._syn, R=synRec(tr); if(!S || !S.node || !R.patches) return; S.sig=synSig(tr);
+  if(R.kind==='oxo'){ S.node.port.postMessage({web:synPatchBuf(synPatch(tr))}); for(const id in (tr.synD||{})) S.node.port.postMessage({p:[+id, tr.synD[id]]}); }
+  else R.params.forEach(q=>S.node.port.postMessage({p:[q.id, synVal(tr,q.id)]}));   // alle Regler: Preset bzw. Abweichung
   S.g.gain.setTargetAtTime(Math.pow(10,synLevelDb(tr)/20), S.ctx.currentTime, 0.02); }
-function synSetPreset(tr,i){ const n=SYN.patches?SYN.patches.length:1; tr.synP=((i%n)+n)%n; tr.synD={}; synApply(tr); }
+function synSetPreset(tr,i){ const R=synRec(tr), n=R.patches?R.patches.length:1; tr.synP=((i%n)+n)%n; tr.synD={}; synApply(tr); }
 function synSetParam(tr,id,v){ const d=Object.assign({},tr.synD); if(v===synPVal(tr,id)) delete d[id]; else d[id]=v; tr.synD=d; synPost(tr,{p:[id,v]}); }
 function synResetParams(tr){ tr.synD={}; synApply(tr); }
 // ---------- Noten ----------
@@ -73,7 +85,9 @@ function synKey(tr,n){ return Math.max(0,Math.min(127,33+(tr.rootNote||0)+n+12))
 function synNote(tr,t,n,v,l){ const k=synKey(tr,n), dur=Math.max(0.08, stepDuration()*Math.max(1,l||1)*0.96), vel=Math.max(0.05,Math.min(1,v||0.8));
   synPost(tr,{n:[1,k,vel],t}); synPost(tr,{n:[0,k,0],t:t+dur}); }
 function synLive(tr,n,v){ const k=synKey(tr,n); synPost(tr,{n:[1,k,Math.max(0.05,Math.min(1,v||0.8))]}); return {rel(){ synPost(tr,{n:[0,k,0]}); }}; }
-function synPreview(tr){ if(!audioCtx) initAudio(); const t=audioCtx.currentTime+0.05; [12,15,19].forEach(n=>synNote(tr,t,n,0.8,4)); }
+function synPreview(tr){ if(!audioCtx) initAudio(); const t=audioCtx.currentTime+0.05;
+  if(isPoly(tr)) [12,15,19].forEach(n=>synNote(tr,t,n,0.8,4));
+  else { const d=stepDuration(); [[0,12],[2,12],[3,24],[4,19],[6,12]].forEach(([s,n])=>synNote(tr,t+s*d,n,s===3?1:0.8,1)); } }   // einstimmig: kurze Bass-Figur
 // Transport (Arpeggiator, LFO-/Delay-Sync)
 let synBpmSent=0;
 function synTransport(play,t){ synBpmSent=bpm; SYN_LIVE.forEach(tr=>{ if(TRACKS.includes(tr)) synPost(tr, t!=null ? {tp:[bpm,play?1:0,0],t} : {tp:[bpm,play?1:0,0]}); }); }

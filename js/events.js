@@ -21,6 +21,8 @@ function arrOn(){ return arr.enabled && !editClip; }
 //   xy/accent  XY-Pad bzw. Accent-Regler im Klang-Sheet      arpStyle/bass  Harmonie-Standard
 // Funktionen in Pfeilen, weil sie in späteren Dateien stehen (Aufruf erst zur Laufzeit).
 // =========================================================================
+// Abweichungen der Plugin-Spuren (synD): {Parameter-ID: Zahl} oder null
+const SYN_DVALID=v=>v===null || (typeof v==='object' && !Array.isArray(v) && Object.keys(v).every(k=>/^\d+$/.test(k) && +k<10000 && typeof v[k]==='number' && isFinite(v[k])));
 const INSTR={
   arp:   {name:'ACID',   grp:'acid',   poly:false, oct:0,  cls:'',    xy:true, accent:true, arpStyle:'classic', bass:'roll',
           live:(tr,n,v,lg)=>{ liveAcidOn(tr,n,v,lg); return null; }, fields:{}, undo:[]},
@@ -46,13 +48,20 @@ const INSTR={
           tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SAMPLER', short:'SMP', color:'#8be86a', vol:0.85, reverbAmount:0.12, delaySend:0}}},
   // SYNTH (#67): Plugin Oxo Synth2 über den eigenen WebCLAP-Host (js/wclap.js, js/synth.js, Oberfläche js/synth-ui.js).
   // synP = Preset-Nummer, synD = {Parameter-ID: Wert} nur Abweichungen vom Preset (nur ersetzen, nie ändern).
-  synth:{name:'SYNTH', grp:'synth', poly:true, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · Oxo Synth2',
+  synth:{name:'SYNTH', grp:'synth', poly:true, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · Oxo Synth2', plug:'oxo',
           trigger:(t,tr,n,v,l)=>synNote(tr,t,n,v,l), live:(tr,n,v)=>synLive(tr,n,v),
           fields:{synP:1, synD:null}, undo:[],
           valid:{synP:v=>Number.isInteger(v) && v>=0 && v<10000,
-            synD:v=>v===null || (typeof v==='object' && !Array.isArray(v) && Object.keys(v).every(k=>/^\d+$/.test(k) && +k<99 && typeof v[k]==='number' && isFinite(v[k])))},
+            synD:SYN_DVALID},
           klang:(tr,box,grp)=>synKlang(tr,box,grp), sub:tr=>synSub(tr),
           tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SYNTH', short:'SYN', color:'#ff7eb6', vol:0.85, reverbAmount:0.1, delaySend:0}}},
+  // PICOH-101 (#93): SH-101-Nachbau als Plugin, einstimmig. Gleiche Engine wie SYNTH (plug = Eintrag in SYN_PLUG), eigene Presets plugins/picoh-101/presets.json.
+  picoh:{name:'PICOH', grp:'picoh', poly:false, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · SH-101-Nachbau', plug:'picoh',
+          trigger:(t,tr,n,v,l)=>synNote(tr,t,n,v,l), live:(tr,n,v)=>synLive(tr,n,v),
+          fields:{synP:1, synD:null}, undo:[],
+          valid:{synP:v=>Number.isInteger(v) && v>=0 && v<10000, synD:SYN_DVALID},
+          klang:(tr,box,grp)=>synKlang(tr,box,grp), sub:tr=>synSub(tr),
+          tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'PICOH', short:'101', color:'#ff7eb6', vol:0.85, reverbAmount:0.08, delaySend:0}}},
 };
 function trInst(tr){ return (tr && INSTR[tr.inst||tr.id]) || null; }
 // Eigene Felder des Instruments: speichern (nur gesetzte), laden (fehlend/ungültig → Standard)
