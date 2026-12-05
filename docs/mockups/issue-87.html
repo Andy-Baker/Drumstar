@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tempo erkennen: Rohdaten sichern (#87)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #87: Die echte App (../../index.html) läuft unverändert im Rahmen.
+   Beim Laden wird das Tempo-Fenster mit einem Beispiel-Ergebnis geöffnet (wie nach HÖREN).
+   „Vorschlag“ fügt zur Laufzeit nur den Link „Rohdaten sichern“ unter der Aufnahme-Zeile ein
+   (gleiche Form wie „Rohdaten sichern“ beim Einpfeifen, #55). Sonst ist nichts nachgebaut. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .sp{flex:1}
+#mbar button{height:28px;padding:0 10px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar label{display:flex;align-items:center;gap:5px;cursor:pointer}
+#stage{position:fixed;top:calc(42px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;width:100%}
+.ph h4{display:none;margin:0;font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.ph h4 b{color:var(--blue-2)}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:320px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:26px}
+#side h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p{margin:0 0 8px} #side b{color:var(--white)}
+#side code{font:12px 'JetBrains Mono',monospace;color:var(--blue-2)}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  .ph h4{display:block}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#87 Tempo</span>
+  <button data-v="0">Heute</button>
+  <button data-v="1" class="on">Vorschlag</button>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="mk" checked> markieren</label>
+</div>
+<div id="stage">
+  <div class="ph"><h4 id="hd">Vorschlag · <b>Rohdaten sichern</b></h4><iframe id="f" src="../../index.html" title="App"></iframe></div>
+  <div id="side">
+    <h3>Was das ist</h3>
+    <p>Die <b>echte App</b>, Tempo-Fenster mit einem Beispiel-Ergebnis (so sieht es nach HÖREN aus). Werte sind Platzhalter.</p>
+    <h3>Vorschlag</h3>
+    <p>Unter <b>Anhören · Als Sample</b> ein kleiner Link <b>Rohdaten sichern</b> – genau wie beim Einpfeifen. Er speichert eine Datei mit der Aufnahme und dem, was die Erkennung gesehen hat (Verlauf der Schätzungen, Sicherheit, ½/×2-Wahl, übernommener Wert, Gerät, Version).</p>
+    <p>Wenn die Erkennung daneben liegt: Link antippen, Datei hier ans Issue hängen und das <b>echte Tempo</b> dazuschreiben. Der Prüfstand spielt die Datei dann nach: <code>python3 tests/tempo-bench.py datei.json 96</code>.</p>
+    <h3>Warum</h3>
+    <p>„Mal gut, mal daneben“ lässt sich sonst nicht nachstellen – die synthetischen Songs im Prüfstand treffen schon zu 90 %. Echte Handy-Aufnahmen der Fehlfälle sind das, was fehlt.</p>
+  </div>
+</div>
+<script>
+const f=document.getElementById('f'); let v=1, mk=true;
+function apply(){
+  const d=f.contentDocument, w=f.contentWindow; if(!d || !d.getElementById('tdRes')) return;
+  if(!d.getElementById('tempoOverlay').classList.contains('open')){
+    try{ w.openTempoOverlay(); }catch(e){ d.getElementById('tempoOverlay').classList.add('open'); }
+    const $=id=>d.getElementById(id);
+    $('tempoOverlayNum').textContent='96'; $('tdTag').textContent='ERKANNT';
+    $('tdBig').textContent='96'; $('tdDec').textContent='96,2 BPM';
+    $('tdConf').className='td-conf m'; $('tdConf').textContent='Sicherheit mittel';
+    $('tdAlt').innerHTML='<button class="on">96<small>erkannt</small></button><button>192<small>×2</small></button>'; // ½ = 48 < 60 → wie in der App nicht angeboten
+    $('tdRecInfo').textContent='Aufnahme · 8,0 s'; $('tdRecRow').hidden=false; $('tdRes').hidden=false;
+  }
+  let b=d.getElementById('tdDbg');
+  if(v && !b){ b=d.createElement('button'); b.id='tdDbg'; b.className='pf-dbg'; b.textContent='Rohdaten sichern';
+    b.onclick=()=>alert('Datei „tempo-2026-12-05-21-14.json“\n\nAufnahme (Mikro, 8 s) · Verlauf 92 · 95 · 96 · 96 · 96 · Sicherheit 0,48 · Wahl ×1 · Gerät/Version\n\n→ ans Issue hängen + echtes Tempo nennen');
+    d.getElementById('tdRecRow').appendChild(b); }
+  if(!v && b) b.remove();
+  if(b && !b._sc){ b._sc=1; b.scrollIntoView({block:'end'}); }
+  if(b) b.style.outline=mk?'2px dashed #ff9b3d':'', b.style.outlineOffset='2px';
+  document.getElementById('hd').innerHTML=v?'Vorschlag · <b>Rohdaten sichern</b>':'Heute';
+}
+f.addEventListener('load',()=>{ let n=0; const t=setInterval(()=>{ n++; try{ apply(); if(f.contentDocument.getElementById('tdRes')&&!f.contentDocument.getElementById('tdRes').hidden) clearInterval(t); }catch(e){} if(n>40) clearInterval(t); },150); });
+document.querySelectorAll('#mbar button').forEach(b=>b.onclick=()=>{ v=+b.dataset.v; document.querySelectorAll('#mbar button').forEach(x=>x.classList.toggle('on',x===b)); apply(); });
+document.getElementById('mk').onchange=e=>{ mk=e.target.checked; apply(); };
+</script>
+</body>
+</html>
