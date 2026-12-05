@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PICOH · Original-Bedienfeld (#86)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu #86/#93: Original-Oberfläche eines Plugins (PICOH-101) in Drumstar. Echte App im Rahmen (klingt), eingeblendet wird nur der Einstieg + das Vollbild. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .g{display:flex;align-items:center;gap:4px}
+#mbar button{height:30px;padding:0 8px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#02111f}
+#mbar .sp{flex:1}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:320px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:20px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+#qBtn{display:none}
+@media (min-width:900px) and (min-height:700px){
+  #stage{padding:14px 0} .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  body.quer iframe{width:844px;height:390px}
+  #side{display:block} #infoBtn{display:none} #qBtn{display:inline-block}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#86</span>
+  <span class="g">Einstieg <button data-v="a">A</button><button data-v="b">B</button><button data-v="c">C</button></span>
+  <span class="g">Hochkant <button data-r="rot">gedreht</button><button data-r="hint">Hinweis</button></span>
+  <span class="sp"></span>
+  <button id="qBtn">Quer</button>
+  <button id="exBtn">Öffnen</button>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Worum es geht</h3>
+  <p>PICOH-101 bringt eine eigene Oberfläche mit: ein Bedienfeld wie das echte Gerät. Das Mockup zeigt, <b>wo man sie aufruft</b> und <b>wie sie erscheint</b>. Die Karten im Reiter SOUND bleiben der normale Weg.</p>
+  <h3>Einstieg (oben umschalten)</h3>
+  <ul>
+    <li><b>A · Fünfter Knopf</b> in der Leiste neben ‹ › ▶ ↺. Spart Platz, aber das Symbol muss man kennen.</li>
+    <li><b>B · Eigene Zeile</b> unter der Leiste mit kleinem Vorschaubild. Man sieht sofort, was kommt. <b>Mein Favorit.</b></li>
+    <li><b>C · Umschalter</b> „Karten | Original“ über den Karten. Klar getrennt, aber ein Tipp mehr.</li>
+  </ul>
+  <h3>Das Bedienfeld</h3>
+  <ul>
+    <li>Füllt den ganzen Bildschirm, immer <b>quer</b>. Links eine schmale Leiste: Schließen, Preset ‹ ›, Anhören, Preset-Werte zurück.</li>
+    <li><b>Hochkant</b> (oben umschalten): <b>gedreht</b> = das Bedienfeld liegt schon quer, man dreht nur das Handy (geht auch mit Drehsperre). <b>Hinweis</b> = erst eine Bitte zu drehen.</li>
+    <li>Im Mockup wirken die Schieber und die Tastatur des Bedienfelds schon auf den Klang der PICOH-Spur. Nach dem Schließen stehen die Änderungen in den Karten („n geändert“).</li>
+    <li>Nur im Mockup: Das Bedienfeld zeigt beim Öffnen seine Grundstellung statt des gewählten Presets. In der App kommen die Werte vom Plugin.</li>
+  </ul>
+  <p>Zum Ausprobieren: Einstieg antippen, am Filter-Schieber (FREQ) ziehen, ein paar Tasten spielen, schließen.</p>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='b', R='rot', seg='k', ch=new Set();
+  const UI='docs/mockups/issue-86/picoh-ui/index.html', TH='docs/mockups/issue-86/picoh-thumb.png';
+  const st=document.createElement('style');
+  st.textContent=`
+  .mk-o5 svg{width:22px!important;height:22px!important}
+  .mk-orig{display:grid;grid-template-columns:104px 1fr 22px;align-items:center;gap:12px;width:100%;margin:10px 0 2px;padding:8px 12px 8px 8px;border-radius:12px;border:1px solid rgba(255,126,182,.35);background:linear-gradient(#17141a,#121016);color:var(--white);text-align:left;cursor:pointer}
+  .mk-orig img{width:104px;height:53px;border-radius:6px;object-fit:cover;display:block;border:1px solid #2a2a30}
+  .mk-orig b{display:block;font:700 15px 'Rajdhani';letter-spacing:.1em;text-transform:uppercase}
+  .mk-orig small{display:block;font:15px 'VT323',monospace;color:var(--lcd-fg);opacity:.75;margin-top:2px}
+  .mk-orig svg{width:20px;height:20px;color:var(--blue-2)}
+  .mk-seg{display:grid;grid-template-columns:1fr 1fr;margin:12px 0 0;border:1px solid #262a33;border-radius:10px;overflow:hidden}
+  .mk-seg button{min-height:44px;border:0;background:#111319;color:var(--dim);font:700 14px 'Rajdhani';letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+  .mk-seg button.on{background:rgba(255,126,182,.16);color:#ff7eb6}
+  .mk-pv{margin-top:12px;padding:12px;border:1px solid #23262e;border-radius:12px;background:#13151b;text-align:center}
+  .mk-pv img{width:100%;border-radius:8px;display:block;border:1px solid #2a2a30}
+  .mk-pv p{margin:12px 4px;font-size:14px;color:var(--dim);line-height:1.35}
+  .mk-pv button{width:100%;min-height:52px;border-radius:10px;border:1px solid rgba(255,126,182,.5);background:rgba(255,126,182,.14);color:#ff7eb6;font:700 15px 'Rajdhani';letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+  #mkOv{position:fixed;inset:0;z-index:5000;background:#0b0c10;display:none;overflow:hidden}
+  #mkOv.open{display:block}
+  #mkOv .box{position:absolute;left:0;top:0;transform-origin:0 0;display:flex}
+  #mkOv .rail{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;background:#0f1015;border-right:1px solid #1d2027}
+  #mkOv .rail button{width:48px;height:44px;border-radius:9px;border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.08);color:var(--blue-2);display:grid;place-items:center;cursor:pointer;padding:0}
+  #mkOv .rail button svg{width:20px;height:20px}
+  #mkOv .rail button:disabled{opacity:.3}
+  #mkOv .rail .x{border-color:#30343d;background:#16181e;color:var(--white)}
+  #mkOv .rail .nm{width:56px;margin:2px 0;padding:5px 3px;border-radius:6px;background:var(--lcd-bg,#0b1a12);font:15px/1 'VT323',monospace;color:var(--lcd-fg);text-align:center;overflow-wrap:anywhere}
+  #mkOv .rail .sp{flex:1}
+  #mkOv .area{flex:1;display:flex;align-items:center;justify-content:center;background:#c4c6c1}
+  #mkOv .area iframe{border:0;display:block;background:#c4c6c1}
+  #mkOv .hint{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:32px;text-align:center;background:#0b0c10}
+  #mkOv .hint svg{width:88px;height:88px;color:#ff7eb6}
+  #mkOv .hint b{font:700 20px 'Rajdhani';letter-spacing:.1em;text-transform:uppercase}
+  #mkOv .hint p{margin:0;color:var(--dim);font-size:15px;line-height:1.4}
+  #mkOv .hint button{min-height:48px;padding:0 18px;border-radius:10px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);color:var(--blue-2);font:700 14px 'Rajdhani';letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+  #mkOv .hint .x2{border-color:#30343d;background:#16181e;color:var(--white)}
+  `;
+  document.head.appendChild(st);
+  const ic=d=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+  const I={panel:ic('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9v6M12 9v6M17 9v6"/><path d="M5.5 12h3M10.5 10h3M15.5 13h3"/>'), go:ic('<path d="M9 6l6 6-6 6"/>'),
+    x:ic('<path d="M6 6l12 12M18 6L6 18"/>'), prev:ic('<path d="M15 5l-7 7 7 7"/>'), next:ic('<path d="M9 5l7 7-7 7"/>'), play:ic('<polygon points="7,5 19,12 7,19" fill="currentColor"/>'),
+    reset:ic('<path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/>'), rot:ic('<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M3 13a9 9 0 0 0 6 8M21 11a9 9 0 0 0-6-8"/><path d="M9 21l0-3M15 3l0 3"/>')};
+  let cur=null;
+  // ---------- Einstieg in den Reiter SOUND ----------
+  const orig=window.synKlang;
+  window.synKlang=function(tr,box,grp){
+    if(synPlugKey(tr)!=='picoh' || V!=='c' || seg==='k') orig(tr,box,grp); else { box.classList.add('syn-ui'); }
+    if(synPlugKey(tr)!=='picoh' || synRec(tr).state!=='ok') return;
+    if(V==='c' && seg==='o'){ orig(tr,box,grp); box.querySelectorAll('.syn-acc').forEach(c=>c.remove()); }
+    const bar=box.querySelector('.syn-bar');
+    if(V==='a'){ const b=document.createElement('button'); b.className='act mk-o5'; b.setAttribute('aria-label','Original-Bedienfeld'); b.innerHTML=I.panel; b.onclick=()=>ovOpen(tr); bar.appendChild(b); }
+    else if(V==='b'){ const b=document.createElement('button'); b.className='mk-orig'; b.innerHTML='<img alt=""><span><b>Original-Bedienfeld</b><small>wie das Gerät · quer</small></span>'+I.go;
+      b.querySelector('img').src=TH; b.onclick=()=>ovOpen(tr); bar.after(b); }
+    else { const s=document.createElement('div'); s.className='mk-seg'; s.innerHTML='<button data-s="k">Karten</button><button data-s="o">Original</button>';
+      s.querySelectorAll('button').forEach(x=>{ x.classList.toggle('on',x.dataset.s===seg); x.onclick=()=>{ seg=x.dataset.s; renderKlang(); }; }); bar.after(s);
+      if(seg==='o'){ const p=document.createElement('div'); p.className='mk-pv'; p.innerHTML='<img alt=""><p>Bedienfeld von PICOH-101 im Vollbild, quer. Was du dort drehst, steht danach auch in den Karten.</p><button>Bedienfeld öffnen</button>';
+        p.querySelector('img').src=TH; p.querySelector('button').onclick=()=>ovOpen(tr); s.after(p); } }
+  };
+  // ---------- Vollbild ----------
+  const ov=document.createElement('div'); ov.id='mkOv'; document.body.appendChild(ov);
+  function ovOpen(tr){ cur=tr; ch=new Set(); ov.classList.add('open'); ovBuild(); }
+  function ovClose(){ ov.classList.remove('open'); ov.innerHTML=''; const n=ch.size; renderKlang(); if(n) hmToast(n+(n===1?' Regler':' Regler')+' geändert – steht jetzt in den Karten',false); cur=null; }
+  let rotOK=false;
+  function ovBuild(){
+    ov.innerHTML=''; const tr=cur, W=innerWidth, H=innerHeight, port=H>W;
+    if(port && R==='hint' && !rotOK){ ov.innerHTML='<div class="hint">'+I.rot+'<b>Handy quer drehen</b><p>Das Bedienfeld von PICOH-101 ist breit wie das Gerät. Quer passt alles.</p><button class="g">Schon gedreht anzeigen</button><button class="x2">Schließen</button></div>';
+      ov.querySelector('.g').onclick=()=>{ rotOK=true; ovBuild(); }; ov.querySelector('.x2').onclick=ovClose; return; }
+    const rot=port, BW=rot?H:W, BH=rot?W:H;
+    const box=document.createElement('div'); box.className='box'; box.style.width=BW+'px'; box.style.height=BH+'px';
+    box.style.transform=rot?'translate('+W+'px,0) rotate(90deg)':'none';
+    box.innerHTML='<nav class="rail"><button class="x" aria-label="Schließen">'+I.x+'</button><div class="nm"></div><button aria-label="Vorheriges Preset">'+I.prev+'</button><button aria-label="Nächstes Preset">'+I.next+'</button><button aria-label="Anhören">'+I.play+'</button><span class="sp"></span><button class="rs" aria-label="Preset-Werte zurück">'+I.reset+'</button></nav><div class="area"><iframe title="PICOH-101 Bedienfeld"></iframe></div>';
+    ov.appendChild(box);
+    const nm=box.querySelector('.nm'), bs=box.querySelectorAll('.rail button'), rs=box.querySelector('.rs');
+    const upd=()=>{ nm.textContent=synName(tr); rs.disabled=!Object.keys(tr.synD||{}).length; };
+    bs[0].onclick=ovClose; bs[1].onclick=()=>{ synSetPreset(tr,synIdx(tr)-1); synPreview(tr); upd(); }; bs[2].onclick=()=>{ synSetPreset(tr,synIdx(tr)+1); synPreview(tr); upd(); };
+    bs[3].onclick=()=>synPreview(tr); rs.onclick=()=>{ synResetParams(tr); ch.clear(); upd(); };
+    upd();
+    const ifr=box.querySelector('iframe'), aw=BW-64-(rot?0:0), ah=BH, pw=Math.floor(Math.min(aw, ah*1180/644)), ph=Math.floor(pw*644/1180);
+    ifr.style.width=pw+'px'; ifr.style.height=ph+'px'; ifr.src=UI;
+    ifr.onload=()=>{ try{ const d=ifr.contentDocument, t=d.createElement('style'); t.textContent='html{background:#c4c6c1}'; d.head.appendChild(t); }catch(e){} };
+    cur._ifr=ifr; cur._upd=upd;
+  }
+  addEventListener('resize',()=>{ if(ov.classList.contains('open')) ovBuild(); });
+  // Nachrichten des Bedienfelds (clap.webview: CBOR-Text „v id wert“, „n taste anschlag“) → Klang der Spur
+  function cborStr(buf){ const u=new Uint8Array(buf); if(!u.length || (u[0]>>5)!==3) return null; let n=u[0]&31, p=1;
+    if(n===24){ n=u[1]; p=2; } else if(n===25){ n=(u[1]<<8)|u[2]; p=3; } return new TextDecoder().decode(u.subarray(p,p+n)); }
+  const live={};
+  addEventListener('message',e=>{ if(!cur || !cur._ifr || e.source!==cur._ifr.contentWindow || !(e.data instanceof ArrayBuffer)) return;
+    const s=cborStr(e.data); if(!s) return; const a=s.split(' ');
+    if(a[0]==='v'){ const id=+a[1], v=+a[2]; if(isFinite(id) && isFinite(v) && synRec(cur).params.some(q=>q.id===id)){ synSetParam(cur,id,v); ch.add(id); cur._upd(); } }
+    else if(a[0]==='n'){ if(!audioCtx) initAudio(); const k=+a[1], vel=+a[2]; if(live[k]){ live[k].rel(); delete live[k]; }
+      if(vel>0){ const n=k-33-(cur.rootNote||0)-12; live[k]=synLive(cur,n,Math.min(1,vel>1?vel/127:vel)); } }
+    else if(a[0]==='a'){ Object.keys(live).forEach(k=>{ live[k].rel(); delete live[k]; }); } });
+  function set(v,r){ if(v) V=v; if(r){ R=r; rotOK=false; } seg='k'; if(klTr && synIs(klTr) && $id('klSheet').classList.contains('open')) renderKlang(); if(ov.classList.contains('open')) ovBuild(); }
+  async function open(){
+    if(ov.classList.contains('open')) ovClose();
+    let tr=TRACKS.find(t=>synPlugKey(t)==='picoh');
+    if(!tr){ if(melCount()>=MEL_MAX){ hmToast('Höchstens '+MEL_MAX+' Melodiespuren',false); return; } tr=trAddNew({k:'picoh'});
+      const L=[0,12,0,0,15,0,12,24,0,0,19,12,0,15,12,0]; tr.events=[]; for(let s=0;s<PATTERN_LENGTH;s++){ const n=L[s%16]; if(s%16===2||s%16===9) continue; tr.events.push({s,n:12+n,l:1,v:s%4===0?.95:.75,a:s%8===0,sl:false}); } evTouch(tr); }
+    await synLoad('picoh'); synArea=''; openKlang(tr,'sound');
+  }
+  window.__mk={set,open};
+}
+// ===== Rahmen-Steuerung =====
+const fR=document.getElementById('fR'); let V='b', R='rot';
+function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object'||w.eval('typeof synKlang')!=='function') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
+function apply(){ const m=hook(); if(m) m.set(V,R); document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',b.dataset.r===R)); }
+fR.addEventListener('load',()=>setTimeout(()=>{ apply(); const m=hook(); if(m) m.open(); },900));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; apply(); });
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{ R=b.dataset.r; apply(); });
+document.getElementById('exBtn').onclick=()=>{ const m=hook(); if(m) m.open(); };
+document.getElementById('qBtn').onclick=e=>{ document.body.classList.toggle('quer'); e.target.classList.toggle('on'); };
+const notes=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=notes; const info=document.getElementById('info'); info.innerHTML=notes;
+document.getElementById('infoBtn').onclick=()=>info.classList.toggle('open');
+apply();
+const fitTop=()=>{ const h=document.getElementById('mbar').offsetHeight; document.getElementById('stage').style.top=h+'px'; info.style.top=h+'px'; }; addEventListener('resize',fitTop); fitTop();
+</script>
+</body>
+</html>
