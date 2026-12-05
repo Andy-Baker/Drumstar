@@ -10,7 +10,7 @@ from fzscan import FzScan
 def ok(n,c,extra=''): res.append(('PASS ' if c else 'FAIL ')+n+(' '+str(extra) if extra else '')); print(res[-1],flush=True)
 # Spur allein rendern: Dreiklang auf Step 0 (ganzes Pattern lang); liefert RMS früh (0,05–0,6 s) in dB und eine Signatur
 RENDER="""async(o)=>{ const tr=__T.find(t=>t.id===o.id); __T.forEach(t=>t.solo=(t===tr)); tr.reverbAmount=0; tr.delaySend=0; // Hall-Impuls ist zufällig
-  tr.events=[]; [12,15,19].forEach(n=>tr.events.push({s:0,n,l:__ev('PATTERN_LENGTH'),v:.75,a:false,sl:false})); __ev('evTouch')(tr);
+  tr.events=[]; if(o.ev) tr.events=o.ev.map(e=>Object.assign({v:.8,a:false},e)); else [12,15,19].forEach(n=>tr.events.push({s:0,n,l:__ev('PATTERN_LENGTH'),v:.75,a:false,sl:false})); __ev('evTouch')(tr);
   const b=await __ev('renderPatternToWav')(), d=b.getChannelData(0), sr=b.sampleRate; let s=0, sig=0; const a=Math.floor(sr*.05), e=Math.floor(sr*.6);
   for(let i=a;i<e;i++) s+=d[i]*d[i]; for(let i=0;i<d.length;i+=97) sig=(sig*31+Math.round(d[i]*1e6))%1000000007;
   return {db:20*Math.log10(Math.sqrt(s/(e-a))+1e-12), sig}; }"""
@@ -113,6 +113,9 @@ async def main():
     pb=await pg.evaluate(RENDER,{'id':i['id']})
     pb2=await pg.evaluate(RENDER,{'id':i['id']})
     ok('Preset wechseln wirkt (Acid Squelch), deterministisch', pb['sig']!=pa['sig'] and pb['sig']==pb2['sig'] and pb['db']>-50, round(pb['db'],1))
+    sl1=await pg.evaluate(RENDER,{'id':i['id'],'ev':[{'s':0,'n':12,'l':2,'sl':True},{'s':2,'n':24,'l':2,'sl':False}]})
+    sl0=await pg.evaluate(RENDER,{'id':i['id'],'ev':[{'s':0,'n':12,'l':2,'sl':False},{'s':2,'n':24,'l':2,'sl':False}]})
+    ok('Slide gleitet bei PICOH (Legato → Portamento, #94)', sl1['sig']!=sl0['sig'], [round(sl1['db'],1), round(sl0['db'],1)])
     await ev("synSetParam(__pic,13,0.1)")
     d=await ev("(()=>{ const d=collectPatternData('T',null); return JSON.parse(JSON.stringify(d)); })()")
     ent=[x for x in d['tracks'] if x.get('id')==i['id']][0]

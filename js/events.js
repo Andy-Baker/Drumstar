@@ -49,7 +49,7 @@ const INSTR={
   // SYNTH (#67): Plugin Oxo Synth2 über den eigenen WebCLAP-Host (js/wclap.js, js/synth.js, Oberfläche js/synth-ui.js).
   // synP = Preset-Nummer, synD = {Parameter-ID: Wert} nur Abweichungen vom Preset (nur ersetzen, nie ändern).
   synth:{name:'SYNTH', grp:'synth', poly:true, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · Oxo Synth2', plug:'oxo',
-          trigger:(t,tr,n,v,l)=>synNote(tr,t,n,v,l), live:(tr,n,v)=>synLive(tr,n,v),
+          trigger:(t,tr,n,v,l,m,c,h)=>synNote(tr,t,n,v,l,h), live:(tr,n,v)=>synLive(tr,n,v),
           fields:{synP:1, synD:null}, undo:[],
           valid:{synP:v=>Number.isInteger(v) && v>=0 && v<10000,
             synD:SYN_DVALID},
@@ -57,7 +57,7 @@ const INSTR={
           tplOf:{base:'piano', del:['sound','tremolo'], set:{name:'SYNTH', short:'SYN', color:'#ff7eb6', vol:0.85, reverbAmount:0.1, delaySend:0}}},
   // PICOH-101 (#93): SH-101-Nachbau als Plugin, einstimmig. Gleiche Engine wie SYNTH (plug = Eintrag in SYN_PLUG), eigene Presets plugins/picoh-101/presets.json.
   picoh:{name:'PICOH', grp:'picoh', poly:false, oct:12, cls:'syn', arpStyle:'classic', bass:'hold', extra:true, desc:'Plugin · SH-101-Nachbau', plug:'picoh',
-          trigger:(t,tr,n,v,l)=>synNote(tr,t,n,v,l), live:(tr,n,v)=>synLive(tr,n,v),
+          trigger:(t,tr,n,v,l,m,c,h)=>synNote(tr,t,n,v,l,h), live:(tr,n,v)=>synLive(tr,n,v),
           fields:{synP:1, synD:null}, undo:[],
           valid:{synP:v=>Number.isInteger(v) && v>=0 && v<10000, synD:SYN_DVALID},
           klang:(tr,box,grp)=>synKlang(tr,box,grp), sub:tr=>synSub(tr),
@@ -448,7 +448,7 @@ function stopCosmicVoices(){
 function triggerArpStep(time, tr, degreeSemis, velocity, slide, holdNext, modPos, accent, lenSteps, chordN){
   lenSteps=Math.max(1,lenSteps||1);
   const I=trInst(tr);
-  if(I && I.trigger){ I.trigger(time,tr,degreeSemis,velocity,lenSteps,modPos,chordN); return; }
+  if(I && I.trigger){ I.trigger(time,tr,degreeSemis,velocity,lenSteps,modPos,chordN,!!holdNext); return; }   // holdNext = Slide in die nächste Note (Legato)
   ensureArpVoice(tr); // ohne eigenen trigger: Acid-Stimme
   const freq=noteFreq(tr.rootNote + degreeSemis);
   const cutoffBase=300 + (tr.cutoff!=null?tr.cutoff:0.5)*4000;
