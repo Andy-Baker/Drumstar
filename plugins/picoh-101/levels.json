@@ -8,7 +8,7 @@
 {"name":"Lead","db":-4.9,"rms":-18.4,"spitze":-9},
 {"name":"Res Lead","db":-5.8,"rms":-17.5,"spitze":-13.4},
 {"name":"Blip","db":-0.2,"rms":-23.1,"spitze":-10.3},
-{"name":"Arp U&D","db":-3.5,"rms":-19.8,"spitze":-10.8},
-{"name":"Arp Up Pulse","db":-3.6,"rms":-19.7,"spitze":-12.1},
+{"name":"Pluck Synth","db":-3.5,"rms":-19.8,"spitze":-10.8},
+{"name":"Pulse Pluck","db":-3.6,"rms":-19.7,"spitze":-12.1},
 {"name":"Noise Hat","db":4,"rms":-27.3,"spitze":-11.6},
 {"name":"Sweep Pad","db":-8.7,"rms":-14.6,"spitze":-7.4}]}

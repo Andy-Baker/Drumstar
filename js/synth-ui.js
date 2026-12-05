@@ -27,25 +27,24 @@ const SYN_SUM={Osz:tr=>synFmt(0,synVal(tr,0))+' + '+synFmt(1,synVal(tr,1)), Filt
   FX:tr=>[[77,'Effekt'],[66,'Chorus'],[65,'Delay']].filter(x=>synVal(tr,x[0])).map(x=>x[1]).join(' · ')||'alle aus', Spiel:tr=>synFmt(38,synVal(tr,38))+' · '+synFmt(94,synVal(tr,94))};
 const SYN_CATS=[['Pad',/\bPAD\b|pad\b|Choir|Vox|Voice|Angel|Atmos|Ambience|Universe|Dream|Lush|Cinema|Soundtrack/i],['Bass',/\bBAS\b|bass/i],['Lead',/lead|solo|Theramin|Hornz|Brass|Fanfare|Horns/i],['Strings',/string|cello|viola|Pizzicato/i],['Keys',/piano|organ|clav|harpsi|bell|chime|marimba|music box|dulcimer|koto|harp\b|Fender|Melotron/i],['Arp & Pluck',/\bARP\b|pluck|stab|short|seq/i],['Synth',/\bSYN\b|\bDUB\b|saw|pwm|sync|sweep/i],['Drums',/hat|drum|snare/i]];
 function synCat(n){ if(n==='INIT') return 'Init'; for(const [c,r] of SYN_CATS) if(r.test(n)) return c; return 'Sonstige'; }
-// PICOH-101 (#93): SH-101-Aufbau (Modulator · VCO/Mischer · VCF · ENV/VCA · Arpeggio). Bender-Regler fehlen (Drumstar hat kein Pitch-Bend).
+// PICOH-101 (#93): SH-101-Aufbau (Modulator · VCO/Mischer · VCF · ENV/VCA). Bender-Regler fehlen (kein Pitch-Bend); Arpeggio aus (#96: läuft am LFO statt im Takt, nur ab 2 Tasten → Harmonie-Arp nutzen).
 const PICOH_AREAS=[
   ['Osz',[['Oszillator'],[4,'Lage'],[0,'Stimmung'],[3,'LFO auf Tonhöhe'],[5,'Pulsbreite'],[6,'Pulsbreite von'],
     ['Mischer'],[8,'Sägezahn'],[7,'Puls'],[9,'Sub-Oszillator'],[10,'Sub-Form'],[11,'Rauschen']]],
   ['Filter',[['Filter'],[12,'Helligkeit'],[13,'Resonanz'],[14,'Hüllkurve'],[15,'LFO'],[16,'Folgt Tasten']]],
   ['Amp',[['Hüllkurve'],[19,'Anschlag'],[20,'Abfall'],[21,'Halten'],[22,'Ausklang'],[18,'Auslösung'],['Pegel'],[17,'Lautstärke folgt'],[23,'Lautstärke']]],
   ['LFO',[['LFO'],[2,'Form'],[1,'Tempo']]],
-  ['Arp',[['Arpeggiator'],[30,'Richtung'],[31,'Halten']]],
   ['Spiel',[['Spielweise'],[25,'Portamento'],[24,'Portamento-Zeit'],[29,'Oktave']]],
 ];
 const PICOH_TXT={Triangle:'Dreieck',Square:'Rechteck',Random:'Zufall',Noise:'Rauschen',Off:'aus',On:'an',OFF:'aus',ON:'an',AUTO:'auto',
   '-1 oct':'−1 Okt','-2 oct':'−2 Okt','-2 oct pulse':'−2 Okt Puls',L:'tief',M:'mittel',H:'hoch',ENV:'Hüllkurve',MAN:'Regler',LFO:'LFO',GATE:'Taste','GATE+TRIG':'Taste + Anschlag'};
 const SYN_UI={
   oxo:{areas:SYN_AREAS, names:SYN_NAME, sum:SYN_SUM, cat:synCat, cats:['Init','Pad','Keys','Strings','Synth','Lead','Bass','Arp & Pluck','Drums','Sonstige'], txt:{on:'an',off:'aus'}},
-  picoh:{areas:PICOH_AREAS, names:{Osz:'Oszillator',Filter:'Filter',Amp:'Hüllkurve',LFO:'LFO',Arp:'Arpeggiator',Spiel:'Spielweise'},
+  picoh:{areas:PICOH_AREAS, names:{Osz:'Oszillator',Filter:'Filter',Amp:'Hüllkurve',LFO:'LFO',Spiel:'Spielweise'},
     sum:{Osz:tr=>synFmt(4,synVal(tr,4),tr)+' · '+([[8,'Säge'],[7,'Puls'],[9,'Sub'],[11,'Rauschen']].filter(x=>synVal(tr,x[0])>0.01).map(x=>x[1]).join(' + ')||'stumm'),
       Filter:tr=>synFmt(12,synVal(tr,12),tr)+' · Res '+synFmt(13,synVal(tr,13),tr), Amp:tr=>'A '+synFmt(19,synVal(tr,19),tr)+' · R '+synFmt(22,synVal(tr,22),tr),
-      LFO:tr=>synFmt(2,synVal(tr,2),tr)+' · '+synFmt(1,synVal(tr,1),tr), Arp:tr=>synVal(tr,30)?synFmt(30,synVal(tr,30),tr):'aus', Spiel:tr=>'Portamento '+synFmt(25,synVal(tr,25),tr)},
-    cat:null, cats:['Init','Acid','Bass','Lead','Arp','Pad','Effekt'], txt:PICOH_TXT},
+      LFO:tr=>synFmt(2,synVal(tr,2),tr)+' · '+synFmt(1,synVal(tr,1),tr), Spiel:tr=>'Portamento '+synFmt(25,synVal(tr,25),tr)},
+    cat:null, cats:['Init','Acid','Bass','Lead','Pad','Effekt'], txt:PICOH_TXT},
 };
 function synUi(tr){ return SYN_UI[synPlugKey(tr)] || SYN_UI.oxo; }
 function synPCat(tr,i){ const R=synRec(tr), U=synUi(tr), p=R.patches[i]; return p.cat || (U.cat ? U.cat(p.name) : 'Sonstige'); }

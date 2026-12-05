@@ -93,7 +93,7 @@ async def main():
     ok('PICOH-Spur angelegt (14 Presets, 32 Regler, Pegel je Preset, einstimmig, Start Acid Squelch)', i['sub']=='Acid Squelch' and i['inst']=='picoh' and i['n']==14 and i['par']==32 and i['lv']==14 and not i['poly'], i)
     await ev("openKlang(__pic,'sound')"); await pg.wait_for_timeout(400)
     k=await ev("({cards:[...document.querySelectorAll('#klRows .syn-acc>button b')].map(b=>b.textContent), sb:document.querySelector('#klRows .smp-fld .sb').textContent})")
-    ok('PICOH: 6 Karten im SH-101-Aufbau', k['cards']==['Oszillator','Filter','Hüllkurve','LFO','Arpeggiator','Spielweise'], k)
+    ok('PICOH: 5 Karten im SH-101-Aufbau, ohne Arpeggiator (#96)', k['cards']==['Oszillator','Filter','Hüllkurve','LFO','Spielweise'], k)
     await ev("document.querySelector('#klRows .syn-acc[data-a=Filter]>button').click()"); await pg.wait_for_timeout(200)
     await s('picoh-klang')
     t=await ev("[...document.querySelectorAll('#klRows .srow')].map(r=>r.querySelector('label').textContent+'='+r.querySelector('b').textContent)")
@@ -116,6 +116,7 @@ async def main():
     sl1=await pg.evaluate(RENDER,{'id':i['id'],'ev':[{'s':0,'n':12,'l':2,'sl':True},{'s':2,'n':24,'l':2,'sl':False}]})
     sl0=await pg.evaluate(RENDER,{'id':i['id'],'ev':[{'s':0,'n':12,'l':2,'sl':False},{'s':2,'n':24,'l':2,'sl':False}]})
     ok('Slide gleitet bei PICOH (Legato → Portamento, #94)', sl1['sig']!=sl0['sig'], [round(sl1['db'],1), round(sl0['db'],1)])
+    ok('PICOH-Arpeggio bleibt aus, auch mit alter Abweichung', await ev("(()=>{ const k=__pic.synD; __pic.synD={30:2}; const v=synVal(__pic,30); __pic.synD=k; return v===0; })()"))
     await ev("synSetParam(__pic,13,0.1)")
     d=await ev("(()=>{ const d=collectPatternData('T',null); return JSON.parse(JSON.stringify(d)); })()")
     ent=[x for x in d['tracks'] if x.get('id')==i['id']][0]

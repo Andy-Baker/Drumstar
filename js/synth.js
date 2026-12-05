@@ -9,7 +9,7 @@
 const SYN_TRIM=-3;   // dB: Oxo-Median ≈ KEYS (Dreiklang, erste 0,55 s; tests/test-synth.py)
 const SYN_PLUG={
   oxo:  {key:'oxo',   name:'Oxo Synth2', dir:'./plugins/oxo-synth2/', kind:'oxo'},
-  picoh:{key:'picoh', name:'PICOH-101',  dir:'./plugins/picoh-101/',  kind:'param'},
+  picoh:{key:'picoh', name:'PICOH-101',  dir:'./plugins/picoh-101/',  kind:'param', fix:{30:0, 31:0}},   // Arpeggio/Hold immer aus (#96)
 };
 for(const k in SYN_PLUG) Object.assign(SYN_PLUG[k],{state:'', err:'', patches:null, levels:null, params:null, mod:null, info:null, loadP:null});
 const SYN=SYN_PLUG.oxo;   // Kurzform für Oxo (Tests)
@@ -39,7 +39,7 @@ function synDef(R,id){ const q=R.params && R.params.find(x=>x.id===id); return q
 function synPVal(tr,id){ const R=synRec(tr), p=synPatch(tr);
   if(R.kind==='oxo') return p && id<99 ? p.values[id] : synDef(R,id);
   return p && p.v && p.v[id]!=null ? p.v[id] : synDef(R,id); }
-function synVal(tr,id){ return tr.synD && tr.synD[id]!=null ? tr.synD[id] : synPVal(tr,id); }
+function synVal(tr,id){ const F=synRec(tr).fix; if(F && F[id]!=null) return F[id]; return tr.synD && tr.synD[id]!=null ? tr.synD[id] : synPVal(tr,id); }
 function synLevelDb(tr){ const R=synRec(tr), l=R.levels && R.levels[synIdx(tr)]; return (l ? l.db : 0)+SYN_TRIM; }
 function synPatchBuf(p){ const name=new TextEncoder().encode(p.name||''), b=new ArrayBuffer(4+name.length+99*4+2), v=new DataView(b);
   v.setUint8(0,8); v.setUint16(2,name.length,true); new Uint8Array(b,4,name.length).set(name);
