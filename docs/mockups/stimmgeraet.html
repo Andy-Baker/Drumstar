@@ -143,12 +143,16 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 .tun-mic{ min-width:118px; height:50px; border-radius:25px; border:2px solid rgba(255,90,90,.45); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; font:700 14px 'Rajdhani'; letter-spacing:.08em; display:flex; align-items:center; justify-content:center; gap:6px; }
 .tun-mic.on{ border-color:var(--r); box-shadow:0 0 20px rgba(255,90,90,.5); }
 .tun-mic .uic{ width:18px; height:18px; }
+.tun-lv{ position:absolute; left:12px; top:26px; width:60px; height:3px; background:#0c1218; border-radius:2px; overflow:hidden; }
+.tun-lv i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--g) 0 70%,var(--y) 70% 90%,var(--r) 90%); background-size:60px 100%; }
+.tun-wav{ width:100%; margin-top:10px; min-height:42px; border-radius:9px; border:1px solid var(--line); background:var(--panel); color:#9aa0ab; font:600 14px 'Rajdhani'; }
+.tun-wav[hidden]{ display:none; }
 .tun-err{ color:#ff9a9a; font-size:13px; margin-top:8px; text-align:center; min-height:0; }
 .take{ width:100%; margin-top:12px; min-height:48px; border-radius:10px; border:1px solid rgba(255,138,61,.55); background:#241509; color:var(--acid); font:700 15px 'Rajdhani'; letter-spacing:.06em; }
 </style>
 </head><body>
 <h1>Stimmgerät — wo verstecken?</h1>
-<div class="sub">Vier Einstiege, ein Stimmgerät. Das gelb Blinkende antippen. Die Erkennung läuft wirklich (pitchYin aus js/pitch.js): „Mikro“ antippen und Gitarre spielen, sonst läuft eine Demo.</div>
+<div class="sub">Vier Einstiege, ein Stimmgerät. Das gelb Blinkende antippen. Die Erkennung läuft wirklich (js/tuner.js, v2): „Mikro“ antippen und Gitarre spielen, sonst läuft eine Demo. „Letzte 10 s sichern“ speichert eine Aufnahme für den Prüfstand.</div>
 <div class="seg" id="vseg">
   <button data-v="A" class="on">A<small>Einstellungen</small></button>
   <button data-v="B">B<small>Tempo-Fenster</small></button>
@@ -227,7 +231,7 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 <!-- Stimmgerät (wird in den jeweiligen Platz gehängt) -->
 <div id="park" hidden><div class="tuner tun idle" id="tun">
   <div class="tun-scr">
-    <span class="tun-tag" id="tTag">DEMO</span><span class="tun-hz" id="tHz">– Hz</span>
+    <span class="tun-tag" id="tTag">DEMO</span><div class="tun-lv"><i id="tLv"></i></div><span class="tun-hz" id="tHz">– Hz</span>
     <svg class="tun-g" viewBox="0 0 320 180" id="tG"></svg>
     <div class="tun-note" id="tNote">–</div>
     <div class="tun-st" id="tSt">Saite anschlagen</div>
@@ -238,10 +242,11 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
     <div class="tun-ref"><button id="tRefM">−</button><span><span id="tRef">440</span><small>KAMMERTON A</small></span><button id="tRefP">+</button></div>
     <button class="tun-mic" id="tMic"><svg class="uic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>MIKRO</span></button>
   </div>
+  <button class="tun-wav" id="tWav" hidden>Letzte 10 s sichern (WAV)</button>
   <div class="tun-err" id="tErr"></div>
 </div></div>
 
-<script src="../../js/pitch.js"></script>
+<script src="../../js/tuner.js"></script>
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
@@ -271,64 +276,76 @@ $('tRefM').onclick=()=>{ ref=Math.max(430,ref-1); $('tRef').textContent=ref; };
 $('tRefP').onclick=()=>{ ref=Math.min(450,ref+1); $('tRef').textContent=ref; };
 
 let lastNote=null;
-function show(hz){
+const sel=()=> pick==='auto'?-1:+pick;
+// r = Ergebnis von TunerState.step: {hz, tgt, cents, si, live, ok} | null
+function show(r){
   const T=$('tun');
-  if(!hz){ T.classList.add('idle'); T.classList.remove('ok'); $('tHz').textContent='– Hz'; $('tSt').textContent='Saite anschlagen'; $('tCt').textContent='';
+  if(!r){ T.classList.add('idle'); T.classList.remove('ok'); $('tHz').textContent='– Hz'; $('tSt').textContent='Saite anschlagen'; $('tCt').textContent='';
     $('tNdl').style.transform='rotate(0deg)'; $('tStrs').querySelectorAll('.hit').forEach(x=>x.classList.remove('hit')); return; }
-  const m=69+12*Math.log2(hz/ref);
-  let tgt, si=-1;
-  if(pick!=='auto'){ si=+pick; tgt=STR[si].m; }
-  else { let best=1e9; STR.forEach((s,i)=>{ const d=Math.abs(m-s.m); if(d<best){best=d;si=i;} }); if(best<=2.5) tgt=STR[si].m; else { tgt=Math.round(m); si=-1; } }
-  const cents=(m-tgt)*100, c=Math.max(-50,Math.min(50,cents));
-  const name=NAMES[((tgt%12)+12)%12], oct=Math.floor(tgt/12)-1;
-  lastNote=((tgt%12)+12)%12;
-  T.classList.remove('idle');
-  const ok=Math.abs(cents)<5; T.classList.toggle('ok',ok);
+  const cents=r.cents, c=Math.max(-50,Math.min(50,cents));
+  const name=NAMES[((r.tgt%12)+12)%12], oct=Math.floor(r.tgt/12)-1;
+  lastNote=((r.tgt%12)+12)%12;
+  T.classList.toggle('idle', !r.live);
+  T.classList.toggle('ok', r.ok);
   $('tNote').innerHTML=`${name}<sub>${oct}</sub>`;
-  $('tHz').textContent=hz.toFixed(1)+' Hz';
-  $('tCt').textContent=(cents>0?'+':cents<0?'−':'±')+Math.abs(cents).toFixed(0)+' Cent';
-  $('tSt').textContent= ok?'PASST': Math.abs(cents)>50 ? (cents<0?'viel zu tief':'viel zu hoch') : (cents<0?'zu tief · höher drehen':'zu hoch · lockerer');
+  $('tHz').textContent=r.hz.toFixed(1)+' Hz';
+  $('tCt').textContent=(cents>=0.5?'+':cents<=-0.5?'−':'±')+Math.abs(cents).toFixed(0)+' Cent';
+  $('tSt').textContent= !r.live ? 'nochmal anschlagen' : r.ok?'PASST': Math.abs(cents)>50 ? (cents<0?'viel zu tief':'viel zu hoch') : (cents<0?'zu tief · höher drehen':'zu hoch · lockerer');
   $('tNdl').style.transform=`rotate(${c/50*60}deg)`;
-  $('tStrs').querySelectorAll('button').forEach(x=>x.classList.toggle('hit', x.dataset.s===String(si)));
+  $('tStrs').querySelectorAll('button').forEach(x=>x.classList.toggle('hit', x.dataset.s===String(r.si)));
 }
 
-/* ---------- Demo ---------- */
-let demo={t0:performance.now(), i:0, off:-30};
-function demoHz(now){
+/* ---------- Demo: synthetische Saite durch dieselbe Erkennung ---------- */
+const DSR=48000, DHOP=2205, demoBuf=new Float32Array(8192); let demo={t0:performance.now(), i:0, off:-30, ph:[], last:0};
+const demoT=new TunerState();
+function demoStep(now){
   const t=(now-demo.t0)/1000;
-  if(t>5.2){ demo.t0=now; demo.i=(demo.i+1)%6; demo.off=(Math.random()<.5?-1:1)*(18+Math.random()*30); return null; }
-  if(t>4.6) return null;
-  const k=Math.max(0,1-t/2.8), cents=demo.off*k*k + (Math.random()-.5)*(1.5+6*k);
-  return ref*Math.pow(2,(STR[demo.i].m+cents/100-69)/12);
+  if(t>5.2){ demo.t0=now; demo.i=(demo.i+1)%6; demo.off=(Math.random()<.5?-1:1)*(15+Math.random()*30); demo.ph=[]; }
+  const pull=Math.max(0,1-Math.max(0,t-1.2)/2.2);             // ab 1,2 s „Wirbel drehen“
+  const m=TUNE_STR[demo.i]+demo.off*pull/100, f0=ref*Math.pow(2,(m-69)/12), amp=t<4.6?0.3*Math.exp(-t/2.2):0;
+  demoBuf.copyWithin(0, DHOP);                                // Puffer läuft wie ein echter Strom weiter
+  for(let i=8192-DHOP;i<8192;i++){ let v=0; for(let h=1;h<=6;h++){ demo.ph[h]=(demo.ph[h]||0)+2*Math.PI*h*f0/DSR; v+=Math.sin(demo.ph[h])/h*(h===1?0.4:1); } demoBuf[i]=amp*v+(Math.random()-.5)*0.003; }
+  return demoT.step(demoBuf, DSR, now/1000, {ref, string:sel()});
 }
 
-/* ---------- Mikro ---------- */
-let mic=null, hist=[];
+/* ---------- Mikro: Ringpuffer (12 s), Erkennung über die letzten 8192 Samples ---------- */
+let mic=null;
 async function micStart(){
   $('tErr').textContent='';
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
     const ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume();
-    const src=ctx.createMediaStreamSource(st), an=ctx.createAnalyser(); an.fftSize=4096; src.connect(an);
-    mic={st,ctx,an,buf:new Float32Array(4096)};
+    const src=ctx.createMediaStreamSource(st), sp=ctx.createScriptProcessor(2048,1,1), sink=ctx.createGain(); sink.gain.value=0;
+    const N=Math.round(ctx.sampleRate*12), ring=new Float32Array(N);
+    mic={st,ctx,sp,ring,N,w:0,filled:0,T:new TunerState(),buf:new Float32Array(8192),pk:0};
+    sp.onaudioprocess=e=>{ if(!mic) return; const d=e.inputBuffer.getChannelData(0); for(let i=0;i<d.length;i++){ ring[mic.w]=d[i]; mic.w=(mic.w+1)%N; const a=Math.abs(d[i]); if(a>mic.pk) mic.pk=a; } mic.filled=Math.min(N,mic.filled+d.length); };
+    src.connect(sp); sp.connect(sink); sink.connect(ctx.destination);
     $('tMic').classList.add('on'); $('tMic').querySelector('span').textContent='MIKRO AN';
-    $('tTag').textContent='MIKRO'; $('tTag').classList.add('mic');
+    $('tTag').textContent='MIKRO'; $('tTag').classList.add('mic'); $('tWav').hidden=false;
   }catch(e){ $('tErr').textContent='Kein Mikro: '+(e.message||e.name)+' — Demo läuft weiter.'; }
 }
-function micStop(){ if(!mic) return; mic.st.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null; hist=[];
-  $('tMic').classList.remove('on'); $('tMic').querySelector('span').textContent='MIKRO'; $('tTag').textContent='DEMO'; $('tTag').classList.remove('mic'); demo.t0=performance.now(); }
+function micStop(){ if(!mic) return; mic.st.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null;
+  $('tMic').classList.remove('on'); $('tMic').querySelector('span').textContent='MIKRO'; $('tTag').textContent='DEMO'; $('tTag').classList.remove('mic'); $('tWav').hidden=true; $('tLv').style.width='0'; demo.t0=performance.now(); }
 $('tMic').onclick=()=> mic?micStop():micStart();
-function micHz(){
-  mic.an.getFloatTimeDomainData(mic.buf);
-  const r=pitchYin(mic.buf, mic.ctx.sampleRate);
-  if(r.m==null){ hist=[]; return null; }
-  const hz=440*Math.pow(2,(r.m-69)/12);
-  hist.push(hz); if(hist.length>5) hist.shift();
-  return pitchMed(hist);
+function micStep(now){
+  if(mic.filled<8192) return null;
+  const b=mic.buf, N=mic.N; let k=(mic.w-8192+N)%N;
+  for(let i=0;i<8192;i++){ b[i]=mic.ring[k]; k=(k+1)%N; }
+  const db=20*Math.log10(mic.pk||1e-6); mic.pk*=0.6; $('tLv').style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%';
+  return mic.T.step(b, mic.ctx.sampleRate, now/1000, {ref, string:sel()});
 }
+// Letzte 10 s als WAV, damit echte Aufnahmen in den Prüfstand können
+$('tWav').onclick=()=>{
+  if(!mic) return; const sr=mic.ctx.sampleRate, n=Math.min(mic.filled, Math.round(sr*10)), N=mic.N;
+  const v=new DataView(new ArrayBuffer(44+n*2)), w=(o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i,s.charCodeAt(i)); };
+  w(0,'RIFF'); v.setUint32(4,36+n*2,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true); w(36,'data'); v.setUint32(40,n*2,true);
+  let k=(mic.w-n+N)%N; for(let i=0;i<n;i++){ const s=Math.max(-1,Math.min(1,mic.ring[k])); v.setInt16(44+i*2, s*32767, true); k=(k+1)%N; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([v],{type:'audio/wav'})); a.download='stimmgeraet-aufnahme.wav'; a.click();
+};
 let lastT=0;
 function loop(now){
-  if(now-lastT>45){ lastT=now; show(mic?micHz():demoHz(now)); }
+  if(now-lastT>45){ lastT=now; show(mic?micStep(now):demoStep(now)); }
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
