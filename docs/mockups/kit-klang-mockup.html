@@ -1,0 +1,214 @@
+<meta charset="utf-8">
+<title>Kit-Klang Mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;600;700&family=VT323&display=swap">
+<style>
+/* Layout: Handy-Rahmen wie die anderen Mockups; oben Mockup-Leiste, App-Ausschnitt mit offenem Sheet bzw. Kit-Auswahl */
+:root{color-scheme:dark;--bg:#050507;--chassis:#0e0e13;--chassis-2:#08080b;--panel:#16161c;--inset:#0a0a0d;--blue:#3fa9ff;--blue-2:#8fd4ff;--blue-dim:#1c4666;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--lcd-bg:#04070a;--lcd-fg:#5fc2ff;--line:rgba(255,255,255,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+button{font-family:inherit;color:inherit;margin:0}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) 6px max(10px,env(safe-area-inset-left,0px));background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .sp{flex:1}
+#mbar button{height:26px;padding:0 9px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#042c53}
+#stage{position:fixed;top:calc(40px + env(safe-area-inset-top,0px));left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;gap:32px}
+#dev{position:relative;width:100%;height:100%;overflow:hidden;background:linear-gradient(180deg,var(--chassis),var(--chassis-2))}
+@media (min-width:780px) and (min-height:760px){#dev{width:390px;height:780px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75)} #side{display:block}}
+#side{display:none;width:330px;max-height:780px;overflow:auto;font-size:14px;color:var(--metal);line-height:1.45}
+#side h3,#notes h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--blue-2);margin:16px 0 6px}
+#side ul,#notes ul{margin:0;padding-left:18px} #side li,#notes li{margin:4px 0}
+#notes{position:fixed;inset:calc(40px + env(safe-area-inset-top,0px)) 0 0 0;z-index:150;background:rgba(5,5,7,.97);overflow:auto;padding:16px max(20px,env(safe-area-inset-right,0px)) 40px max(20px,env(safe-area-inset-left,0px));display:none;font-size:15px;color:var(--metal);line-height:1.45}
+#notes.on{display:block}
+/* App-Ausschnitt */
+.top{display:flex;gap:8px;align-items:center;padding:10px 12px 0}
+.playc{width:48px;height:48px;border-radius:50%;border:1px solid rgba(63,169,255,.4);background:radial-gradient(circle at 35% 30%,#1a2a3a,#0b1018);color:var(--blue);display:flex;align-items:center;justify-content:center;flex:none;cursor:pointer}
+.playc.on{box-shadow:0 0 14px rgba(63,169,255,.6)}
+.lcd{min-height:44px;display:flex;align-items:center;gap:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);border-radius:8px;padding:4px 10px;color:var(--lcd-fg);font:22px 'VT323',monospace}
+.lcd small{font-size:15px;color:var(--dim)}
+.sel{height:48px;border-radius:9px;border:1px solid rgba(63,169,255,.35);background:var(--inset);color:var(--blue-2);font:700 17px 'Rajdhani';letter-spacing:.06em;padding:0 12px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex:1;min-width:0;cursor:pointer}
+.grid{margin:10px 12px 0;background:var(--inset);border-radius:10px;padding:6px;display:flex;flex-direction:column;gap:3px}
+.gr{display:grid;grid-template-columns:30px repeat(16,1fr);gap:2px;align-items:center}
+.gr .n{font:700 11px 'Rajdhani';color:var(--dim);padding-left:3px}
+.gr .c{height:14px;border-radius:3px;background:#14161c}
+.gr .c.on{background:var(--blue)}.gr .c.g{background:var(--blue);opacity:.35}.gr .c.now{outline:1px solid #fff}
+.trk{margin:8px 12px 0;background:var(--panel);border-radius:10px;padding:6px 6px 6px 12px;display:flex;align-items:center;gap:8px;min-height:52px}
+.trk b{flex:1;font:700 15px 'Rajdhani';letter-spacing:.06em}
+.msb{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--inset);color:var(--dim);font:700 14px 'Rajdhani'}
+.ib{width:40px;height:40px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;flex:none}
+.ib.on{background:rgba(63,169,255,.3);border-color:var(--blue);color:#fff}
+/* Sheet wie #klSheet */
+.dim{position:absolute;inset:0;z-index:60;background:rgba(0,0,0,.45)}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:70;max-height:80%;overflow-y:auto;background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:6px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;margin-bottom:4px}
+.shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer}
+.grp{font:700 11px 'Rajdhani';letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:8px 0 0}
+.grp.new{color:var(--blue-2);display:flex;align-items:center;gap:8px}
+.grp.new i{font-style:normal;font:700 9px 'JetBrains Mono';padding:2px 5px;border-radius:4px;background:var(--blue);color:#042c53;letter-spacing:.04em}
+.hint{font-size:13px;color:var(--dim);line-height:1.3;margin:-2px 0 2px}
+.srow{display:grid;grid-template-columns:84px 1fr 60px;align-items:center;gap:8px;min-height:44px}
+.srow label{font-size:14px;color:var(--dim)}
+.srow input{accent-color:var(--blue);height:36px;width:100%}
+.srow b{font-family:'VT323',monospace;font-size:20px;color:var(--lcd-fg);text-align:right;font-weight:400}
+.srow.new label{color:var(--metal)}
+.trow{display:grid;grid-template-columns:84px 1fr;align-items:center;gap:8px;min-height:44px}
+.trow label{font-size:14px;color:var(--metal)}
+.seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.seg button{flex:1;min-height:38px;border:0;background:var(--inset);color:var(--dim);font:700 12px 'Rajdhani';letter-spacing:.04em;cursor:pointer}
+.seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+.seg button.on{background:rgba(63,169,255,.2);color:var(--blue-2)}
+.kitbox{border-top:1px solid var(--line);margin-top:6px;padding-top:4px}
+.reset{align-self:flex-start;margin-top:4px;height:34px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--metal);font:700 12px 'Rajdhani';cursor:pointer}
+/* Kit-Auswahl (Variante B) */
+.ov{position:absolute;inset:0;z-index:80;background:linear-gradient(180deg,var(--chassis),var(--chassis-2));display:flex;flex-direction:column}
+.ovh{display:flex;align-items:center;gap:10px;min-height:60px;padding:8px 16px 8px 18px;border-bottom:1px solid var(--line)}
+.ovh h2{flex:1;margin:0;font:700 19px 'Rajdhani'}
+.ovb{padding:12px 16px 18px;display:flex;flex-direction:column;gap:8px;overflow:auto}
+.kit{border-radius:10px;border:1px solid rgba(255,255,255,.08);background:var(--panel);padding:11px 14px}
+.kit b{display:block;font:700 15px 'Rajdhani';letter-spacing:.06em}.kit span{font-size:12px;color:var(--dim)}
+.kit.on{border-color:var(--blue);background:rgba(63,169,255,.12)}.kit.on b{color:var(--blue-2)}
+.kit .opts{margin-top:8px;border-top:1px solid var(--line);padding-top:4px}
+.tabbar{position:absolute;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--line);background:#0a0a0e;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabbar div{flex:1;text-align:center;padding:11px 0 12px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--dim)}
+.tabbar div.on{color:var(--blue-2);box-shadow:inset 0 2px 0 var(--blue)}
+.ld{font:11px 'JetBrains Mono';color:var(--dim);padding:6px 16px 0}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="mbar">KIT-KLANG<span class="sp"></span>
+  <button data-v="A" class="on">A · Sheet</button><button data-v="B">B · Kit-Liste</button><button id="nBtn">Notizen</button>
+</div>
+<div id="stage">
+<div id="dev">
+  <div class="top">
+    <button class="playc" id="play" aria-label="Abspielen"></button>
+    <div class="lcd">96 <small>BPM</small></div>
+    <div class="lcd" style="flex:1;font-size:20px">Ghost-Groove</div>
+  </div>
+  <div class="top">
+    <button class="sel"><span>DRUMS</span></button>
+    <button class="sel" id="kitSel"><span>STUDIO</span><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M6 9l6 6 6-6"/></svg></button>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="ld" id="ld">Lädt Studio Kit …</div>
+  <div class="trk"><b>BASS DRUM</b><button class="msb">M</button><button class="msb">S</button>
+    <button class="ib on" id="klBtn" title="Klang"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button></div>
+  <div class="tabbar"><div class="on">PATTERN</div><div>PADS</div><div>MIXER</div><div>SONG</div></div>
+  <div id="layer"></div>
+</div>
+<div id="side"><div id="sideNotes"></div></div>
+</div>
+<div id="notes"></div>
+
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+// ---------- Klang-Optionen (wie smpOpt in der App) ----------
+const opt={layers:true, rr:true, vari:50, room:22};
+const DEF={layers:true, rr:true, vari:50, room:22};
+let variant='A';
+// ---------- Audio: Studio Kit (gebündelte Dateien wie in der App) ----------
+const LEN={bd:0.9,sd:0.7,rs:0.6,ch:0.5,oh:2.5,lt:2.0,ht:1.8,cy:4.0}, VEL=[0.15,0.35,0.85,1.3];
+const GAIN={bd:1.0,sd:0.9,rs:0.8,ch:0.55,oh:0.5,lt:0.85,ht:0.8,cy:0.55};
+const PAT={bd:{0:4,6:2,8:3,10:3},sd:{4:4,12:4,2:1,7:2,9:1,13:1,15:2},ch:{0:4,1:1,2:3,3:2,4:4,5:1,6:3,7:2,8:4,9:1,10:3,11:2,12:4,13:1,15:2},oh:{14:3}};
+let ctx=null, out, roomIn, comp, buf={}, ready=false, playing=false, t0=0, nextStep=0, nextTime=0, timer=null, rrLast={}, lastOpen=null;
+function irBuf(c){ const sr=c.sampleRate,len=Math.floor(sr*0.9),ir=c.createBuffer(2,len,sr);
+  for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); let s=ch?7:3; for(let i=0;i<len;i++){ s=(s*16807)%2147483647; const t=i/sr; d[i]=(s/2147483647*2-1)*Math.exp(-t*7.5)*(t<0.004?t/0.004:1)*0.6; }
+    [0.007,0.011,0.017,0.023,0.031].forEach((t,k)=>{ d[Math.floor((t+ch*0.0013)*sr)]+=(k%2?-1:1)*0.5/(k+1); }); } return ir; }
+async function init(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  comp=ctx.createDynamicsCompressor(); comp.threshold.value=-14; comp.ratio.value=3; comp.connect(ctx.destination);
+  out=ctx.createGain(); out.gain.value=1.4; out.connect(comp);
+  roomIn=ctx.createGain(); roomIn.gain.value=opt.room/100;
+  const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=180; const cv=ctx.createConvolver(); cv.buffer=irBuf(ctx);
+  roomIn.connect(hp).connect(cv).connect(comp);
+  await Promise.all(Object.keys(LEN).map(v=>fetch('s/'+v+'.mp3').then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{
+    const d=b.getChannelData(0), sr=b.sampleRate; let c=0; while(c<sr*0.3 && Math.abs(d[c])<0.4) c++;
+    const s0=c/sr+0.1, L=LEN[v], set=[[],[],[],[]];
+    for(let l=0;l<4;l++) for(let r=0;r<3;r++){ const s=s0+(l*3+r)*L, a=Math.floor(s*sr), e=Math.floor((s+L)*sr); let pk=0; for(let i=a;i<e;i++) pk=Math.max(pk,Math.abs(d[i])); let i=a; while(i<e&&Math.abs(d[i])<pk*0.02) i++; set[l][r]={b,off:Math.max(s,i/sr-0.0015),dur:L-0.02}; }
+    buf[v]=set; })));
+  ready=true; $('ld').textContent='Studio Kit · Play drücken und Regler bewegen';
+}
+function hit(v,vel,time){
+  const set=buf[v]; if(!set) return;
+  let l=2, fine;
+  if(opt.layers){ l=0; for(let i=1;i<4;i++) if(Math.abs(VEL[i]-vel)<Math.abs(VEL[l]-vel)) l=i; fine=1; } else fine=Math.pow(vel/0.85,1.1);
+  const arr=set[l], key=v+l; let r=0;
+  if(opt.rr){ do{ r=Math.floor(Math.random()*3); }while(r===rrLast[key]); } rrLast[key]=r;
+  const s=arr[r], k=opt.vari/50; // 50 % = Stand der App (±8 Cent, ±1,5 dB)
+  if(v==='ch' && lastOpen){ try{ lastOpen.g.gain.setValueAtTime(lastOpen.g.gain.value,time); lastOpen.g.gain.linearRampToValueAtTime(0.0001,time+0.04); lastOpen.src.stop(time+0.05);}catch(e){} lastOpen=null; }
+  const src=ctx.createBufferSource(); src.buffer=s.b; src.playbackRate.value=Math.pow(2,k*(Math.random()*16-8)/1200);
+  const g=ctx.createGain(); g.gain.value=GAIN[v]*fine*Math.pow(10,k*(Math.random()*3-1.5)/20);
+  src.connect(g); g.connect(out); g.connect(roomIn); src.start(time,s.off,s.dur); if(v==='oh') lastOpen={src,g};
+}
+const SD=60/96/4;
+function sched(){ while(nextTime<ctx.currentTime+0.12){ const st=nextStep%16; for(const v in PAT){ const x=PAT[v][st]; if(x) hit(v,VEL[x-1],nextTime); } nextStep++; nextTime=t0+nextStep*SD; } }
+function anim(){ if(!playing) return; const s=Math.floor((ctx.currentTime-t0)/SD)%16; document.querySelectorAll('.c.now').forEach(e=>e.classList.remove('now')); if(s>=0) document.querySelectorAll('.c[data-s="'+s+'"]').forEach(e=>e.classList.add('now')); requestAnimationFrame(anim); }
+async function toggle(){ if(!ctx) await init(); await ctx.resume(); if(!ready) return;
+  if(playing){ playing=false; clearInterval(timer); } else { t0=ctx.currentTime+0.06; nextStep=0; nextTime=t0; timer=setInterval(sched,25); sched(); playing=true; requestAnimationFrame(anim); }
+  drawPlay(); }
+const IC_PLAY='<svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg>', IC_STOP='<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg>';
+function drawPlay(){ document.querySelectorAll('[data-play]').forEach(b=>{ b.innerHTML=playing?IC_STOP:IC_PLAY; b.classList.toggle('on',playing); }); $('play').innerHTML=playing?'<svg class="i" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor" stroke="none"/></svg>':'<svg class="i" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor" stroke="none"/></svg>'; $('play').classList.toggle('on',playing); }
+$('play').onclick=toggle;
+// ---------- Raster ----------
+(function(){ let h=''; ['oh','ch','sd','bd'].forEach(v=>{ h+='<div class="gr"><span class="n">'+v.toUpperCase()+'</span>'; for(let s=0;s<16;s++){ const x=PAT[v][s]; h+='<span class="c '+(x>=3?'on':x?'g':'')+'" data-s="'+s+'"></span>'; } h+='</div>'; }); $('grid').innerHTML=h; })();
+// ---------- Bedienelemente ----------
+function kitControls(){
+  return `<div class="trow"><label>Lautstärken</label><div class="seg" data-k="layers"><button data-val="1" class="${opt.layers?'on':''}">4 STUFEN</button><button data-val="0" class="${opt.layers?'':'on'}">1 STUFE</button></div></div>
+  <div class="hint">4 Stufen: leise Schläge sind eigene Aufnahmen. 1 Stufe: nur leiser gedreht.</div>
+  <div class="trow"><label>Abwechseln</label><div class="seg" data-k="rr"><button data-val="1" class="${opt.rr?'on':''}">3 AUFNAHMEN</button><button data-val="0" class="${opt.rr?'':'on'}">IMMER GLEICH</button></div></div>
+  <div class="srow new"><label>Variation</label><input type="range" min="0" max="100" value="${opt.vari}" data-k="vari" aria-label="Variation"><b>${opt.vari}%</b></div>
+  <div class="hint">Pro Schlag minimal andere Tonhöhe und Lautstärke. 0 % = maschinengenau.</div>
+  <div class="srow new"><label>Raum</label><input type="range" min="0" max="60" value="${opt.room}" data-k="room" aria-label="Raum"><b>${opt.room}%</b></div>
+  <button class="reset" data-reset>Zurück auf Standard</button>`;
+}
+function sheetA(){
+  return `<div class="sheet">
+    <div class="sh"><span>Klang · BASS DRUM</span><button class="shx" data-close aria-label="Schließen">✕</button></div>
+    <div class="grp">Pegel</div>
+    <div class="srow"><label>Laut</label><input type="range" value="90"><b>90</b></div>
+    <div class="srow"><label>Tune</label><input type="range" value="50"><b>50</b></div>
+    <div class="grp">Effekte</div>
+    <div class="srow"><label>Hall</label><input type="range" value="0"><b>0%</b></div>
+    <div class="srow"><label>Delay</label><input type="range" value="0"><b>0%</b></div>
+    <div class="grp">Groove</div>
+    <div class="srow"><label>Feel</label><input type="range" value="50"><b>0ms</b></div>
+    <div class="kitbox"><div class="grp new">Kit-Klang · Studio <i>NEU</i></div><div class="hint">Gilt für alle Stimmen des Kits, wird mit dem Beat gespeichert.</div>${kitControls()}</div>
+  </div>`;
+}
+function overlayB(){
+  const kits=[['ROCK KIT','Live · akustisch · druckvoll',0],['STUDIO KIT','Echte Aufnahmen · modern, trocken',1],['STUDIO 67','Echte Aufnahmen · 1967er Snare, lockere Hi-Hat',1],['HYBRID','Echte Aufnahmen · bearbeitete Pop-Snare',1],['RUSTY KIT','Echte Aufnahmen · großes 80er-Rockkit',1],['VINTAGE 73','Echte Aufnahmen · 70er, gedämpft',1],['FM-909','Klassisch · punchy',0]];
+  return `<div class="ov"><div class="ovh"><button class="playc" data-play aria-label="Abspielen" style="width:44px;height:44px">${playing?IC_STOP:IC_PLAY}</button><h2>Kit wählen</h2><button class="shx" data-close aria-label="Schließen">✕</button></div><div class="ovb">`+
+   kits.map(([n,d,s],i)=>`<div class="kit${i===1?' on':''}"><b>${n}</b><span>${d}</span>${i===1?'<div class="opts"><div class="grp new">Klang dieses Kits <i>NEU</i></div>'+kitControls()+'</div>':''}</div>`).join('')+
+   `<div class="hint" style="margin-top:6px">Nur Kits mit echten Aufnahmen haben diese Regler.</div></div></div>`;
+}
+function render(){ $('layer').innerHTML=variant==='A'?sheetA():overlayB(); bind(); notes(); }
+function bind(){
+  const L=$('layer');
+  L.querySelectorAll('[data-close]').forEach(e=>e.onclick=()=>{ $('layer').innerHTML=''; });
+  L.querySelectorAll('.seg[data-k]').forEach(sg=>sg.querySelectorAll('button').forEach(b=>b.onclick=()=>{ opt[sg.dataset.k]=b.dataset.val==='1'; render(); }));
+  L.querySelectorAll('input[data-k]').forEach(inp=>inp.oninput=()=>{ opt[inp.dataset.k]=+inp.value; inp.nextElementSibling.textContent=inp.value+'%'; if(inp.dataset.k==='room' && roomIn) roomIn.gain.value=opt.room/100; });
+  L.querySelectorAll('[data-play]').forEach(b=>b.onclick=toggle);
+  const rs=L.querySelector('[data-reset]'); if(rs) rs.onclick=()=>{ Object.assign(opt,DEF); if(roomIn) roomIn.gain.value=opt.room/100; render(); };
+}
+$('klBtn').onclick=()=>{ variant='A'; mark(); render(); };
+$('kitSel').onclick=()=>{ variant='B'; mark(); render(); };
+function mark(){ document.querySelectorAll('#mbar [data-v]').forEach(x=>x.classList.toggle('on',x.dataset.v===variant)); }
+document.querySelectorAll('#mbar [data-v]').forEach(b=>b.onclick=()=>{ variant=b.dataset.v; mark(); render(); });
+const NOTE=()=>`<h3>Was neu ist</h3><ul>
+<li>Vier Regler für Kits mit echten Aufnahmen: <b>Lautstärken</b> (4 Stufen oder 1 Stufe), <b>Abwechseln</b> (3 Aufnahmen oder immer gleich), <b>Variation</b> 0–100 % und <b>Raum</b> 0–60 %.</li>
+<li>Standard ist der heutige Klang: 4 Stufen, Abwechseln an, Variation 50 % (±8 Cent, ±1,5 dB), Raum 22 %. Bei 100 % ist die Variation doppelt so stark.</li>
+<li>Mit Ton: Play drücken und Regler bewegen, Studio Kit mit Ghost-Groove. Das Sheet lässt Play frei, man regelt beim Hören.</li></ul>
+<h3>${variant==='A'?'Variante A · Klang-Sheet':'Variante B · Kit-Auswahl'}</h3><ul>
+${variant==='A'?'<li>Neue Gruppe „Kit-Klang“ unten im Klang-Sheet jeder Drum-Stimme.</li><li>Pro: dort, wo man den Klang ohnehin formt, nah an Laut, Tune und Hall.</li><li>Contra: wirkt auf alle Stimmen, steht aber im Sheet einer einzelnen Stimme. Der Hinweis „gilt für alle Stimmen“ muss das auffangen.</li>'
+:'<li>Die Regler klappen unter dem gewählten Kit in der Kit-Auswahl auf.</li><li>Pro: eindeutig Kit-weit, gehört logisch zum Kit.</li><li>Contra: Die Kit-Auswahl ist ein Ort zum Wählen, nicht zum Feintunen. Zum Nachregeln muss man sie extra öffnen und sieht das Pattern nicht.</li>'}</ul>
+<h3>Meine Empfehlung</h3><ul><li>A. Man dreht beim Hören an den Reglern und hat dabei das Pattern im Blick. Die Kit-Auswahl bleibt schlank.</li></ul>
+<h3>Offene Frage</h3><ul><li>Später auch pro Stimme (zum Beispiel mehr Variation nur auf der Hi-Hat)? Wäre ein zweiter Regler „Variation dieser Stimme“ in der Gruppe Groove.</li></ul>`;
+function notes(){ $('sideNotes').innerHTML=NOTE(); }
+$('nBtn').onclick=()=>{ $('notes').innerHTML=NOTE()+'<p><button class="reset" id="nX">Zurück</button></p>'; $('notes').classList.add('on'); $('nX').onclick=()=>$('notes').classList.remove('on'); };
+drawPlay(); render(); init().catch(()=>{ $('ld').textContent='Samples konnten nicht geladen werden.'; });
+})();
+</script>
