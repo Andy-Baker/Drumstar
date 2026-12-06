@@ -76,7 +76,11 @@ function synSig(tr){ return synIdx(tr)+':'+JSON.stringify(tr.synD||{}); }
 function synApply(tr){ const S=tr._syn, R=synRec(tr); if(!S || !S.node || !R.patches) return; S.sig=synSig(tr);
   if(R.kind==='oxo'){ S.node.port.postMessage({web:synPatchBuf(synPatch(tr))}); for(const id in (tr.synD||{})) S.node.port.postMessage({p:[+id, tr.synD[id]]}); }
   else R.params.forEach(q=>S.node.port.postMessage({p:[q.id, synVal(tr,q.id)]}));   // alle Regler: Preset bzw. Abweichung
-  S.g.gain.setTargetAtTime(Math.pow(10,synLevelDb(tr)/20), S.ctx.currentTime, 0.02); }
+  S.gv=null; synGain(tr); }
+// Pegel = Preset-Pegel × Spur-Lautstärke (Mixer-Fader, #98); ab Werk tr.vol 0,85 = gemessener Pegel
+const SYN_VOL0=0.85;
+function synGain(tr){ const S=tr._syn; if(!S || !S.g) return; const v=Math.pow(10,synLevelDb(tr)/20)*Math.max(0,tr.vol??SYN_VOL0)/SYN_VOL0;
+  if(S.gv===v) return; S.gv=v; S.g.gain.setTargetAtTime(v, S.ctx.currentTime, 0.02); }
 function synSetPreset(tr,i){ const R=synRec(tr), n=R.patches?R.patches.length:1; tr.synP=((i%n)+n)%n; tr.synD={}; synApply(tr); }
 function synSetParam(tr,id,v){ const d=Object.assign({},tr.synD); if(v===synPVal(tr,id)) delete d[id]; else d[id]=v; tr.synD=d; synPost(tr,{p:[id,v]}); }
 function synResetParams(tr){ tr.synD={}; synApply(tr); }
@@ -84,8 +88,9 @@ function synResetParams(tr){ tr.synD={}; synApply(tr); }
 function synKey(tr,n){ return Math.max(0,Math.min(127,33+(tr.rootNote||0)+n+12)); }
 // slide (#94): Note hält über den Anfang der nächsten hinaus (Legato) → Portamento „auto“ des Plugins gleitet. ½ Step Überlappung deckt Swing ab.
 function synNote(tr,t,n,v,l,slide){ const L=Math.max(1,l||1), k=synKey(tr,n), dur=Math.max(0.08, stepDuration()*(slide ? L+0.5 : L*0.96)), vel=Math.max(0.05,Math.min(1,v||0.8));
+  synGain(tr);
   synPost(tr,{n:[1,k,vel],t}); synPost(tr,{n:[0,k,0],t:t+dur}); }
-function synLive(tr,n,v){ const k=synKey(tr,n); synPost(tr,{n:[1,k,Math.max(0.05,Math.min(1,v||0.8))]}); return {rel(){ synPost(tr,{n:[0,k,0]}); }}; }
+function synLive(tr,n,v){ const k=synKey(tr,n); synGain(tr); synPost(tr,{n:[1,k,Math.max(0.05,Math.min(1,v||0.8))]}); return {rel(){ synPost(tr,{n:[0,k,0]}); }}; }
 function synPreview(tr){ if(!audioCtx) initAudio(); const t=audioCtx.currentTime+0.05;
   if(isPoly(tr)) [12,15,19].forEach(n=>synNote(tr,t,n,0.8,4));
   else { const d=stepDuration(); [[0,12],[2,12],[3,24],[4,19],[6,12]].forEach(([s,n])=>synNote(tr,t+s*d,n,s===3?1:0.8,1)); } }   // einstimmig: kurze Bass-Figur

@@ -135,7 +135,7 @@ function toggleTrackSolo(tr){
 // Mixer-Fader ausgelöst) — hält beide UIs synchron, ohne dass Duplizierung/
 // Rundungs-Drift zwischen zwei separaten Zustandskopien entstehen kann.
 function setTrackVol(tr, v){
-  tr.vol=v;
+  tr.vol=v; if(synIs(tr)) synGain(tr);   // Plugin-Spuren: Pegel am eigenen Gain (Stimmen lesen tr.vol nicht)
   if(trUi(tr).mixFaderEl && Number(trUi(tr).mixFaderEl.value)!==v) trUi(tr).mixFaderEl.value=v;
 }
 
