@@ -8,6 +8,9 @@
 //      Periode des Kandidaten, ist der Kandidat nur der 2. Oberton (Handy-Mikro schluckt Tiefen).
 //   3. Fein: Tiefpass bei 3,5 × Grundton (Saiten-Obertöne sind gestreckt und ziehen sonst nach oben),
 //      NSDF bei voller Rate rund um die gefundene Periode + Parabel → Bruchteil-Samples.
+//   4. Spektral (TUNE_REFINE 'spec', Standard): letzte 4096 Samples, Hann, FFT 16384, Teiltöne 1–4
+//      (Gauß-Interpolation), f0 = gewichtetes Mittel f_h/h. Idee aus dem Vergleich mit aubio „fcomb“
+//      (tests/tuner-vergleich.js): genauer und schneller als 3., Notenwahl bleibt bei NSDF.
 // TunerState.step: Glättung + Halten für die Anzeige. Hysterese (ein = Klarheit 0,85, weiter ab 0,6),
 //   Median über 3, Cent gleitend (≈ 0,2 s) solange dieselbe Note, neue Note sofort,
 //   Anzeige bleibt nach Ende des Tons 1,5 s stehen (live=false, gedimmt).
@@ -16,6 +19,7 @@
 const TUNE_STR=[40,45,50,55,59,64];             // E2 A2 D3 G3 H3 E4
 let TUNE_FMIN=55, TUNE_FMAX=1100, TUNE_FS=6000;
 const TUNE_LP_H=3.5, TUNE_WF=4096;
+let TUNE_REFINE='spec', TUNE_SPW=4096, TUNE_SPN=16384;   // Feinmessung: 'spec' (Spektrum) | 'nsdf'
 const TUNE_ON=0.85, TUNE_KEEP=0.6, TUNE_MIN_RMS=0.0008, TUNE_HOLD=1.5;
 
 const _tuneFir={};
@@ -44,6 +48,38 @@ function tuneLp(x, sr, fc){
   }
   const cut=Math.min(x.length>>2, Math.round(3*sr/fc));
   return y.subarray(cut);
+}
+// Reelle FFT (Radix 2, in place auf re/im), Fenster + Nullen schon drin
+function tuneFft(re, im){
+  const n=re.length;
+  for(let i=1,j=0;i<n;i++){ let b=n>>1; for(;j&b;b>>=1) j^=b; j^=b; if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; } }
+  for(let len=2;len<=n;len<<=1){ const a=-2*Math.PI/len, wr=Math.cos(a), wi=Math.sin(a), h=len>>1;
+    for(let i=0;i<n;i+=len){ let cr=1, ci=0;
+      for(let k=0;k<h;k++){ const p=i+k, q=p+h, tr=re[q]*cr-im[q]*ci, ti=re[q]*ci+im[q]*cr; re[q]=re[p]-tr; im[q]=im[p]-ti; re[p]+=tr; im[p]+=ti; const t=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=t; } } }
+}
+const _tuneSp={};
+// Spektrale Feinmessung: Teiltöne 1–4 um h·f0 suchen, Gipfel per Gauß-Interpolation (log-Betrag, Hann),
+// f0 = Mittel von f_h/h, gewichtet nach Stärke (fehlt der Grundton am Handy, zählen 2–4).
+function tuneSpec(x, sr, f0){
+  const L=Math.min(x.length, TUNE_SPW), N=TUNE_SPN;
+  const S=_tuneSp[N+'_'+L]||(_tuneSp[N+'_'+L]={re:new Float64Array(N), im:new Float64Array(N), w:Float64Array.from({length:L},(_,i)=>0.5-0.5*Math.cos(2*Math.PI*i/(L-1)))});
+  const re=S.re, im=S.im, o=x.length-L; re.fill(0); im.fill(0);
+  let mean=0; for(let i=0;i<L;i++) mean+=x[o+i]; mean/=L;
+  for(let i=0;i<L;i++) re[i]=(x[o+i]-mean)*S.w[i];
+  tuneFft(re, im);
+  const mag=k=>Math.log(re[k]*re[k]+im[k]*im[k]+1e-30);
+  let sw=0, sf=0, top=0; const got=[];
+  for(let h=1;h<=4;h++){
+    const fh=h*f0; if(fh>sr*0.45) break;
+    const a=Math.max(2,Math.floor(fh*0.97*N/sr)), b=Math.min(N/2-2,Math.ceil(fh*1.03*N/sr));
+    let k=a, m=-1e9; for(let j=a;j<=b;j++){ const v=mag(j); if(v>m){ m=v; k=j; } }
+    if(k===a||k===b) continue;
+    const l=mag(k-1), r=mag(k+1), den=l-2*m+r, d=den<0?0.5*(l-r)/den:0;
+    const amp=Math.exp(0.5*(m-0.25*(l-r)*d));
+    got.push({h, f:(k+d)*sr/N/h, amp}); if(amp>top) top=amp;
+  }
+  for(const g of got){ if(g.amp<top*0.1) continue; const w=g.amp*g.amp/g.h; sw+=w; sf+=w*g.f; }
+  return sw? sf/sw : null;
 }
 // NSDF für eine Verzögerung t über Fenster W
 function tuneNs(y, t, W){ let r=0, m=0; for(let j=0;j<W;j++){ const a=y[j], b=y[j+t]; r+=a*b; m+=a*a+b*b; } return m?2*r/m:0; }
@@ -91,21 +127,22 @@ function tunerPitch(x, sr, opt){
   const fc=Math.min(sr*0.4, TUNE_LP_H*fs/t0), xl=tuneLp(x, sr, fc);
   const Wf=Math.min(x.length-(t0+2)*ds-4, TUNE_WF);
   const b=tuneBest(xl, Math.round(t0*ds)-ds-1, Math.round(t0*ds)+ds+1, Wf);
-  const per=b.t, clar=Math.min(c[t0], b.v);
-  const hz=sr/per;
+  const clar=Math.min(c[t0], b.v);
+  let hz=sr/b.t;
+  if(TUNE_REFINE==='spec'){ const f=tuneSpec(x, sr, hz); if(f&&Math.abs(1200*Math.log2(f/hz))<60) hz=f; }
   if(hz<fmin*0.97||hz>fmax*1.03) return {hz:null, clarity:clar, rms};
   return {hz, clarity:clar, rms};
 }
 
 // Zustand für die Anzeige. step(buf, sr, t(Sekunden), {ref, string:-1|0..5}) →
 // {hz, tgt (MIDI), cents, si (Saite|-1), live, ok} | null
-function TunerState(){ this.reset(); }
+function TunerState(est){ this.est=est||tunerPitch; this.reset(); }  // est: anderes Verfahren (Prüfstand)
 TunerState.prototype.reset=function(){ this.lock=false; this.hist=[]; this.cents=null; this.tgt=null; this.si=-1; this.hz=null; this.lastT=-1e9; this.out=null; };
 TunerState.prototype.step=function(buf, sr, t, o){
   o=o||{}; const ref=o.ref||440, fixed=o.string!=null&&o.string>=0;
   let opt=null;
   if(fixed){ const f=ref*Math.pow(2,(TUNE_STR[o.string]-69)/12); opt={fmin:f/1.45, fmax:f*1.45}; } // ± gut eine Quarte, keine Oktavfehler
-  const r=tunerPitch(buf, sr, opt);
+  const r=this.est(buf, sr, opt);
   const need=this.lock?TUNE_KEEP:TUNE_ON;
   let hz=r.hz&&r.clarity>=need ? r.hz : null;
   // Sprung um eine Oktave bei gehaltenem Ton = Ausrutscher, verwerfen

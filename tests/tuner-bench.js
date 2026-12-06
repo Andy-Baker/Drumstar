@@ -104,12 +104,12 @@ function score(fr, c){
   return {n, cov:cov/n, wrong:wrong/Math.max(1,cov), med:q(errs,.5), p90:q(errs,.9), first, jit:q(jit,.5)};
 }
 
-module.exports={makeCase, run, score, oldChain, newChain, setSeed:v=>{seed=v;}};
+function allCases(){ seed=7; const C=[]; for(const mic of Object.keys(MICS)) for(let si=0;si<6;si++) for(const kind of ['normal','fein','weit','dreh']) C.push(makeCase(si,mic,kind)); return C; }
+module.exports={makeCase, allCases, run, score, oldChain, newChain, MICS, setSeed:v=>{seed=v;}};
 if(require.main===module){
 const only=process.argv[2], verbose=process.argv.includes('v');
 const chains={alt:oldChain}; if(typeof TunerState!=='undefined') chains.neu=newChain;
-const CASES=[];
-for(const mic of Object.keys(MICS)) for(let si=0;si<6;si++) for(const kind of ['normal','fein','weit','dreh']) CASES.push(makeCase(si,mic,kind));
+const CASES=allCases();
 const agg={};
 for(const [name,ch] of Object.entries(chains)){ if(only&&only!==name) continue;
   const rows={};

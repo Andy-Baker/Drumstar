@@ -116,6 +116,9 @@ Stand 24.11.: `audio`, `fx`, `voices`, `events`, `scheduler`, `wav-export`, `tra
 - Tempo erkennen (v98): Saubere synthetische Beats beweisen nichts. Log-Kompression je FFT-Bin mit fester Verstärkung (`log1p(1000·|X|)`) macht jedes Grundrauschen zu vollen Ausschlägen (Log-Schwankung von Rauschen hängt nicht vom Pegel ab) → übers Handy-Mikro Zufallstempo. Erst Bänder mitteln, dann dB relativ zum Pegel mit Boden. Prüfen mit echter Musik + Handy-Simulation: `python3 tests/tempo-bench.py`.
 - Mitklicken/Phase vom Mikro: Eingangs-, Basis- und Ausgangs-Latenz abziehen (Android zusammen oft 0,1–0,3 s), Zeitstempel aus dem Worklet (`currentFrame`), nicht `currentTime` beim Eintreffen der Nachricht.
 
+- Stimmgerät (#97): Saiten-Obertöne sind gestreckt (Inharmonizität), Handy-Mikros schlucken den Grundton → Periode aus allen Obertönen misst tiefe Saiten bis +20 ct zu hoch. Fein nur mit Teiltönen 1–4 messen (`tuneSpec`). Die pitchYin-Kette vom Einpfeifen taugt zum Stimmen nicht.
+- Fremde Verfahren erst im eigenen Prüfstand gegeneinander laufen lassen (`tests/tuner-vergleich.js`: pitchy, pitchfinder, aubio). Bestes fremdes (aubio fcomb, spektral) war genauer, aber mit Notenfehlern; Kombination NSDF-Grobsuche + spektrale Feinmessung schlägt alle. GPL-Code (aubio, pitchfinder) nur vergleichen, Idee nachbauen.
+
 ## Bekannte Einschränkungen
 - iOS-Stummschalter kann Web Audio stumm halten; Gerätetasten regeln nur die Systemausgabe.
 - Sample-Quellen in Drums einstimmig (eine Note pro Step); der Sampler (#8) ist mehrstimmig.
