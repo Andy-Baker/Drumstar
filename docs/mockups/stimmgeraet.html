@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stimmgerät — Mockup</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+:root{ --bg:#050507; --panel:#16161c; --inset:#0a0a0d; --line:rgba(255,255,255,.1);
+  --blue:#3fa9ff; --blue2:#8fd4ff; --bdim:#1c4666; --tx:#f4f5f7; --dim:#7d818c;
+  --lcdbg:#04070a; --lcdfg:#5fc2ff; --g:#3fd67a; --y:#ffc247; --r:#ff5a5a; --acid:#ff8a3d; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; background:#020203; color:var(--tx); font:15px/1.35 'Rajdhani',system-ui,sans-serif; }
+body{ padding:12px 12px 40px; max-width:430px; margin:0 auto; }
+h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2px 0 10px; }
+.seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+.seg button{ flex:1; font:700 14px 'Rajdhani'; color:var(--dim); background:none; border:0; border-radius:7px; padding:8px 2px; line-height:1.1; }
+.seg button small{ display:block; font-weight:600; font-size:11.5px; opacity:.8; }
+.seg button.on{ background:#1b2634; color:var(--tx); box-shadow:inset 0 0 0 1px #2c3c50; }
+.info{ margin:10px 2px 0; font-size:14px; color:#b9c2cf; min-height:60px; }
+.info b{ color:var(--tx); } .info .pro{ color:#8fe0ad; } .info .con{ color:#ff9a9a; }
+.reset{ margin-top:8px; width:100%; min-height:40px; border-radius:9px; border:1px solid var(--line); background:var(--panel); color:var(--blue2); font:600 14px 'Rajdhani'; }
+
+/* ---------- Telefon ---------- */
+.phone{ position:relative; margin:12px auto 0; width:100%; max-width:390px; height:780px; overflow:hidden; overflow:clip; border-radius:22px; border:1px solid #1d222b; background:#0b0b0f; }
+.app{ position:absolute; inset:0; display:flex; flex-direction:column; }
+.tbar{ display:flex; align-items:center; gap:7px; padding:8px 8px 9px; border-bottom:1px solid rgba(63,169,255,.25); }
+.play{ width:47px; height:47px; border-radius:50%; background:radial-gradient(circle at 40% 35%,#22252d,#0c0d11); border:1px solid #2a2e37; display:flex; align-items:center; justify-content:center; color:var(--blue); font-size:20px; flex:none; }
+.bpm{ height:44px; padding:0 10px; border:1px solid rgba(63,169,255,.25); border-radius:8px; background:var(--lcdbg); display:flex; align-items:baseline; gap:4px; align-self:center; flex:none; }
+.bpm b{ font:30px 'VT323'; color:var(--lcdfg); line-height:44px; } .bpm small{ color:var(--dim); font-size:12px; }
+.lcdbeat{ position:relative; flex:1; min-width:0; height:44px; border:1px solid rgba(63,169,255,.25); border-radius:8px; background:var(--lcdbg); display:flex; align-items:center; gap:7px; padding:0 10px; color:var(--lcdfg); font:20px 'VT323'; overflow:hidden; }
+.lcdbeat .dot{ width:7px; height:7px; border-radius:50%; background:#ff8a5a; margin-left:auto; flex:none; }
+.ib{ width:47px; height:47px; border-radius:10px; border:1px solid rgba(63,169,255,.3); background:#0f1823; color:var(--blue2); display:flex; align-items:center; justify-content:center; flex:none; padding:0; }
+.ib svg,.uic{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.trrow{ display:flex; gap:7px; padding:10px 7px 6px; }
+.sel{ flex:1; height:47px; border-radius:9px; border:1px solid rgba(63,169,255,.25); background:var(--lcdbg); display:flex; align-items:center; padding:0 12px; font:23px 'VT323'; color:var(--lcdfg); }
+.sel.acid{ color:var(--acid); border-color:rgba(255,138,61,.4); }
+.grid{ margin:4px 7px; padding:4px; background:#0a0a0d; border-radius:10px; }
+.grow{ display:flex; align-items:center; height:30px; gap:2px; }
+.grow b{ width:40px; font:700 12.5px 'Rajdhani'; color:#9aa2b0; padding-left:6px; }
+.grow i{ flex:1; height:19px; border-radius:3px; background:#111216; }
+.grow i.on{ background:#9fd6ff; box-shadow:0 0 6px rgba(95,194,255,.5); }
+.grow i.ac{ background:var(--acid); box-shadow:0 0 6px rgba(255,138,61,.5); }
+.trk{ margin:10px 7px 0; padding:9px 10px; border-radius:11px; background:#121217; display:flex; align-items:center; gap:7px; }
+.trk .nm{ flex:1; font:700 16px 'Rajdhani'; letter-spacing:.05em; display:flex; align-items:center; gap:7px; }
+.trk .nm::before{ content:""; width:9px; height:9px; border-radius:50%; background:var(--c,var(--blue)); }
+.sq{ width:41px; height:41px; border-radius:8px; border:1px solid #2a2d35; background:#0f0f13; color:#8d93a0; display:flex; align-items:center; justify-content:center; font-weight:700; }
+.sq.b{ border-color:rgba(63,169,255,.35); background:#0f1823; color:var(--blue2); }
+.sq svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; }
+.fill{ flex:1; }
+.tabs{ display:flex; border-top:1px solid rgba(63,169,255,.25); background:#0a0a0e; height:62px; }
+.tabs span{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; font:600 12.5px 'Rajdhani'; letter-spacing:.08em; color:#8d93a0; }
+.tabs span.on{ color:var(--blue); background:#0f141b; box-shadow:inset 0 2px 0 var(--blue); }
+
+/* Hinweis-Pulse */
+.hint{ position:relative; }
+.hint::after{ content:""; position:absolute; inset:-4px; border-radius:12px; border:2px solid var(--y); animation:hp 1.3s ease-in-out infinite; pointer-events:none; }
+@keyframes hp{ 50%{ opacity:.25; transform:scale(1.05); } }
+.bubble{ position:absolute; z-index:5; background:var(--y); color:#1a1305; font:700 13px 'Rajdhani'; padding:5px 9px; border-radius:8px; white-space:nowrap; pointer-events:none; }
+
+/* Sheets / Overlays */
+.veil{ position:absolute; inset:0; background:rgba(0,0,0,.72); backdrop-filter:blur(2px); opacity:0; pointer-events:none; transition:opacity .2s; z-index:10; }
+.veil.on{ opacity:1; pointer-events:auto; }
+.sheet{ position:absolute; left:0; right:0; bottom:0; z-index:11; background:#0f1015; border-top:1px solid rgba(63,169,255,.4); border-radius:16px 16px 0 0; padding:14px 16px 22px; transform:translateY(105%); transition:transform .22s; max-height:94%; overflow:auto; visibility:hidden; }
+.sheet.on{ transform:none; visibility:visible; }
+.sh{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:6px; }
+.sh span{ flex:1; }
+.shx{ width:44px; height:44px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue2); font-size:15px; flex:none; }
+.back{ width:44px; height:44px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue2); flex:none; display:flex; align-items:center; justify-content:center; padding:0; }
+.back[hidden]{ display:none; }
+.back svg{ width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.srow{ display:flex; align-items:center; gap:12px; min-height:50px; }
+.srow label{ width:76px; color:#b9bec8; font-size:15.5px; }
+.srow input{ flex:1; accent-color:var(--blue); }
+.srow b{ width:42px; text-align:right; font:20px 'VT323'; color:#4f8fc0; }
+.hl{ color:var(--dim); font-size:13.5px; text-align:center; margin:6px 0 4px; }
+.sec{ font:700 12px 'Rajdhani'; letter-spacing:.14em; color:var(--blue2); margin:14px 0 6px; opacity:.8; }
+.toolrow{ width:100%; min-height:54px; display:flex; align-items:center; gap:12px; padding:6px 12px; border-radius:10px; border:1px solid rgba(63,169,255,.25); background:#04070a; color:var(--tx); text-align:left; font:600 16px 'Rajdhani'; }
+.toolrow .uic{ color:var(--blue2); }
+.toolrow small{ display:block; color:var(--dim); font-size:13px; font-weight:500; }
+.toolrow .chev{ margin-left:auto; color:var(--dim); }
+
+.ov{ position:absolute; inset:0; z-index:12; visibility:hidden; background:#0b0b0f; padding:12px 14px; transform:translateY(100%); transition:transform .22s; overflow:auto; }
+.ov.on{ transform:none; visibility:visible; }
+.ovh{ display:flex; align-items:center; gap:8px; padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,.06); }
+.ovt{ flex:1; margin:0; font:700 19px 'Rajdhani'; }
+.tscreen{ background:var(--lcdbg); border-radius:12px; padding:20px 10px 14px; margin-top:14px; text-align:center; box-shadow:inset 0 2px 8px rgba(0,0,0,.7); }
+.tnum{ font:84px/1 'VT323'; color:var(--lcdfg); text-shadow:0 0 16px rgba(95,194,255,.6); } .tunit{ color:var(--blue); letter-spacing:.2em; font-size:13px; }
+.trow{ display:flex; align-items:center; justify-content:center; gap:14px; margin-top:20px; }
+.pm{ width:50px; height:50px; border-radius:12px; background:var(--panel); border:1px solid var(--line); color:var(--blue2); font-size:24px; }
+.round{ width:92px; height:92px; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; font:700 15px 'Rajdhani'; letter-spacing:.08em; gap:3px; flex:none; }
+.round.tap{ background:radial-gradient(circle at 35% 30%,#1a3d5c,#0c1e2e); border:2px solid rgba(63,169,255,.5); box-shadow:0 0 24px rgba(63,169,255,.4); color:var(--blue2); }
+.round.hear{ background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); border:2px solid rgba(255,90,90,.45); box-shadow:0 0 18px rgba(255,90,90,.25); color:#ff9a9a; }
+.tslider{ width:100%; margin-top:22px; accent-color:var(--blue); }
+.klick{ margin-top:14px; min-height:46px; border:1px solid var(--line); border-radius:10px; display:flex; align-items:center; justify-content:center; color:#9aa0ab; font-size:15px; }
+.ovseg{ margin-top:12px; }
+
+/* Klang-Sheet (Variante C) */
+.ktabs{ display:flex; gap:4px; margin:4px 0 10px; }
+.ktabs span{ flex:1; text-align:center; padding:9px 0; border-radius:8px; font:700 13px 'Rajdhani'; letter-spacing:.08em; color:var(--dim); background:var(--panel); }
+.ktabs span.on{ color:var(--acid); background:#241509; box-shadow:inset 0 0 0 1px rgba(255,138,61,.45); }
+.klbl{ display:flex; align-items:center; justify-content:space-between; font:700 12px 'Rajdhani'; letter-spacing:.14em; color:var(--dim); margin:8px 0 6px; min-height:36px; }
+.chips{ display:grid; grid-template-columns:repeat(6,1fr); gap:5px; }
+.chip{ min-height:42px; border-radius:8px; border:1px solid #262a33; background:#121318; color:#c3c8d1; font:700 15px 'Rajdhani'; display:flex; align-items:center; justify-content:center; }
+.chip.on{ border-color:var(--acid); color:var(--acid); background:#241509; }
+.forkbtn{ display:flex; align-items:center; gap:6px; min-height:36px; padding:0 11px; border-radius:8px; border:1px solid rgba(63,169,255,.35); background:#0f1823; color:var(--blue2); font:700 13px 'Rajdhani'; letter-spacing:.06em; }
+.forkbtn .uic{ width:17px; height:17px; }
+.chips.sk{ grid-template-columns:repeat(3,1fr); }
+
+/* Long-Press-Ring (Variante D) */
+.lp{ position:absolute; inset:0; pointer-events:none; }
+.lp i{ position:absolute; left:0; top:0; bottom:0; width:0; background:rgba(255,194,71,.22); }
+
+/* ---------- Stimmgerät ---------- */
+.tuner{ margin-top:10px; }
+.tun-scr{ position:relative; background:var(--lcdbg); border-radius:12px; padding:12px 10px 12px; text-align:center; box-shadow:inset 0 2px 8px rgba(0,0,0,.7); }
+.tun-tag{ position:absolute; left:12px; top:9px; font:600 11px 'JetBrains Mono',monospace; letter-spacing:.08em; color:#4d6175; }
+.tun-tag.mic{ color:var(--r); } .tun-tag.mic::before{ content:"● "; animation:bl 1s steps(2) infinite; }
+@keyframes bl{ 50%{ opacity:.2; } }
+.tun-hz{ position:absolute; right:12px; top:9px; font:600 11px 'JetBrains Mono',monospace; color:#4d6175; }
+.tun-g{ display:block; width:100%; max-width:320px; margin:8px auto 0; }
+.tun-g .tk{ stroke:#25384a; stroke-width:2; } .tun-g .tk.big{ stroke:#3d5a75; stroke-width:3; }
+.tun-g .zone{ stroke:rgba(63,214,122,.35); stroke-width:10; fill:none; }
+.tun-g .arc{ stroke:#16222e; stroke-width:2; fill:none; }
+.tun-g .ndl{ stroke:var(--lcdfg); stroke-width:3; stroke-linecap:round; transition:transform .09s linear; transform-origin:160px 168px; filter:drop-shadow(0 0 5px rgba(95,194,255,.8)); }
+.tun-g .hub{ fill:var(--lcdfg); }
+.tun-g text{ font:600 11px 'JetBrains Mono',monospace; fill:#3d5a75; }
+.tun-note{ margin-top:-62px; font:96px/1 'VT323'; color:var(--lcdfg); text-shadow:0 0 18px rgba(95,194,255,.6); transition:color .15s, text-shadow .15s; min-height:96px; }
+.tun-note sub{ font-size:34px; vertical-align:baseline; opacity:.7; margin-left:2px; }
+.tun.ok .tun-note{ color:var(--g); text-shadow:0 0 22px rgba(63,214,122,.75); }
+.tun.ok .ndl{ stroke:var(--g); filter:drop-shadow(0 0 6px rgba(63,214,122,.9)); }
+.tun.idle .tun-note{ opacity:.35; }
+.tun-st{ font:600 15px 'Rajdhani'; letter-spacing:.06em; color:var(--blue2); min-height:22px; margin-top:2px; }
+.tun.ok .tun-st{ color:var(--g); }
+.tun-ct{ font:12px 'JetBrains Mono',monospace; color:#4d6175; min-height:16px; }
+.tun-strs{ display:grid; grid-template-columns:1.35fr repeat(6,1fr); gap:5px; margin-top:12px; }
+.tun-strs button{ min-height:46px; border-radius:9px; border:1px solid #262a33; background:#121318; color:#c3c8d1; font:700 17px 'Rajdhani'; padding:0; line-height:1; }
+.tun-strs button small{ display:block; font-size:10px; color:var(--dim); margin-top:2px; font-weight:600; }
+.tun-strs button.on{ border-color:var(--blue); color:var(--blue2); background:#0f1823; }
+.tun-strs button.hit{ box-shadow:0 0 0 2px rgba(63,214,122,.55) inset; }
+.tun-bot{ display:flex; align-items:center; gap:8px; margin-top:12px; }
+.tun-ref{ flex:1; display:flex; align-items:center; gap:6px; background:#121318; border:1px solid #262a33; border-radius:10px; padding:4px; }
+.tun-ref button{ width:40px; height:40px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--blue2); font-size:20px; flex:none; }
+.tun-ref span{ flex:1; text-align:center; font:20px 'VT323'; color:var(--lcdfg); } .tun-ref span small{ font:600 11px 'Rajdhani'; color:var(--dim); letter-spacing:.08em; display:block; margin-top:-3px; }
+.tun-mic{ min-width:118px; height:50px; border-radius:25px; border:2px solid rgba(255,90,90,.45); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; font:700 14px 'Rajdhani'; letter-spacing:.08em; display:flex; align-items:center; justify-content:center; gap:6px; }
+.tun-mic.on{ border-color:var(--r); box-shadow:0 0 20px rgba(255,90,90,.5); }
+.tun-mic .uic{ width:18px; height:18px; }
+.tun-err{ color:#ff9a9a; font-size:13px; margin-top:8px; text-align:center; min-height:0; }
+.take{ width:100%; margin-top:12px; min-height:48px; border-radius:10px; border:1px solid rgba(255,138,61,.55); background:#241509; color:var(--acid); font:700 15px 'Rajdhani'; letter-spacing:.06em; }
+</style>
+</head><body>
+<h1>Stimmgerät — wo verstecken?</h1>
+<div class="sub">Vier Einstiege, ein Stimmgerät. Das gelb Blinkende antippen. Die Erkennung läuft wirklich (pitchYin aus js/pitch.js): „Mikro“ antippen und Gitarre spielen, sonst läuft eine Demo.</div>
+<div class="seg" id="vseg">
+  <button data-v="A" class="on">A<small>Einstellungen</small></button>
+  <button data-v="B">B<small>Tempo-Fenster</small></button>
+  <button data-v="C">C<small>Tonart</small></button>
+  <button data-v="D">D<small>Easter Egg</small></button>
+</div>
+<div class="info" id="info"></div>
+
+<div class="phone" id="phone">
+  <div class="app">
+    <div class="tbar">
+      <div class="play">▶</div>
+      <div class="bpm" id="eBpm"><b>128</b><small>BPM</small></div>
+      <div class="lcdbeat" id="eLcd"><svg class="uic" style="width:15px;height:15px" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="3.2" rx="1"/><rect x="4" y="10.4" width="12" height="3.2" rx="1"/><rect x="4" y="15.8" width="8" height="3.2" rx="1"/></svg><span>Neuer Beat</span><i class="dot"></i><div class="lp"><i id="lpBar"></i></div></div>
+      <button class="ib" id="eGear" aria-label="Einstellungen"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    </div>
+    <div class="trrow"><div class="sel" id="eTrack">DRUMS</div><div class="sel" id="eKit">ROCK</div></div>
+    <div class="grid" id="eGrid"></div>
+    <div class="trk" id="eTrk"><span class="nm" id="eTrkName">BASS DRUM</span><span class="sq">M</span><span class="sq">S</span>
+      <span class="sq b" id="eKlang"><svg viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16"/><circle cx="5" cy="14" r="2" fill="currentColor"/><circle cx="12" cy="8" r="2" fill="currentColor"/><circle cx="19" cy="15" r="2" fill="currentColor"/></svg></span></div>
+    <div class="fill"></div>
+    <div class="tabs"><span class="on">PATTERN</span><span>PADS</span><span>MIXER</span><span>SONG</span></div>
+  </div>
+
+  <div class="veil" id="veil"></div>
+
+  <!-- A: Einstellungen -->
+  <div class="sheet" id="shSet">
+    <div class="sh"><span>Einstellungen · ganzes Pattern</span><button class="shx" data-close>✕</button></div>
+    <div class="srow"><label>Master</label><input type="range" value="85"><b>85%</b></div>
+    <div class="srow"><label>Swing</label><input type="range" value="0"><b>0%</b></div>
+    <div class="srow"><label>Humanize</label><input type="range" value="0"><b>0%</b></div>
+    <div class="hl">Master zusätzlich über die Lautstärketasten des Geräts.</div>
+    <div class="sec">WERKZEUGE</div>
+    <button class="toolrow" id="aTool"><svg class="uic" viewBox="0 0 24 24"><path d="M9 3v7a3 3 0 0 0 6 0V3M12 13v8M9 21h6"/></svg><div>Stimmgerät<small>Gitarre übers Mikro stimmen</small></div><svg class="uic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  </div>
+  <div class="sheet" id="shTunA">
+    <div class="sh"><button class="back" id="aBack"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>Stimmgerät</span><button class="shx" data-close>✕</button></div>
+    <div class="host" id="hostA"></div>
+  </div>
+
+  <!-- B: Tempo-Fenster -->
+  <div class="ov" id="ovTempo">
+    <div class="ovh"><h2 class="ovt" id="bTitle">Tempo</h2><button class="shx" data-close>✕</button></div>
+    <div class="seg ovseg" id="bSeg"><button class="on" data-b="t">TEMPO</button><button data-b="s" id="bStimm">STIMMEN</button></div>
+    <div id="bTempo">
+      <div class="tscreen"><div class="tnum">128</div><div class="tunit">BPM</div></div>
+      <div class="trow"><button class="pm">−</button><div class="round tap">TAP</div><div class="round hear"><svg class="uic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>HÖREN</div><button class="pm">+</button></div>
+      <input class="tslider" type="range" min="60" max="200" value="128">
+      <div class="klick">Klick · betont die 1</div>
+    </div>
+    <div class="host" id="hostB" hidden></div>
+  </div>
+
+  <!-- C: Klang-Sheet, Reiter Tonart -->
+  <div class="sheet" id="shKlang">
+    <div class="sh"><button class="back" id="cBack" hidden><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="cTitle">Klang · ACID</span><button class="shx" data-close>✕</button></div>
+    <div id="cTon">
+      <div class="ktabs"><span>SOUND</span><span>MIX &amp; FX</span><span class="on">TONART</span></div>
+      <div class="klbl">GRUNDTON <button class="forkbtn" id="cFork"><svg class="uic" viewBox="0 0 24 24"><path d="M9 3v7a3 3 0 0 0 6 0V3M12 13v8M9 21h6"/></svg>STIMMEN</button></div>
+      <div class="chips" id="cRoots"></div>
+      <div class="klbl">SKALA</div>
+      <div class="chips sk"><div class="chip on">Moll</div><div class="chip">Dur</div><div class="chip">Dorisch</div><div class="chip">Phrygisch</div><div class="chip">Pent. Moll</div><div class="chip">Blues</div></div>
+    </div>
+    <div id="cTun" hidden><div class="host" id="hostC"></div><button class="take" id="cTake">Als Grundton übernehmen</button></div>
+  </div>
+
+  <!-- D: Easter Egg -->
+  <div class="ov" id="ovEgg">
+    <div class="ovh"><h2 class="ovt">Stimmgerät</h2><button class="shx" data-close>✕</button></div>
+    <div class="host" id="hostD"></div>
+    <div class="hl" style="margin-top:14px">Geheimer Weg: Beat-Anzeige oben 1 s gedrückt halten.</div>
+  </div>
+</div>
+
+<!-- Stimmgerät (wird in den jeweiligen Platz gehängt) -->
+<div id="park" hidden><div class="tuner tun idle" id="tun">
+  <div class="tun-scr">
+    <span class="tun-tag" id="tTag">DEMO</span><span class="tun-hz" id="tHz">– Hz</span>
+    <svg class="tun-g" viewBox="0 0 320 180" id="tG"></svg>
+    <div class="tun-note" id="tNote">–</div>
+    <div class="tun-st" id="tSt">Saite anschlagen</div>
+    <div class="tun-ct" id="tCt"></div>
+  </div>
+  <div class="tun-strs" id="tStrs"></div>
+  <div class="tun-bot">
+    <div class="tun-ref"><button id="tRefM">−</button><span><span id="tRef">440</span><small>KAMMERTON A</small></span><button id="tRefP">+</button></div>
+    <button class="tun-mic" id="tMic"><svg class="uic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>MIKRO</span></button>
+  </div>
+  <div class="tun-err" id="tErr"></div>
+</div></div>
+
+<script src="../../js/pitch.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B','H'];
+const STR=[{m:40,n:'E',o:2},{m:45,n:'A',o:2},{m:50,n:'D',o:3},{m:55,n:'G',o:3},{m:59,n:'H',o:3},{m:64,n:'E',o:4}];
+
+/* ---------- Anzeige ---------- */
+(function gauge(){
+  const g=$('tG'), cx=160, cy=168, R=140; let s='';
+  const pt=(a,r)=>[cx+r*Math.sin(a), cy-r*Math.cos(a)];
+  const A=c=>c/50*Math.PI/3; // ±50 Cent = ±60°
+  const [zx1,zy1]=pt(A(-5),R-14),[zx2,zy2]=pt(A(5),R-14);
+  s+=`<path class="zone" d="M${zx1} ${zy1} A${R-14} ${R-14} 0 0 1 ${zx2} ${zy2}"/>`;
+  for(let c=-50;c<=50;c+=5){ const big=c%25===0, [x1,y1]=pt(A(c),R), [x2,y2]=pt(A(c),R-(big?16:9)); s+=`<line class="tk${big?' big':''}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }
+  [[-50,'−50'],[0,'0'],[50,'+50']].forEach(([c,t])=>{ const [x,y]=pt(A(c),R+12); s+=`<text x="${x}" y="${y+4}" text-anchor="middle">${t}</text>`; });
+  s+=`<line class="ndl" id="tNdl" x1="${cx}" y1="${cy-74}" x2="${cx}" y2="${cy-R+4}"/>`;
+  g.innerHTML=s;
+})();
+let pick='auto';
+(function strings(){
+  const b=$('tStrs');
+  b.innerHTML=`<button data-s="auto" class="on">AUTO<small>alle</small></button>`+STR.map((s,i)=>`<button data-s="${i}">${s.n}<small>${i===5?'hoch':i===0?'tief':s.n+s.o}</small></button>`).join('');
+  b.onclick=e=>{ const t=e.target.closest('button'); if(!t) return; pick=t.dataset.s; b.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); };
+})();
+let ref=440;
+$('tRefM').onclick=()=>{ ref=Math.max(430,ref-1); $('tRef').textContent=ref; };
+$('tRefP').onclick=()=>{ ref=Math.min(450,ref+1); $('tRef').textContent=ref; };
+
+let lastNote=null;
+function show(hz){
+  const T=$('tun');
+  if(!hz){ T.classList.add('idle'); T.classList.remove('ok'); $('tHz').textContent='– Hz'; $('tSt').textContent='Saite anschlagen'; $('tCt').textContent='';
+    $('tNdl').style.transform='rotate(0deg)'; $('tStrs').querySelectorAll('.hit').forEach(x=>x.classList.remove('hit')); return; }
+  const m=69+12*Math.log2(hz/ref);
+  let tgt, si=-1;
+  if(pick!=='auto'){ si=+pick; tgt=STR[si].m; }
+  else { let best=1e9; STR.forEach((s,i)=>{ const d=Math.abs(m-s.m); if(d<best){best=d;si=i;} }); if(best<=2.5) tgt=STR[si].m; else { tgt=Math.round(m); si=-1; } }
+  const cents=(m-tgt)*100, c=Math.max(-50,Math.min(50,cents));
+  const name=NAMES[((tgt%12)+12)%12], oct=Math.floor(tgt/12)-1;
+  lastNote=((tgt%12)+12)%12;
+  T.classList.remove('idle');
+  const ok=Math.abs(cents)<5; T.classList.toggle('ok',ok);
+  $('tNote').innerHTML=`${name}<sub>${oct}</sub>`;
+  $('tHz').textContent=hz.toFixed(1)+' Hz';
+  $('tCt').textContent=(cents>0?'+':cents<0?'−':'±')+Math.abs(cents).toFixed(0)+' Cent';
+  $('tSt').textContent= ok?'PASST': Math.abs(cents)>50 ? (cents<0?'viel zu tief':'viel zu hoch') : (cents<0?'zu tief · höher drehen':'zu hoch · lockerer');
+  $('tNdl').style.transform=`rotate(${c/50*60}deg)`;
+  $('tStrs').querySelectorAll('button').forEach(x=>x.classList.toggle('hit', x.dataset.s===String(si)));
+}
+
+/* ---------- Demo ---------- */
+let demo={t0:performance.now(), i:0, off:-30};
+function demoHz(now){
+  const t=(now-demo.t0)/1000;
+  if(t>5.2){ demo.t0=now; demo.i=(demo.i+1)%6; demo.off=(Math.random()<.5?-1:1)*(18+Math.random()*30); return null; }
+  if(t>4.6) return null;
+  const k=Math.max(0,1-t/2.8), cents=demo.off*k*k + (Math.random()-.5)*(1.5+6*k);
+  return ref*Math.pow(2,(STR[demo.i].m+cents/100-69)/12);
+}
+
+/* ---------- Mikro ---------- */
+let mic=null, hist=[];
+async function micStart(){
+  $('tErr').textContent='';
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume();
+    const src=ctx.createMediaStreamSource(st), an=ctx.createAnalyser(); an.fftSize=4096; src.connect(an);
+    mic={st,ctx,an,buf:new Float32Array(4096)};
+    $('tMic').classList.add('on'); $('tMic').querySelector('span').textContent='MIKRO AN';
+    $('tTag').textContent='MIKRO'; $('tTag').classList.add('mic');
+  }catch(e){ $('tErr').textContent='Kein Mikro: '+(e.message||e.name)+' — Demo läuft weiter.'; }
+}
+function micStop(){ if(!mic) return; mic.st.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null; hist=[];
+  $('tMic').classList.remove('on'); $('tMic').querySelector('span').textContent='MIKRO'; $('tTag').textContent='DEMO'; $('tTag').classList.remove('mic'); demo.t0=performance.now(); }
+$('tMic').onclick=()=> mic?micStop():micStart();
+function micHz(){
+  mic.an.getFloatTimeDomainData(mic.buf);
+  const r=pitchYin(mic.buf, mic.ctx.sampleRate);
+  if(r.m==null){ hist=[]; return null; }
+  const hz=440*Math.pow(2,(r.m-69)/12);
+  hist.push(hz); if(hist.length>5) hist.shift();
+  return pitchMed(hist);
+}
+let lastT=0;
+function loop(now){
+  if(now-lastT>45){ lastT=now; show(mic?micHz():demoHz(now)); }
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- Varianten ---------- */
+const INFO={
+ A:`<b>A · Einstellungen → Werkzeuge.</b> Zahnrad → neue Zeile „Stimmgerät“ → eigenes Sheet mit Zurück.<br><span class="pro">+ überall erreichbar, stört nichts, Platz für weitere Werkzeuge</span><br><span class="con">− Einstellungen sind heute „ganzes Pattern“, ein Werkzeug passt nicht ganz zur Überschrift</span>`,
+ B:`<b>B · Tempo-Fenster mit Umschalter TEMPO | STIMMEN.</b> Wer „Tempo erkennen“ kennt, kennt den Ort.<br><span class="pro">+ Mikro-Werkzeuge an einem Platz, kein neuer Knopf in der Hauptansicht</span><br><span class="con">− inhaltlich weit weg: Stimmen hat mit Tempo nichts zu tun</span>`,
+ C:`<b>C · Klang-Sheet einer Melodiespur, Reiter Tonart.</b> Knopf „Stimmen“ am Grundton, dazu „Als Grundton übernehmen“.<br><span class="pro">+ passt inhaltlich, Bonus: Grundton vom Instrument abnehmen</span><br><span class="con">− nur über eine Melodiespur erreichbar, Drums-Nutzer finden es nie</span>`,
+ D:`<b>D · Easter Egg.</b> Beat-Anzeige oben 1 s gedrückt halten.<br><span class="pro">+ wirklich versteckt, macht Spaß, kostet keinen Platz</span><br><span class="con">− findet außer dir niemand; als Zusatz zu A gut denkbar</span>`
+};
+let V='A';
+const allOpen=['shSet','shTunA','ovTempo','shKlang','ovEgg'];
+function closeAll(){ allOpen.forEach(id=>$(id).classList.remove('on')); $('veil').classList.remove('on'); }
+function mount(host){ $(host).appendChild($('tun')); }
+function hintOn(el,txt,pos){ document.querySelectorAll('.hint').forEach(x=>x.classList.remove('hint')); document.querySelectorAll('.bubble').forEach(x=>x.remove());
+  if(!el) return; el.classList.add('hint');
+  if(txt){ const b=document.createElement('div'); b.className='bubble'; b.textContent=txt; const p=$('phone').getBoundingClientRect(), r=el.getBoundingClientRect();
+    b.style.top=(r.bottom-p.top+8)+'px'; $('phone').appendChild(b); const w=b.offsetWidth; b.style.left=Math.max(6,Math.min(p.width-w-6, r.left-p.left+r.width/2-w/2))+'px'; } }
+function setupScreen(){
+  const acid=V==='C';
+  $('eTrack').textContent=acid?'ACID':'DRUMS'; $('eTrack').classList.toggle('acid',acid);
+  $('eKit').textContent=acid?'TB-303':'ROCK'; $('eKit').classList.toggle('acid',acid);
+  $('eTrkName').textContent=acid?'ACID':'BASS DRUM'; $('eTrk').style.setProperty('--c',acid?'var(--acid)':'var(--blue)');
+  const rows=acid?['C3','A♯2','G2','F2','D♯2','D2','C2','A♯1']:['BD','SD','CH','LT','HT','OH','CY','RD'];
+  const pat=acid?[[0,7],[12],[4,10],[],[6,14],[2],[0,3,8,11],[15]]:[[0,8],[4,12],[0,2,4,6,8,10,12,14],[],[],[15],[],[]];
+  $('eGrid').innerHTML=rows.map((r,i)=>`<div class="grow"><b>${r}</b>${Array.from({length:16},(_,s)=>`<i class="${pat[i].includes(s)?(acid?'ac':'on'):''}"></i>`).join('')}</div>`).join('');
+}
+function variant(v){
+  V=v; closeAll(); setupScreen();
+  document.querySelectorAll('#vseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  $('info').innerHTML=INFO[v];
+  if(v==='A') hintOn($('eGear'),'Einstellungen');
+  if(v==='B'){ $('bTempo').hidden=false; $('hostB').hidden=true; $('bTitle').textContent='Tempo'; document.querySelectorAll('#bSeg button').forEach(b=>b.classList.toggle('on',b.dataset.b==='t')); hintOn($('eBpm'),'Tempo antippen'); }
+  if(v==='C'){ $('cTon').hidden=false; $('cTun').hidden=true; $('cBack').hidden=true; $('cTitle').textContent='Klang · ACID'; hintOn($('eKlang'),'Klang'); }
+  if(v==='D') hintOn($('eLcd'),'1 s gedrückt halten');
+}
+document.querySelectorAll('#vseg button').forEach(b=>b.onclick=()=>variant(b.dataset.v));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>variant(V));
+$('veil').onclick=()=>variant(V);
+
+// A
+$('eGear').onclick=()=>{ if(V!=='A') return; $('veil').classList.add('on'); $('shSet').classList.add('on'); setTimeout(()=>hintOn($('aTool')),230); };
+$('aTool').onclick=()=>{ mount('hostA'); $('shSet').classList.remove('on'); $('shTunA').classList.add('on'); hintOn(null); };
+$('aBack').onclick=()=>{ $('shTunA').classList.remove('on'); $('shSet').classList.add('on'); };
+// B
+$('eBpm').onclick=()=>{ if(V!=='B') return; $('ovTempo').classList.add('on'); setTimeout(()=>hintOn($('bStimm')),230); };
+$('bSeg').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; const s=t.dataset.b==='s';
+  document.querySelectorAll('#bSeg button').forEach(b=>b.classList.toggle('on',b===t));
+  $('bTempo').hidden=s; $('hostB').hidden=!s; $('bTitle').textContent=s?'Stimmen':'Tempo'; if(s){ mount('hostB'); hintOn(null); } };
+// C
+const ROOTS=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B','H']; let root=9;
+function roots(){ $('cRoots').innerHTML=ROOTS.map((r,i)=>`<div class="chip${i===root?' on':''}">${r}</div>`).join(''); }
+roots();
+$('eKlang').onclick=()=>{ if(V!=='C') return; $('veil').classList.add('on'); $('shKlang').classList.add('on'); setTimeout(()=>hintOn($('cFork')),230); };
+$('cFork').onclick=()=>{ mount('hostC'); $('cTon').hidden=true; $('cTun').hidden=false; $('cBack').hidden=false; $('cTitle').textContent='Stimmen'; hintOn(null); };
+$('cBack').onclick=()=>{ $('cTon').hidden=false; $('cTun').hidden=true; $('cBack').hidden=true; $('cTitle').textContent='Klang · ACID'; };
+$('cTake').onclick=()=>{ if(lastNote==null) return; root=lastNote; roots(); $('cBack').onclick(); };
+setInterval(()=>{ $('cTake').textContent= lastNote==null?'Als Grundton übernehmen':`${ROOTS[lastNote]} als Grundton übernehmen`; },200);
+// D: lange drücken
+let lpT=null, lpS=0;
+$('eLcd').addEventListener('pointerdown',()=>{ if(V!=='D') return; lpS=performance.now();
+  const step=()=>{ const k=Math.min(1,(performance.now()-lpS)/1000); $('lpBar').style.width=(k*100)+'%';
+    if(k>=1){ $('lpBar').style.width='0'; lpT=null; if(navigator.vibrate) navigator.vibrate(30); mount('hostD'); $('ovEgg').classList.add('on'); hintOn(null); return; }
+    lpT=requestAnimationFrame(step); }; lpT=requestAnimationFrame(step); });
+['pointerup','pointerleave','pointercancel'].forEach(ev=>$('eLcd').addEventListener(ev,()=>{ if(lpT){ cancelAnimationFrame(lpT); lpT=null; $('lpBar').style.width='0'; } }));
+
+variant('A');
+</script>
+</body></html>
