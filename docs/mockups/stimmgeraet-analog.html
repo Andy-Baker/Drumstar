@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stimmgerät analog — Mockup</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+:root{ --bg:#050507; --panel:#16161c; --line:rgba(255,255,255,.1);
+  --blue:#3fa9ff; --blue2:#8fd4ff; --tx:#f4f5f7; --dim:#7d818c;
+  --lcdbg:#04070a; --lcdfg:#5fc2ff; --g:#3fd67a; --y:#ffc247; --r:#ff5a5a; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; background:#020203; color:var(--tx); font:15px/1.35 'Rajdhani',system-ui,sans-serif; }
+body{ padding:12px 12px 40px; max-width:430px; margin:0 auto; }
+h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2px 0 10px; }
+.seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+.seg button{ flex:1; font:700 14px 'Rajdhani'; color:var(--dim); background:none; border:0; border-radius:7px; padding:8px 2px; line-height:1.1; }
+.seg button small{ display:block; font-weight:600; font-size:11.5px; opacity:.8; }
+.seg button.on{ background:#1b2634; color:var(--tx); box-shadow:inset 0 0 0 1px #2c3c50; }
+.seg.s2{ margin-top:6px; }
+.info{ margin:10px 2px 0; font-size:14px; color:#b9c2cf; min-height:58px; }
+.info b{ color:var(--tx); } .info .pro{ color:#8fe0ad; } .info .con{ color:#ff9a9a; }
+
+/* ---------- Telefon mit offenem Sheet ---------- */
+.phone{ position:relative; margin:12px auto 0; width:100%; max-width:390px; height:780px; overflow:hidden; overflow:clip; border-radius:22px; border:1px solid #1d222b; background:#0b0b0f; }
+.tbar{ display:flex; align-items:center; gap:7px; padding:8px 8px 9px; border-bottom:1px solid rgba(63,169,255,.25); filter:blur(2px); opacity:.35; }
+.tbar i{ height:44px; border-radius:8px; background:var(--lcdbg); border:1px solid rgba(63,169,255,.25); flex:1; } .tbar i.s{ flex:none; width:47px; border-radius:50%; }
+.sheet{ position:absolute; left:0; right:0; bottom:0; top:52px; background:#0f1015; border-top:1px solid rgba(63,169,255,.4); border-radius:16px 16px 0 0; padding:12px 14px 18px; overflow:auto; }
+.sh{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:10px; }
+.sh span{ flex:1; }
+.shx,.back{ width:44px; height:44px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue2); font-size:15px; flex:none; display:flex; align-items:center; justify-content:center; padding:0; }
+.uic{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* ---------- Messinstrument ---------- */
+.meter{ position:relative; border-radius:14px; padding:9px; background:var(--bez); box-shadow:0 6px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+#face{ display:block; width:100%; height:auto; border-radius:8px; }
+.meter .scr{ position:absolute; width:9px; height:9px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#9aa0a8,#3a3d44 70%); box-shadow:0 1px 1px rgba(0,0,0,.6); }
+.meter .scr::after{ content:""; position:absolute; left:1px; right:1px; top:4px; height:1px; background:#22252b; transform:rotate(var(--rot,35deg)); }
+.meter .scr.a{ left:5px; top:5px; } .meter .scr.b{ right:5px; top:5px; --rot:-20deg; } .meter .scr.c{ left:5px; bottom:5px; --rot:70deg; } .meter .scr.d{ right:5px; bottom:5px; --rot:10deg; }
+.snd{ position:absolute; right:12px; top:12px; width:44px; height:44px; border:0; background:none; color:var(--sndc); display:flex; align-items:center; justify-content:center; padding:0; z-index:2; opacity:.85; }
+.snd .x{ display:none; } .snd:not(.on) .x{ display:inline; } .snd:not(.on) .w{ display:none; } .snd:not(.on){ opacity:.45; }
+.mic-tag{ position:absolute; left:16px; top:16px; font:600 11px 'JetBrains Mono',monospace; letter-spacing:.08em; color:var(--sndc); opacity:.8; z-index:2; }
+.mic-tag.on{ color:var(--r); opacity:1; } .mic-tag.on::before{ content:"● "; animation:bl 1s steps(2) infinite; }
+@keyframes bl{ 50%{ opacity:.2; } }
+
+/* Gesichter (Farben über Variablen, das SVG nutzt sie) */
+.meter.A{ --bez:linear-gradient(#2a2622,#141210); --face0:#fff3d6; --face1:#f0d9a3; --face2:#c99a52; --print:#2b2118; --red:#c4321e; --grn:#2e8b3e; --ndl:#141210; --ndls:rgba(60,30,0,.35); --cap:#17130f; --lcd:#e9b24a; --lcdbg:#1b140b; --sndc:#5a4632; --glow:rgba(255,190,90,.55); }
+.meter.B{ --bez:linear-gradient(#3a3c42,#1b1c20); --face0:#22252b; --face1:#15171b; --face2:#0b0c0e; --print:#e9e6dc; --red:#ff5a3c; --grn:#46d07a; --ndl:#ff7a1a; --ndls:rgba(0,0,0,.6); --cap:#08090b; --lcd:#ff9a3d; --lcdbg:#120a04; --sndc:#8b8f98; --glow:rgba(255,140,40,.35); }
+.meter.C{ --bez:linear-gradient(#1a2330,#0b0f15); --face0:#0d1824; --face1:#07111b; --face2:#03070b; --print:#5fc2ff; --red:#ff5a5a; --grn:#3fd67a; --ndl:#bfe6ff; --ndls:rgba(0,0,0,.7); --cap:#04070a; --lcd:#5fc2ff; --lcdbg:#02060a; --sndc:#4d6175; --glow:rgba(63,169,255,.45); }
+.meter.C .ndl{ filter:drop-shadow(0 0 3px rgba(95,194,255,.9)); }
+
+.ndl{ will-change:transform; }
+.led{ transition:opacity .08s; }
+.meter.done .flash{ animation:fl .8s ease-out; }
+@keyframes fl{ 0%{ opacity:.9; } 100%{ opacity:0; } }
+
+.st{ text-align:center; font:600 16px 'Rajdhani'; letter-spacing:.06em; color:var(--blue2); min-height:22px; margin-top:8px; }
+.st.ok{ color:var(--g); }
+.hz{ text-align:center; font:12px 'JetBrains Mono',monospace; color:#4d6175; min-height:16px; }
+.strs{ display:grid; grid-template-columns:1.35fr repeat(6,1fr); gap:5px; margin-top:10px; }
+.strs button{ min-height:46px; border-radius:9px; border:1px solid #262a33; background:#121318; color:#c3c8d1; font:700 17px 'Rajdhani'; padding:0; line-height:1; }
+.strs button small{ display:block; font-size:10px; color:var(--dim); margin-top:2px; font-weight:600; }
+.strs button.on{ border-color:var(--blue); color:var(--blue2); background:#0f1823; }
+.strs button.hit{ box-shadow:0 0 0 2px rgba(63,214,122,.55) inset; }
+.bot{ display:flex; align-items:center; gap:6px; margin-top:12px; }
+.ref{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; background:#121318; border:1px solid #262a33; border-radius:10px; padding:4px; }
+.ref button{ width:36px; height:40px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--blue2); font-size:20px; flex:none; }
+.ref span{ flex:1; text-align:center; font:20px 'VT323'; color:var(--lcdfg); } .ref span small{ font:600 11px 'Rajdhani'; color:var(--dim); letter-spacing:.04em; display:block; margin-top:-3px; white-space:nowrap; }
+.mic{ flex:none; min-width:122px; padding:0 14px; height:50px; border-radius:25px; border:2px solid rgba(255,90,90,.45); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; font:700 14px 'Rajdhani'; letter-spacing:.08em; display:flex; align-items:center; justify-content:center; gap:6px; }
+.mic.on{ border-color:var(--r); box-shadow:0 0 20px rgba(255,90,90,.5); }
+.mic .uic{ width:18px; height:18px; }
+.err{ color:#ff9a9a; font-size:13px; margin-top:6px; text-align:center; }
+</style>
+</head><body>
+<h1>Stimmgerät — analoge Nadel</h1>
+<div class="sub">Echte Erkennung (js/tuner.js): „Mikro“ antippen, sonst Demo. Die Nadel hat Masse, Feder und Dämpfung wie ein echtes Drehspul-Instrument: Sie schwingt leicht nach, zittert minimal und fällt ohne Ton gegen den Anschlag links.</div>
+<div class="seg" id="vseg">
+  <button data-v="A" class="on">A<small>Creme, beleuchtet</small></button>
+  <button data-v="B">B<small>Studio schwarz</small></button>
+  <button data-v="C">C<small>Drumstar-Blau</small></button>
+</div>
+<div class="seg s2" id="bseg">
+  <button data-b="vu" class="on">Nadel träge<small>wie VU-Meter (300 ms)</small></button>
+  <button data-b="fast">Nadel flink<small>~150 ms</small></button>
+</div>
+<div class="info" id="info"></div>
+
+<div class="phone">
+  <div class="tbar"><i class="s"></i><i></i><i></i><i class="s"></i></div>
+  <div class="sheet">
+    <div class="sh"><button class="back"><svg class="uic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>Stimmgerät</span><button class="shx">✕</button></div>
+
+    <div class="meter A" id="meter">
+      <i class="scr a"></i><i class="scr b"></i><i class="scr c"></i><i class="scr d"></i>
+      <span class="mic-tag" id="mTag">DEMO</span>
+      <button class="snd on" id="snd" aria-label="Ton bei passender Saite"><svg class="uic" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+      <svg viewBox="0 0 320 214" id="face"></svg>
+    </div>
+    <div class="st" id="st">Saite anschlagen</div>
+    <div class="hz" id="hz"></div>
+
+    <div class="strs" id="strs"></div>
+    <div class="bot">
+      <div class="ref"><button id="refM">−</button><span><span id="refV">440</span><small>KAMMERTON A</small></span><button id="refP">+</button></div>
+      <button class="mic" id="micB"><svg class="uic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>MIKRO</span></button>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+</div>
+
+<script src="../../js/tuner.js?v=5"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','B','H'];
+const STR=[{n:'E',o:2},{n:'A',o:2},{n:'D',o:3},{n:'G',o:3},{n:'H',o:3},{n:'E',o:4}];
+
+/* ---------- Skala zeichnen ---------- */
+// Drehpunkt unter dem Sichtfenster (wie beim echten Drehspul-Instrument), ±50 Cent = ±48°
+const CX=160, CY=236, RS=176, DEG=48, PIN=-55;
+const ang=c=>c/50*DEG, rad=a=>a*Math.PI/180;
+const P=(a,r)=>[CX+r*Math.sin(rad(a)), CY-r*Math.cos(rad(a))];
+const arc=(a1,a2,r)=>{ const [x1,y1]=P(a1,r),[x2,y2]=P(a2,r); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+function drawFace(){
+  let s=`<defs>
+   <radialGradient id="fg" cx="50%" cy="85%" r="85%"><stop offset="0" stop-color="var(--face0)"/><stop offset=".6" stop-color="var(--face1)"/><stop offset="1" stop-color="var(--face2)"/></radialGradient>
+   <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".38" stop-color="#fff" stop-opacity=".05"/><stop offset=".39" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity="0"/></linearGradient>
+   <filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+   <radialGradient id="ledg"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="320" height="214" fill="url(#fg)"/>
+  <rect width="320" height="214" fill="var(--glow)" class="flash" opacity="0"/>`;
+  // Bögen
+  s+=`<path d="${arc(-DEG,DEG,RS)}" stroke="var(--print)" stroke-width="1.4" fill="none"/>`;
+  s+=`<path d="${arc(ang(-5),ang(5),RS-7)}" stroke="var(--grn)" stroke-width="9" fill="none" opacity=".85"/>`;
+  s+=`<path d="${arc(-DEG,ang(-30),RS-4)}" stroke="var(--red)" stroke-width="4" fill="none"/>`;
+  s+=`<path d="${arc(ang(30),DEG,RS-4)}" stroke="var(--red)" stroke-width="4" fill="none"/>`;
+  // Striche
+  for(let c=-50;c<=50;c++){
+    if(c%2 && Math.abs(c)>10) continue;              // fein nur nahe der Mitte
+    const big=c%10===0, mid=c%5===0, a=ang(c), r2=RS+(big?12:mid?8:4);
+    const [x1,y1]=P(a,RS),[x2,y2]=P(a,r2);
+    s+=`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--print)" stroke-width="${big?1.8:mid?1.3:.8}"/>`;
+  }
+  [-50,-40,-30,-20,-10,0,10,20,30,40,50].forEach(c=>{ const [x,y]=P(ang(c),RS+22); s+=`<text x="${x.toFixed(1)}" y="${(y+4).toFixed(1)}" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="${c===0?14:11}" fill="var(--print)" transform="rotate(${ang(c)*0.6} ${x.toFixed(1)} ${y.toFixed(1)})">${Math.abs(c)}</text>`; });
+  s+=`<text x="98" y="153" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="20" fill="var(--print)" opacity=".8">♭</text><text x="222" y="153" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="20" fill="var(--print)" opacity=".8">♯</text>`;
+  s+=`<text x="160" y="96" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="10" letter-spacing="3" fill="var(--print)" opacity=".75">CENT</text>`;
+  s+=`<text x="160" y="128" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="11" letter-spacing="4" fill="var(--print)" opacity=".55">DRUMSTAR · TUNER</text>`;
+  // LEDs ♭ ● ♯
+  s+=`<g class="led" id="lF" style="color:var(--red)" opacity=".15"><circle cx="118" cy="146" r="9" fill="url(#ledg)"/><circle cx="118" cy="146" r="3.2" fill="currentColor"/></g>`;
+  s+=`<g class="led" id="lO" style="color:var(--grn)" opacity=".15"><circle cx="160" cy="146" r="11" fill="url(#ledg)"/><circle cx="160" cy="146" r="4" fill="currentColor"/></g>`;
+  s+=`<g class="led" id="lS" style="color:var(--red)" opacity=".15"><circle cx="202" cy="146" r="9" fill="url(#ledg)"/><circle cx="202" cy="146" r="3.2" fill="currentColor"/></g>`;
+  // Anschlagstift links
+  const [px,py]=P(PIN-1.6,RS-26); s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="2.6" fill="var(--print)" opacity=".7"/>`;
+  // Nadel: Schatten (Licht von unten → Schatten leicht versetzt) + Nadel
+  const L=RS+14, nd=`M${CX-1.6} ${CY} L${CX-.45} ${CY-L} L${CX+.45} ${CY-L} L${CX+1.6} ${CY} Z`;
+  s+=`<g id="nS" transform="rotate(${PIN} ${CX} ${CY})"><path d="${nd}" fill="var(--ndls)" filter="url(#sh)" transform="translate(4 3)"/></g>`;
+  s+=`<g id="nN" class="ndl" transform="rotate(${PIN} ${CX} ${CY})"><path d="${nd}" fill="var(--ndl)"/></g>`;
+  // Abdeckung unten mit Noten-Fenster
+  s+=`<path d="M0 214 L0 182 Q160 150 320 182 L320 214 Z" fill="var(--cap)"/>`;
+  s+=`<path d="M0 182 Q160 150 320 182" stroke="#fff" stroke-opacity=".08" fill="none"/>`;
+  s+=`<rect x="122" y="170" width="76" height="38" rx="5" fill="var(--lcdbg)" stroke="#000" stroke-opacity=".6"/>`;
+  s+=`<text id="nt" x="160" y="199" text-anchor="middle" font-family="VT323" font-size="30" fill="var(--lcd)" opacity=".25">–</text>`;
+  // Glas + Schatten vom Rahmen
+  s+=`<rect width="320" height="214" fill="url(#vg)"/><rect width="320" height="214" fill="url(#gl)"/>`;
+  $('face').innerHTML=s;
+}
+drawFace();
+
+/* ---------- Nadel-Physik: Feder-Masse-Dämpfer ---------- */
+// θ'' = ω²(Ziel−θ) − 2ζω θ'  ·  VU: 99 % in ~300 ms, ~1,5 % Überschwingen
+const BAL={ vu:{w:15.5, z:.8}, fast:{w:30, z:.72} }; let bal=BAL.vu;
+const N={th:PIN, v:0, tgt:PIN, jit:0};
+function needleStep(dt){
+  const n=Math.max(1,Math.ceil(dt/0.004)), h=dt/n;
+  for(let i=0;i<n;i++){
+    const a=bal.w*bal.w*(N.tgt+N.jit-N.th) - 2*bal.z*bal.w*N.v;
+    N.v+=a*h; N.th+=N.v*h;
+    if(N.th<PIN){ N.th=PIN; N.v=-N.v*0.32; }          // Anschlagstift: kleiner Rückprall
+    if(N.th>DEG+7){ N.th=DEG+7; N.v=-N.v*0.32; }
+  }
+  const t=`rotate(${N.th.toFixed(2)} ${CX} ${CY})`;
+  $('nN').setAttribute('transform',t); $('nS').setAttribute('transform',t);
+}
+
+/* ---------- Saiten, Kammerton ---------- */
+let pick='auto';
+$('strs').innerHTML=`<button data-s="auto" class="on">AUTO<small>alle</small></button>`+STR.map((s,i)=>`<button data-s="${i}">${s.n}<small>${i===5?'hoch':i===0?'tief':s.n+s.o}</small></button>`).join('');
+$('strs').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; pick=t.dataset.s; $('strs').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); };
+let ref=440;
+$('refM').onclick=()=>{ ref=Math.max(430,ref-1); $('refV').textContent=ref; };
+$('refP').onclick=()=>{ ref=Math.min(450,ref+1); $('refV').textContent=ref; };
+const sel=()=> pick==='auto'?-1:+pick;
+
+/* ---------- Anzeige ---------- */
+function led(id,on){ $(id).setAttribute('opacity', on?1:.15); }
+function show(r){
+  if(!r){ N.tgt=PIN; led('lF',0); led('lO',0); led('lS',0); $('nt').setAttribute('opacity',.25); $('nt').textContent='–';
+    $('st').textContent='Saite anschlagen'; $('st').classList.remove('ok'); $('hz').textContent=''; $('strs').querySelectorAll('.hit').forEach(x=>x.classList.remove('hit')); return; }
+  const c=Math.max(-56,Math.min(56,r.cents));
+  N.tgt=ang(c);
+  N.jit=r.live? (Math.random()-.5)*0.5 : 0;          // Drehspule zittert minimal mit dem Signal
+  const name=NAMES[((r.tgt%12)+12)%12], oct=Math.floor(r.tgt/12)-1;
+  $('nt').textContent=name+oct; $('nt').setAttribute('opacity', r.live?1:.55);
+  led('lO', r.ok); led('lF', !r.ok&&r.cents<0); led('lS', !r.ok&&r.cents>0);
+  $('st').classList.toggle('ok',r.ok);
+  $('st').textContent= !r.live ? 'nochmal anschlagen' : r.ok?'PASST': Math.abs(r.cents)>50 ? (r.cents<0?'viel zu tief':'viel zu hoch') : (r.cents<0?'zu tief · höher drehen':'zu hoch · lockerer');
+  $('hz').textContent=r.hz.toFixed(1)+' Hz · '+(r.cents>=0.5?'+':r.cents<=-0.5?'−':'±')+Math.abs(r.cents).toFixed(0)+' Cent';
+  $('strs').querySelectorAll('button').forEach(x=>x.classList.toggle('hit', x.dataset.s===String(r.si)));
+}
+
+/* ---------- Demo: synthetische Saite durch dieselbe Erkennung ---------- */
+const DSR=48000, DHOP=2205, demoBuf=new Float32Array(8192); let demo={t0:performance.now(), i:0, off:-30, ph:[]};
+const demoT=new TunerState();
+function demoStep(now){
+  const t=(now-demo.t0)/1000;
+  if(t>5.6){ demo.t0=now; demo.i=(demo.i+1)%6; demo.off=(Math.random()<.5?-1:1)*(15+Math.random()*30); demo.ph=[]; }
+  const pull=Math.max(0,1-Math.max(0,t-1.2)/2.2);
+  const m=TUNE_STR[demo.i]+demo.off*pull/100, f0=ref*Math.pow(2,(m-69)/12), amp=t<4.6?0.3*Math.exp(-t/2.2):0;
+  demoBuf.copyWithin(0, DHOP);
+  for(let i=8192-DHOP;i<8192;i++){ let v=0; for(let h=1;h<=6;h++){ demo.ph[h]=(demo.ph[h]||0)+2*Math.PI*h*f0/DSR; v+=Math.sin(demo.ph[h])/h*(h===1?0.4:1); } demoBuf[i]=amp*v+(Math.random()-.5)*0.003; }
+  return demoT.step(demoBuf, DSR, now/1000, {ref, string:sel()});
+}
+
+/* ---------- Mikro ---------- */
+let mic=null;
+async function micStart(){
+  $('err').textContent='';
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const ctx=new (window.AudioContext||window.webkitAudioContext)(); await ctx.resume();
+    const src=ctx.createMediaStreamSource(st), sp=ctx.createScriptProcessor(2048,1,1), sink=ctx.createGain(); sink.gain.value=0;
+    const N2=Math.round(ctx.sampleRate*2), ring=new Float32Array(N2);
+    mic={st,ctx,ring,N:N2,w:0,filled:0,T:new TunerState(),buf:new Float32Array(8192)};
+    sp.onaudioprocess=e=>{ if(!mic) return; const d=e.inputBuffer.getChannelData(0); for(let i=0;i<d.length;i++){ ring[mic.w]=d[i]; mic.w=(mic.w+1)%N2; } mic.filled=Math.min(N2,mic.filled+d.length); };
+    src.connect(sp); sp.connect(sink); sink.connect(ctx.destination);
+    $('micB').classList.add('on'); $('micB').querySelector('span').textContent='MIKRO AN'; $('mTag').textContent='MIKRO'; $('mTag').classList.add('on');
+  }catch(e){ $('err').textContent='Kein Mikro: '+(e.message||e.name)+' — Demo läuft weiter.'; }
+}
+function micStop(){ if(!mic) return; mic.st.getTracks().forEach(t=>t.stop()); mic.ctx.close(); mic=null;
+  $('micB').classList.remove('on'); $('micB').querySelector('span').textContent='MIKRO'; $('mTag').textContent='DEMO'; $('mTag').classList.remove('on'); demo.t0=performance.now(); }
+$('micB').onclick=()=> mic?micStop():micStart();
+function micStep(now){
+  if(mic.filled<8192) return null;
+  const b=mic.buf, N2=mic.N; let k=(mic.w-8192+N2)%N2;
+  for(let i=0;i<8192;i++){ b[i]=mic.ring[k]; k=(k+1)%N2; }
+  return mic.T.step(b, mic.ctx.sampleRate, now/1000, {ref, string:sel()});
+}
+
+/* ---------- Bing ---------- */
+let sndOn=true; try{ sndOn=localStorage.getItem('mrm44_tunSnd')!=='0'; }catch(e){}
+$('snd').classList.toggle('on',sndOn);
+$('snd').onclick=()=>{ sndOn=!sndOn; $('snd').classList.toggle('on',sndOn); try{ localStorage.setItem('mrm44_tunSnd',sndOn?'1':'0'); }catch(e){} if(sndOn&&mic) bing(mic.ctx); };
+function bing(ctx){
+  const t=ctx.currentTime+0.01, out=ctx.createGain(); out.gain.value=0.22; out.connect(ctx.destination);
+  [[1760,1,0.45],[1760*2.76,0.25,0.18],[1760*5.4,0.08,0.08]].forEach(([f,a,d])=>{
+    const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+0.003); g.gain.setTargetAtTime(0,t+0.006,d/4);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t+d+0.1); });
+  setTimeout(()=>out.disconnect(), 800);
+}
+let frozen=0;
+function done(){
+  const M=$('meter'); M.classList.remove('done'); void M.getBoundingClientRect(); M.classList.add('done');
+  if(navigator.vibrate) navigator.vibrate(35);
+  if(mic&&sndOn){ bing(mic.ctx); frozen=performance.now()+650; }
+}
+
+/* ---------- Schleife: Messung alle ~45 ms, Nadel jedes Bild ---------- */
+let lastM=0, lastF=performance.now();
+function loop(now){
+  if(now-lastM>45){ lastM=now;
+    if(mic&&now<frozen) mic.T.skip(now/1000);
+    else { const r=mic?micStep(now):demoStep(now); show(r); if(r&&r.done) done(); } }
+  needleStep(Math.min(0.05,(now-lastF)/1000)); lastF=now;
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+/* ---------- Varianten ---------- */
+const INFO={
+ A:`<b>A · Creme, beleuchtet.</b> Klassisches Studio-VU (Sifam/Korg GT-12): warmes Licht von unten, schwarze Nadel mit Schatten, Glas, Schrauben.<br><span class="pro">+ sofort „analog“, sehr gut ablesbar</span><br><span class="con">− heller Fleck im dunklen App-Design</span>`,
+ B:`<b>B · Studio schwarz.</b> Schwarzes Zifferblatt, weißer Druck, orange Nadel wie ein Bühnen-Stimmgerät.<br><span class="pro">+ passt ins dunkle Chassis, blendet nicht</span><br><span class="con">− weniger Wärme als A</span>`,
+ C:`<b>C · Drumstar-Blau.</b> Gleiche Mechanik im App-Look: blauer Druck, leuchtende Nadel.<br><span class="pro">+ fügt sich nahtlos ein</span><br><span class="con">− am wenigsten „echtes Gerät“</span>`
+};
+function variant(v){ const M=$('meter'); M.classList.remove('A','B','C'); M.classList.add(v);
+  document.querySelectorAll('#vseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); $('info').innerHTML=INFO[v]; }
+document.querySelectorAll('#vseg button').forEach(b=>b.onclick=()=>variant(b.dataset.v));
+document.querySelectorAll('#bseg button').forEach(b=>b.onclick=()=>{ bal=BAL[b.dataset.b]; document.querySelectorAll('#bseg button').forEach(x=>x.classList.toggle('on',x===b)); });
+variant('A');
+</script>
+</body></html>
