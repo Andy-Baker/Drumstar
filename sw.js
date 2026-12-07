@@ -8,7 +8,7 @@
 //   bei jedem Deploy CACHE hier und alle ?v= in index.html gemeinsam erhöhen (tests/test-sw.py prüft das).
 // - Schriften/Bilder/Samples: Cache zuerst.
 // - Übrige Seiten (Impressum …): stale-while-revalidate. Offline-Fallback nur für Seitenaufrufe.
-const CACHE='mrm44-v144';
+const CACHE='mrm44-v145';
 const OPTIONAL=['./impressum.html','./datenschutz.html','./fonts.css',
   './icons/icon-192.png','./icons/icon-512.png','./icons/logo-drumstar.png',
   './fonts/Rajdhani-Medium.woff','./fonts/Rajdhani-SemiBold.woff','./fonts/Rajdhani-Bold.woff','./fonts/VT323-Regular.woff',
@@ -79,6 +79,13 @@ self.addEventListener('fetch',event=>{
   // App-Dateien und Dateien: Cache zuerst (App-Dateien werden nur über checkUpdate erneuert)
   const isApp=path.startsWith(BASE+'js/') || path.startsWith(BASE+'css/');
   const isFile=/\.(?:woff2?|ttf|png|jpg|jpeg|svg|ico|mp3)$/i.test(url.pathname) || path.startsWith(BASE+'plugins/');  // Plugins (#67): wasm + json
+  // js/css für andere Seiten (Mockups/Testseiten unter docs/): Netz zuerst, nicht cachen — sonst liefert
+  // ignoreSearch einen alten Stand der Datei aus (Stimmgerät-Mockup lief mit altem js/tuner.js, #97)
+  const ref=req.referrer? new URL(req.referrer) : null, fromApp=!ref || ref.origin+ref.pathname===BASE || ref.origin+ref.pathname===IDX;
+  if(isApp && !fromApp){
+    event.respondWith(fetch(req.url,{cache:'no-cache'}).catch(()=>caches.match(req)).then(r=>r||Response.error()));
+    return;
+  }
   if(isApp || isFile){
     event.respondWith(caches.match(req,{ignoreSearch:isApp}).then(c=>c||fetch(req).then(r=>store(req,r))));
     return;

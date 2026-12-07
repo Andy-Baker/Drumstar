@@ -140,15 +140,15 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 .tun-ref{ flex:1; min-width:0; display:flex; align-items:center; gap:6px; background:#121318; border:1px solid #262a33; border-radius:10px; padding:4px; }
 .tun-ref button{ width:36px; height:40px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--blue2); font-size:20px; flex:none; }
 .tun-ref span{ flex:1; text-align:center; font:20px 'VT323'; color:var(--lcdfg); } .tun-ref span small{ font:600 11px 'Rajdhani'; color:var(--dim); letter-spacing:.04em; display:block; margin-top:-3px; white-space:nowrap; }
-.tun-mic{ flex:none; padding:0 14px; height:50px; border-radius:25px; border:2px solid rgba(255,90,90,.45); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; font:700 14px 'Rajdhani'; letter-spacing:.08em; display:flex; align-items:center; justify-content:center; gap:6px; }
+.tun-mic{ flex:none; min-width:122px; padding:0 14px; height:50px; border-radius:25px; border:2px solid rgba(255,90,90,.45); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; font:700 14px 'Rajdhani'; letter-spacing:.08em; display:flex; align-items:center; justify-content:center; gap:6px; }
 .tun-mic.on{ border-color:var(--r); box-shadow:0 0 20px rgba(255,90,90,.5); }
 .tun-mic .uic{ width:18px; height:18px; }
 .tun-lv{ position:absolute; left:12px; top:26px; width:60px; height:3px; background:#0c1218; border-radius:2px; overflow:hidden; }
 .tun-lv i{ display:block; height:100%; width:0; background:linear-gradient(90deg,var(--g) 0 70%,var(--y) 70% 90%,var(--r) 90%); background-size:60px 100%; }
 .tun-wav{ width:100%; margin-top:10px; min-height:42px; border-radius:9px; border:1px solid var(--line); background:var(--panel); color:#9aa0ab; font:600 14px 'Rajdhani'; }
 .tun-wav[hidden]{ display:none; }
-.tun-snd{ width:50px; height:50px; flex:none; border-radius:25px; border:1px solid var(--line); background:var(--panel); color:var(--dim); display:flex; align-items:center; justify-content:center; padding:0; }
-.tun-snd .uic{ width:22px; height:22px; } .tun-snd.on{ color:var(--g); border-color:rgba(63,214,122,.5); }
+.tun-snd{ position:absolute; right:4px; top:24px; width:44px; height:44px; border:0; background:none; color:#4d6175; display:flex; align-items:center; justify-content:center; padding:0; z-index:1; }
+.tun-snd .uic{ width:22px; height:22px; } .tun-snd.on{ color:var(--g); }
 .tun-snd .x{ display:none; } .tun-snd:not(.on) .x{ display:inline; } .tun-snd:not(.on) .w{ display:none; }
 .tun-scr::after{ content:""; position:absolute; inset:0; border-radius:12px; pointer-events:none; box-shadow:inset 0 0 0 2px var(--g), inset 0 0 40px rgba(63,214,122,.45); opacity:0; }
 .tun.done .tun-scr::after{ animation:tdone .7s ease-out; }
@@ -160,7 +160,7 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 </style>
 </head><body>
 <h1>Stimmgerät — wo verstecken?</h1>
-<div class="sub">Vier Einstiege, ein Stimmgerät. Das gelb Blinkende antippen. Die Erkennung läuft wirklich (js/tuner.js, v5): „Mikro“ antippen und Gitarre spielen, sonst läuft eine Demo. Passt die Saite (±5 Cent für 0,4 s), kommt ein Bing (Lautsprecher-Knopf schaltet ihn ab), das Display blinkt grün, das Handy vibriert kurz. „Letzte 10 s sichern“ speichert eine Aufnahme für den Prüfstand.</div>
+<div class="sub">Vier Einstiege, ein Stimmgerät. Das gelb Blinkende antippen. Die Erkennung läuft wirklich (js/tuner.js, v5): „Mikro“ antippen und Gitarre spielen, sonst läuft eine Demo. Passt die Saite (±5 Cent für 0,4 s), kommt ein Bing (Lautsprecher oben rechts im Display schaltet ihn ab), das Display blinkt grün, das Handy vibriert kurz. „Letzte 10 s sichern“ speichert eine Aufnahme für den Prüfstand.</div>
 <div class="seg" id="vseg">
   <button data-v="A" class="on">A<small>Einstellungen</small></button>
   <button data-v="B">B<small>Tempo-Fenster</small></button>
@@ -240,6 +240,7 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 <div id="park" hidden><div class="tuner tun idle" id="tun">
   <div class="tun-scr">
     <span class="tun-tag" id="tTag">DEMO</span><div class="tun-lv"><i id="tLv"></i></div><span class="tun-hz" id="tHz">– Hz</span>
+    <button class="tun-snd on" id="tSnd" aria-label="Ton bei passender Saite"><svg class="uic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <svg class="tun-g" viewBox="0 0 320 180" id="tG"></svg>
     <div class="tun-note" id="tNote">–</div>
     <div class="tun-st" id="tSt">Saite anschlagen</div>
@@ -248,7 +249,6 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
   <div class="tun-strs" id="tStrs"></div>
   <div class="tun-bot">
     <div class="tun-ref"><button id="tRefM">−</button><span><span id="tRef">440</span><small>KAMMERTON A</small></span><button id="tRefP">+</button></div>
-    <button class="tun-snd on" id="tSnd" aria-label="Ton bei passender Saite"><svg class="uic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9l5 6M22 9l-5 6"/></svg></button>
     <button class="tun-mic" id="tMic"><svg class="uic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>MIKRO</span></button>
   </div>
   <button class="tun-wav" id="tWav" hidden>Letzte 10 s sichern (WAV)</button>

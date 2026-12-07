@@ -69,6 +69,17 @@ async def main():
     finally:
       hidden.rename(base); idx.write_text(i0,encoding='utf8'); mainjs.write_text(m0,encoding='utf8')
     await pg.screenshot(path=f'{OUT}/sw.png')
+    # --- Andere Seiten (Mockups unter docs/) bekommen js/ frisch vom Netz, nicht den Cache-Stand (#97)
+    mk=SITE/'docs/sw-test-mockup.html'; tj=SITE/'js/sw-test.js'
+    try:
+      tj.write_text('window.__mk=1;',encoding='utf8'); mk.write_text('<!doctype html><script src="../js/sw-test.js?v=1"></script>',encoding='utf8')
+      murl=URL.rsplit('/',1)[0]+'/docs/sw-test-mockup.html'
+      await pg.goto(murl); await pg.wait_for_timeout(1100)   # http.server: Last-Modified nur sekundengenau (sonst 304)
+      tj.write_text('window.__mk=2;',encoding='utf8'); mk.write_text('<!doctype html><script src="../js/sw-test.js?v=2"></script>',encoding='utf8')
+      await pg.reload(); await pg.wait_for_timeout(300)   # Seite selbst darf noch alt sein, das Skript nicht
+      ok("Mockup-Seite: js/ frisch vom Netz", await pg.evaluate("window.__mk")==2 and await pg.evaluate("!!navigator.serviceWorker.controller"))
+    finally:
+      tj.unlink(missing_ok=True); mk.unlink(missing_ok=True)
     await b.close()
   fails=[r for r in res if r.startswith('FAIL')]
   print(f'\n{len(res)-len(fails)}/{len(res)} bestanden'); sys.exit(1 if fails else 0)
