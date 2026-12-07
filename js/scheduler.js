@@ -67,6 +67,16 @@ function playMetronomeClick(time, accented){
   osc.connect(g).connect(master); // direkt auf master, kein Hall/Delay-Send
   osc.start(time); osc.stop(time+0.06);
 }
+// Stimmgerät (#97): kurzer Glockenton „Saite passt“ (A6 + Glocken-Teiltöne, ~0,45 s), direkt auf master
+function playTuneBing(){
+  if(!audioCtx) return;
+  const t=audioCtx.currentTime+0.01, out=audioCtx.createGain(); out.gain.value=0.25; out.connect(master);
+  [[1760,1,0.45],[1760*2.76,0.25,0.18],[1760*5.4,0.08,0.08]].forEach(([f,a,d])=>{
+    const o=audioCtx.createOscillator(), g=audioCtx.createGain(); o.frequency.value=f;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(a,t+0.003); g.gain.setTargetAtTime(0,t+0.006,d/4);
+    o.connect(g).connect(out); o.start(t); o.stop(t+d+0.1); });
+  setTimeout(()=>out.disconnect(), 900);
+}
 
 function scheduleStep(step,time){
   if(metronomeClickEnabled && recMute<2 && step%4===0) playMetronomeClick(time, step%16===0);

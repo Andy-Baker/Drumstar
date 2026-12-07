@@ -39,6 +39,17 @@ async function ensureMicStream(){
   return micStream;
 }
 
+// Mikro mitlesen (Stimmgerät #97): onChunk(Float32Array) je Block; gibt eine Stopp-Funktion zurück.
+// Voraussetzung: initAudio() und ensureMicStream() sind durch.
+function micTapOpen(onChunk){
+  const src=audioCtx.createMediaStreamSource(micStream), sink=audioCtx.createGain(); sink.gain.value=0;
+  let node;
+  if(useMicWorklet){ node=new AudioWorkletNode(audioCtx,'mic-tap',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]}); node.port.onmessage=e=>onChunk(e.data.d); }
+  else { node=audioCtx.createScriptProcessor(2048,1,1); node.onaudioprocess=ev=>onChunk(new Float32Array(ev.inputBuffer.getChannelData(0))); }
+  src.connect(node).connect(sink).connect(audioCtx.destination);
+  return ()=>{ try{ src.disconnect(); node.disconnect(); sink.disconnect(); }catch(e){} if(node.port) node.port.onmessage=null; else node.onaudioprocess=null; };
+}
+
 // Mikro-Eingang + Lautsprecher-Ausgang: um so viel kommt ein im Takt gespielter/gepfiffener Ton
 // später im Mikro an, als der Klang geplant war (Tempo erkennen, Einpfeifen #55)
 function micLatency(){

@@ -40,8 +40,8 @@ def check_version():
     return ok
 
 def main():
-    pick = sys.argv[1:] or ['audio', 'ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup']
-    if pick == ['schnell']: pick = ['ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup']
+    pick = sys.argv[1:] or ['audio', 'ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'tuner']
+    if pick == ['schnell']: pick = ['ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'tuner']
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='drumstar-test-'))
     site = tmp / 'site'
     shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns('.git', 'tests'))
@@ -65,7 +65,8 @@ def main():
                     'sw': [script, url, str(out), str(site)],
                     'tempo': [script, url, str(out)],
                     'synth': [script, url, str(out)],
-                    'backup': [script, url, str(out)]}.get(name, [script, url])
+                    'backup': [script, url, str(out)],
+                    'tuner': [script, url, str(out)]}.get(name, [script, url])
             print(f'\n=== {name} ===', flush=True)
             results[name] = subprocess.call([sys.executable] + args) == 0
     finally:

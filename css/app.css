@@ -1770,3 +1770,43 @@ html,body{min-height:100%;height:100%;}
 .bk-err{font-size:13px;color:#ff8a8a;padding:4px 2px}
 #bkBody .act.bk-no{border-color:rgba(255,255,255,.12);background:var(--panel);color:var(--dim)}
 #bkBody .act:disabled{opacity:.4}
+
+/* ---------- Stimmgerät (#97, Mockup stimmgeraet-analog.html B) ---------- */
+.toolrow{width:100%;min-height:54px;display:flex;align-items:center;gap:12px;padding:6px 12px;border-radius:10px;border:1px solid rgba(63,169,255,.25);background:#04070a;color:var(--white);text-align:left;font:600 16px 'Rajdhani',sans-serif;cursor:pointer}
+.toolrow .uic{width:22px;height:22px;color:var(--blue-2)} .toolrow span{flex:1} .toolrow small{display:block;color:var(--dim);font-size:13px;font-weight:500} .toolrow .chev{color:var(--dim)}
+#tunSheet{max-height:94vh;overflow:auto}
+#tunSheet .sh .tun-t{flex:1;margin-left:10px}
+#tunSheet .shx{display:flex;align-items:center;justify-content:center;padding:0} #tunSheet .shx .uic{width:20px;height:20px}
+.tun-m{position:relative;border-radius:14px;padding:9px;background:linear-gradient(#3a3c42,#1b1c20);box-shadow:0 6px 18px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);margin-top:4px}
+.tun-face{display:block;width:100%;height:auto;border-radius:8px;font-family:'Rajdhani',sans-serif;font-weight:700}
+.tun-face .tun-pr{stroke:#e9e6dc} .tun-face .tun-tx{fill:#e9e6dc} .tun-face .tun-pin{fill:#e9e6dc;opacity:.7}
+.tun-face .tun-nt{fill:#ff9a3d;font-family:'VT323',monospace;font-weight:400}
+.tun-face .tun-led{transition:opacity .08s}
+.tun-m.done .tun-flash{animation:tunFl .8s ease-out}
+@keyframes tunFl{0%{opacity:.9}100%{opacity:0}}
+.tun-m .scr{position:absolute;width:9px;height:9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#9aa0a8,#3a3d44 70%);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+.tun-m .scr::after{content:"";position:absolute;left:1px;right:1px;top:4px;height:1px;background:#22252b;transform:rotate(var(--rot,35deg))}
+.tun-m .scr.a{left:5px;top:5px} .tun-m .scr.b{right:5px;top:5px;--rot:-20deg} .tun-m .scr.c{left:5px;bottom:5px;--rot:70deg} .tun-m .scr.d{right:5px;bottom:5px;--rot:10deg}
+.tun-tag{position:absolute;left:16px;top:16px;font:600 11px 'JetBrains Mono',monospace;letter-spacing:.08em;color:#ff5a5a;z-index:2}
+.tun-tag.on::before{content:"● ";animation:tunBl 1s steps(2) infinite} @keyframes tunBl{50%{opacity:.2}}
+.tun-snd{position:absolute;right:12px;top:12px;width:44px;height:44px;border:0;background:none;color:#8b8f98;display:flex;align-items:center;justify-content:center;padding:0;z-index:2;opacity:.45;cursor:pointer}
+.tun-snd.on{opacity:.85} .tun-snd .uic{width:22px;height:22px} .tun-snd .x{display:none} .tun-snd:not(.on) .x{display:inline} .tun-snd:not(.on) .w{display:none}
+.tun-st{text-align:center;font:600 16px 'Rajdhani',sans-serif;letter-spacing:.06em;color:var(--blue-2);min-height:22px;margin-top:6px} .tun-st.ok{color:#3fd67a}
+.tun-hz{text-align:center;font:12px 'JetBrains Mono',monospace;color:#4d6175;min-height:16px}
+.tun-strs{display:grid;grid-template-columns:1.35fr repeat(6,1fr);gap:5px;margin-top:8px}
+.tun-strs button{min-height:46px;border-radius:9px;border:1px solid #262a33;background:#121318;color:#c3c8d1;font:700 17px 'Rajdhani',sans-serif;padding:0;line-height:1;cursor:pointer}
+.tun-strs button small{display:block;font-size:10px;color:var(--dim);margin-top:2px;font-weight:600}
+.tun-strs button.on{border-color:var(--blue);color:var(--blue-2);background:#0f1823}
+.tun-strs button.hit{box-shadow:0 0 0 2px rgba(63,214,122,.55) inset}
+.tun-bot{display:flex;align-items:center;gap:6px;margin-top:10px}
+.tun-ref{flex:1;min-width:0;display:flex;align-items:center;gap:6px;background:#121318;border:1px solid #262a33;border-radius:10px;padding:4px}
+.tun-ref button{width:36px;height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--blue-2);font-size:20px;flex:none;cursor:pointer}
+.tun-ref span{flex:1;text-align:center} .tun-ref b{font:400 20px 'VT323',monospace;color:var(--lcd-fg)} .tun-ref small{font:600 11px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:.04em;display:block;margin-top:-3px;white-space:nowrap}
+.tun-ref.off{border-color:rgba(255,194,71,.55)} .tun-ref.off b{color:#ffc247}
+.tun-mic{flex:none;min-width:122px;padding:0 14px;height:50px;border-radius:25px;border:2px solid rgba(255,90,90,.45);background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10);color:#ff9a9a;font:700 14px 'Rajdhani',sans-serif;letter-spacing:.08em;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.tun-mic.on{border-color:#ff5a5a;box-shadow:0 0 20px rgba(255,90,90,.5)} .tun-mic .uic{width:18px;height:18px}
+.tun-err{color:#ff9a9a;font-size:13px;text-align:center;min-height:0}
+/* Easter Egg: Beat-Anzeige 1 s halten → Stimmgerät; Fortschritt füllt die Anzeige */
+.patb{position:relative;overflow:hidden}
+.patb::after{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(255,194,71,.2);pointer-events:none}
+.patb.egg::after{width:100%;transition:width 1s linear}
