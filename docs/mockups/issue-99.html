@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Wah-Test #99</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Rajdhani:wght@500;600;700&family=VT323&display=swap">
+<style>
+/* Testseite #99: Wah-Pedal per Handy-Neigung. Ziel: Gefühl + Klang ausprobieren, kein fertiges UI. */
+:root{color-scheme:dark;--bg:#050507;--chassis:#0e0e13;--chassis-2:#08080b;--panel:#16161c;--inset:#0a0a0d;--blue:#3fa9ff;--blue-2:#8fd4ff;--blue-dim:#1c4666;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--lcd-bg:#04070a;--lcd-fg:#5fc2ff;--line:rgba(255,255,255,.06);--warn:#ff9d7a}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse 70% 40% at 50% -10%,rgba(63,169,255,.10),transparent 60%),linear-gradient(180deg,var(--chassis),var(--chassis-2));min-height:100vh}
+button{font-family:inherit;color:inherit;margin:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#mbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 6px max(12px,env(safe-area-inset-left,0px));background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .sp{flex:1}
+#mbar button{height:28px;padding:0 10px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+main{max-width:480px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:18px}
+.card{background:var(--panel);border-radius:14px;padding:16px;box-shadow:inset 0 1px 0 rgba(255,255,255,.04),0 6px 18px rgba(0,0,0,.4)}
+.lbl{font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-2)}
+.small{font:12px 'JetBrains Mono',monospace;color:var(--dim)}
+</style>
+<div id="mbar"><span>MOCKUP #99 · WAH-TEST</span><span class="sp"></span><button id="fsBtn" aria-label="Vollbild">VOLLBILD</button><button id="notesBtn">NOTIZEN</button></div>
+
+<main>
+
+<style>
+#lcd{background:var(--lcd-bg);border-radius:12px;padding:12px 14px 10px;border:1px solid #0f1c26;box-shadow:inset 0 0 24px rgba(63,169,255,.08)}
+#lcdTop{display:flex;align-items:baseline;gap:12px;font-family:'VT323',monospace;color:var(--lcd-fg)}
+#lcdFreq{font-size:44px;line-height:1;text-shadow:0 0 10px rgba(95,194,255,.45)}
+#lcdState{font-size:22px;padding:0 6px;border:1px solid currentColor;border-radius:4px;opacity:.45}
+#lcdState.on{opacity:1;text-shadow:0 0 8px rgba(95,194,255,.6)}
+#lcdAng{margin-left:auto;font-size:20px;opacity:.75;text-align:right}
+#curveWrap{position:relative;height:92px;margin-top:8px}
+#curve{position:absolute;inset:0;width:100%;height:100%}
+#lcdMsg{font:12px 'JetBrains Mono',monospace;color:var(--warn);margin-top:6px;min-height:16px}
+</style>
+<section id="lcd" aria-live="polite">
+  <div id="lcdTop"><span id="lcdFreq">—</span><span id="lcdState">BYPASS</span><span id="lcdAng">—</span></div>
+  <div id="curveWrap"><canvas id="curve"></canvas></div>
+  <div id="lcdMsg"></div>
+</section>
+
+<style>
+#stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 76px;gap:14px;align-items:stretch}
+#pedalBox{background:var(--inset);border-radius:14px;padding:10px;display:flex;align-items:center;justify-content:center;min-height:230px}
+#pedal{width:100%;max-width:300px;height:auto;overflow:visible}
+#rocker{transition:transform .03s linear}
+#strip{position:relative;border-radius:14px;background:linear-gradient(180deg,#132433,#0b0f15);border:1px solid rgba(63,169,255,.3);touch-action:none;overflow:hidden}
+#strip.off{opacity:.45}
+#stripFill{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(180deg,rgba(63,169,255,.55),rgba(63,169,255,.12));pointer-events:none}
+#stripKnob{position:absolute;left:8px;right:8px;height:6px;border-radius:3px;background:var(--blue-2);box-shadow:0 0 10px var(--blue);pointer-events:none}
+.stripTxt{position:absolute;left:0;right:0;text-align:center;font:700 10px 'JetBrains Mono',monospace;color:var(--blue-2);pointer-events:none}
+#startVeil{position:absolute;inset:0;z-index:5;border-radius:14px;background:rgba(5,5,7,.82);backdrop-filter:blur(4px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:0;color:var(--white);font-size:18px;font-weight:700}
+#startVeil .big{width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#1a3d5c,#0c1e2e);border:2px solid rgba(63,169,255,.6);box-shadow:0 0 22px rgba(63,169,255,.35)}
+#startVeil .big svg{width:36px;height:36px}
+#startVeil.gone{display:none}
+</style>
+<section id="stage">
+  <div id="pedalBox">
+    <svg id="pedal" viewBox="0 0 300 200" aria-label="Wah-Pedal">
+      <defs>
+        <linearGradient id="gBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2f39"/><stop offset="1" stop-color="#101318"/></linearGradient>
+        <linearGradient id="gTop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a414d"/><stop offset="1" stop-color="#1b1f27"/></linearGradient>
+        <pattern id="grip" width="10" height="6" patternUnits="userSpaceOnUse"><rect width="10" height="6" fill="#161a20"/><rect y="0" width="10" height="2.5" fill="#262c35"/></pattern>
+      </defs>
+      <ellipse cx="150" cy="186" rx="128" ry="8" fill="#000" opacity=".55"/>
+      <path d="M30 180 L30 140 Q30 128 44 126 L262 112 Q276 111 276 124 L276 180 Z" fill="url(#gBase)" stroke="#3a414d"/>
+      <path d="M38 132 L268 118" stroke="rgba(255,255,255,.08)"/>
+      <circle id="led" cx="256" cy="150" r="6" fill="#0f2233" stroke="#000"/>
+      <text x="44" y="168" fill="#7d818c" font-family="Rajdhani" font-weight="700" font-size="15" letter-spacing="4">DRUMSTAR · WAH</text>
+      <g id="rocker">
+        <path d="M24 108 L270 70 Q284 68 284 80 L284 88 Q284 96 272 98 L34 128 Q20 130 20 118 Z" fill="url(#gTop)" stroke="#4a525f"/>
+        <path d="M44 112 L262 80 L264 88 L46 120 Z" fill="url(#grip)" opacity=".9"/>
+        <path d="M26 108 L270 72" stroke="rgba(143,212,255,.35)" stroke-width="1.2"/>
+      </g>
+      <circle cx="150" cy="122" r="6" fill="#0a0c10" stroke="#4a525f"/>
+      <text x="22" y="22" fill="#7d818c" font-family="JetBrains Mono" font-size="11">FERSE</text>
+      <text x="278" y="22" fill="#7d818c" font-family="JetBrains Mono" font-size="11" text-anchor="end">SPITZE</text>
+    </svg>
+  </div>
+  <div id="strip" aria-label="Touch-Streifen">
+    <div id="stripFill"></div><div id="stripKnob"></div>
+    <span class="stripTxt" style="top:8px">HELL</span><span class="stripTxt" style="bottom:8px">DUMPF</span>
+  </div>
+  <button id="startVeil"><span class="big"><svg class="i" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>Antippen zum Starten<span class="small">Ton + Neigungssensor</span></button>
+</section>
+
+<style>
+#ctrl{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.rbtn{width:60px;height:60px;border-radius:50%;border:0;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#23262e,#0c0d10);box-shadow:0 3px 0 #000,0 6px 14px rgba(0,0,0,.5),inset 0 0 0 1px rgba(63,169,255,.25)}
+.rbtn.on{background:radial-gradient(circle at 35% 30%,#1a3d5c,#0c1e2e);color:var(--blue-2)}
+#footBtn{flex:1;height:76px;border-radius:38px;border:0;display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px;font-weight:700;letter-spacing:.12em;background:radial-gradient(ellipse at 50% 20%,#2a2f39,#0d0f13);box-shadow:0 4px 0 #000,0 10px 22px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.07)}
+#footBtn .led{width:14px;height:14px;border-radius:50%;background:#0f2233;box-shadow:inset 0 0 0 1px #000}
+#footBtn.on{color:var(--blue-2)}
+#footBtn.on .led{background:var(--blue-2);box-shadow:0 0 12px var(--blue)}
+#footBtn:active{transform:translateY(2px)}
+</style>
+<section id="ctrl">
+  <button class="rbtn" id="playBtn" aria-label="Loop abspielen/stoppen"><svg class="i" viewBox="0 0 24 24" id="playIc"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+  <button id="footBtn" aria-pressed="false"><span class="led"></span>WAH</button>
+  <button class="rbtn" id="calBtnQuick" aria-label="Mittelstellung = jetzt"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
+</section>
+
+<style>
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.seg{display:flex;background:var(--inset);border-radius:10px;padding:3px;gap:3px;flex:1}
+.seg button{flex:1;min-height:44px;border:0;border-radius:8px;background:none;font-size:15px;font-weight:700;color:var(--dim)}
+.seg button.on{background:var(--blue-dim);color:var(--white);box-shadow:inset 0 0 0 1px rgba(63,169,255,.5)}
+.chip{min-height:44px;padding:0 14px;border-radius:10px;border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.08);font-size:15px;font-weight:700;color:var(--blue-2)}
+.chip.on{background:var(--blue);color:#042c53}
+.card h2{margin:0 0 12px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-2)}
+.card + .card{margin-top:0}
+.sub{margin:14px 0 6px;font-size:13px;color:var(--metal);font-weight:600}
+</style>
+<section class="card">
+  <h2>Steuerung</h2>
+  <div class="row"><div class="seg" id="segMode"><button data-v="tilt" class="on">Kippen</button><button data-v="strip">Streifen</button></div></div>
+  <div class="sub" id="relLbl">Streifen loslassen</div>
+  <div class="row"><div class="seg" id="segRel"><button data-v="hold" class="on">Bleibt stehen</button><button data-v="back">Zurück zur Ferse</button></div></div>
+  <div class="sub">Klang zum Testen</div>
+  <div class="row"><div class="seg" id="segSrc"><button data-v="funk" class="on">Funk</button><button data-v="acid">Acid</button><button data-v="pad">Fläche</button></div></div>
+  <div class="row" style="margin-top:10px"><button class="chip" id="drumChip">Drums auch durch den Wah</button></div>
+</section>
+
+<style>
+#calVals{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+#calVals div{background:var(--inset);border-radius:10px;padding:8px 10px}
+#calVals b{display:block;font:24px 'VT323',monospace;color:var(--lcd-fg);font-weight:400}
+.cbtn{flex:1;min-height:48px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font-size:15px;font-weight:700;color:var(--blue-2)}
+</style>
+<section class="card">
+  <h2>Kalibrieren</h2>
+  <div class="small" style="line-height:1.5">Handy halten wie beim Spielen. In Ferse-Stellung „Ferse = jetzt“, nach vorn gekippt „Spitze = jetzt“. Die Richtung ergibt sich daraus.</div>
+  <div id="calVals"><div><span class="small">Jetzt</span><b id="cvNow">—</b></div><div><span class="small">Ferse</span><b id="cvHeel">—</b></div><div><span class="small">Spitze</span><b id="cvToe">—</b></div></div>
+  <div class="row"><button class="cbtn" id="setHeel">Ferse = jetzt</button><button class="cbtn" id="setToe">Spitze = jetzt</button></div>
+  <div class="sub">Achse</div>
+  <div class="row"><div class="seg" id="segAxis"><button data-v="auto" class="on">Auto</button><button data-v="beta">Vor/zurück</button><button data-v="gamma">Seitlich</button></div></div>
+</section>
+
+<style>
+details.card summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:24px;cursor:pointer;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-2)}
+details.card summary::-webkit-details-marker{display:none}
+details.card summary::after{content:'+';font-size:20px}
+details[open].card summary::after{content:'–'}
+.sl{display:grid;grid-template-columns:96px minmax(0,1fr) 76px;align-items:center;gap:10px;margin-top:14px;font-size:15px;font-weight:600;color:var(--metal)}
+.sl output{font:13px 'JetBrains Mono',monospace;color:var(--white);text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:44px;background:none;-webkit-appearance:none;appearance:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue) var(--p,50%),#23262e var(--p,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-9px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e9edf3,#8a909b);box-shadow:0 2px 6px #000}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#23262e}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--blue)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#c7cbd4}
+</style>
+<details class="card" id="setCard">
+  <summary>Klang des Wah</summary>
+  <div class="sub">Charakter</div>
+  <div class="row"><div class="seg" id="segChar"><button data-v="classic" class="on">Klassisch</button><button data-v="vocal">Vokal</button></div></div>
+  <div class="sl"><span>Resonanz</span><input type="range" id="rQ" min="2" max="16" step=".1" value="7"><output id="oQ"></output></div>
+  <div class="sl"><span>Tiefste</span><input type="range" id="rLo" min="200" max="700" step="10" value="380"><output id="oLo"></output></div>
+  <div class="sl"><span>Höchste</span><input type="range" id="rHi" min="1200" max="4000" step="50" value="2200"><output id="oHi"></output></div>
+  <div class="sl"><span>Mix</span><input type="range" id="rMix" min="0" max="1" step=".01" value=".9"><output id="oMix"></output></div>
+  <div class="sl"><span>Reaktion</span><input type="range" id="rRe" min="0" max="1" step=".01" value=".55"><output id="oRe"></output></div>
+</details>
+
+<style>
+#notes{position:fixed;inset:0;z-index:30;background:rgba(5,5,7,.97);overflow:auto;padding:calc(56px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) 40px max(20px,env(safe-area-inset-left,0px));display:none;font-size:16px;color:var(--metal);line-height:1.5}
+#notes.on{display:block}
+#notes .in{max-width:520px;margin:0 auto}
+#notes h3{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--blue-2);margin:20px 0 6px}
+#notes ul{margin:0;padding-left:18px}#notes li{margin:5px 0}
+#notesClose{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:max(14px,env(safe-area-inset-right,0px));width:44px;height:44px;border-radius:10px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);color:var(--blue-2)}
+</style>
+<div id="notes" role="dialog" aria-label="Notizen">
+  <button id="notesClose" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="in">
+    <h3>Was testen</h3>
+    <ul>
+      <li>Fühlt sich Kippen wie ein Pedal an? Welcher Winkelbereich ist angenehm (kalibrieren)?</li>
+      <li>Reaktion: direkt genug, oder zittert es? (Regler „Reaktion“)</li>
+      <li>Hochkant oder quer halten – was liegt besser in der Hand?</li>
+      <li>Kippen gegen Streifen: was ist musikalischer?</li>
+      <li>Klassisch (Cry-Baby-artig) oder Vokal (stärker „sprechend“)?</li>
+    </ul>
+    <h3>Tipps</h3>
+    <ul>
+      <li>Bildschirmdrehung sperren oder „Vollbild“ antippen, sonst dreht das Handy beim Kippen um.</li>
+      <li>Der Bildschirm bleibt während des Tests an (Wake Lock, falls unterstützt).</li>
+      <li>Kein Sensor? Seite direkt im Browser öffnen (https). In eingebetteten Ansichten ist der Sensor oft gesperrt → automatisch Streifen.</li>
+    </ul>
+    <h3>Technik</h3>
+    <ul>
+      <li>Klassisch: Bandpass (BiquadFilter) + Trockensignal, Frequenz exponentiell von Tiefste bis Höchste. Vokal: Peaking-Filter +18 dB auf das ganze Signal.</li>
+      <li>Sensor: <code>deviceorientation</code>, hochkant Achse beta, quer gamma. Position = (Winkel − Ferse) / (Spitze − Ferse), geglättet, dann <code>setTargetAtTime</code>.</li>
+      <li>In Drumstar später: Effekt pro Spur bzw. Performance-Fläche, Bewegungen aufnehmbar (vgl. #15, #37).</li>
+    </ul>
+  </div>
+</div>
+
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={mode:'tilt',rel:'hold',src:'funk',drums:false,axis:'auto',char:'classic',q:7,lo:380,hi:2200,mix:.9,re:.55,on:true,playing:false};
+let cal={heel:55,toe:15};
+try{const c=JSON.parse(localStorage.getItem('ds_wah99_cal')||'null');if(c&&isFinite(c.heel)&&isFinite(c.toe))cal=c}catch(e){}
+let ctx=null,N={},raw=null,gotOri=false,pos=0,stripPos=0,stripActive=false,started=false;
+
+/* ---------- Audio-Aufbau ---------- */
+function initAudio(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  const out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=6;out.connect(ctx.destination);
+  const master=ctx.createGain();master.gain.value=.8;master.connect(out);
+  const wahIn=ctx.createGain(),bp=ctx.createBiquadFilter(),wet=ctx.createGain(),dry=ctx.createGain();
+  wahIn.connect(bp);bp.connect(wet);wet.connect(master);wahIn.connect(dry);dry.connect(master);
+  const syn=ctx.createGain();syn.connect(wahIn);
+  const drum=ctx.createGain();drum.gain.value=.9;
+  const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.2)}
+  N={out,master,wahIn,bp,wet,dry,syn,drum,noise,curve};
+  routeDrums();applyWah(true);
+}
+function routeDrums(){if(!ctx)return;N.drum.disconnect();N.drum.connect(S.drums?N.wahIn:N.master)}
+function applyWah(now){
+  if(!ctx)return;const t=ctx.currentTime,tc=now?0:.02;
+  const {bp,wet,dry}=N;
+  if(S.char==='classic'){bp.type='bandpass';bp.Q.setTargetAtTime(S.q,t,tc);
+    wet.gain.setTargetAtTime(S.on?S.mix*(1+S.q*.32):0,t,tc);dry.gain.setTargetAtTime(S.on?1-S.mix*.85:1,t,tc)}
+  else{bp.type='peaking';bp.gain.setTargetAtTime(18,t,tc);bp.Q.setTargetAtTime(S.q*.7,t,tc);
+    wet.gain.setTargetAtTime(S.on?.42:0,t,tc);dry.gain.setTargetAtTime(S.on?0:1,t,tc)}
+}
+
+/* ---------- Test-Klänge (Loop) ---------- */
+const BPM={funk:96,acid:124,pad:90};
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,a,peak,dec,len){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setTargetAtTime(0,t+len,dec)}
+function chord(t,notes,len,vel){
+  const sh=ctx.createWaveShaper();sh.curve=N.curve;const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;
+  const g=ctx.createGain();sh.connect(lp);lp.connect(g);g.connect(N.syn);env(g,t,.004,.11*vel,.03,len);
+  notes.forEach((m,k)=>{for(const det of[-7,7]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);o.detune.value=det;
+    const og=ctx.createGain();og.gain.value=.5;o.connect(og);og.connect(sh);const st=t+k*.006;o.start(st);o.stop(t+len+.25)}});
+}
+function bass(t,m,len,type='square',cut=700,q=1,vel=1){
+  const o=ctx.createOscillator();o.type=type;o.frequency.value=hz(m);
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.Q.value=q;lp.frequency.setValueAtTime(cut*2.2,t);lp.frequency.setTargetAtTime(cut,t,.05);
+  const g=ctx.createGain();o.connect(lp);lp.connect(g);g.connect(N.syn);env(g,t,.003,.22*vel,.025,len);o.start(t);o.stop(t+len+.2);
+}
+function kick(t){const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(42,t+.12);
+  g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.35);o.connect(g);g.connect(N.drum);o.start(t);o.stop(t+.4)}
+function nz(t,f,dec,v,type='highpass'){const s=ctx.createBufferSource();s.buffer=N.noise;const fl=ctx.createBiquadFilter();fl.type=type;fl.frequency.value=f;
+  const g=ctx.createGain();g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+dec);s.connect(fl);fl.connect(g);g.connect(N.drum);s.start(t,Math.random()*.5);s.stop(t+dec+.05)}
+function snare(t){nz(t,1800,.18,.45,'bandpass');const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=190;g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(g);g.connect(N.drum);o.start(t);o.stop(t+.12)}
+const E9=[52,56,62,66,71];
+const FUNK={st:{0:[1,.12],3:[.55,.05],6:[1,.1],8:[.6,.05],10:[1,.16],13:[.55,.05],14:[1,.09]},bs:{0:40,3:40,5:50,6:40,10:43,11:44,12:45,14:47}};
+const ACID=[45,45,57,45,48,45,43,45,45,52,45,55,45,48,50,52],ACIDG=[1,1,0,1,1,0,1,1,1,1,0,1,1,1,0,1],ACIDA=[1,0,0,0,1,0,0,1,0,0,0,1,0,0,1,0];
+const PAD=[[52,55,59,62,66],[48,52,55,59,62]];
+function step(i,t){
+  const sd=60/BPM[S.src]/4,s=i%16,bar=Math.floor(i/16);
+  if(S.src==='funk'){const st=FUNK.st[s];if(st)chord(t,E9,st[1],st[0]);if(FUNK.bs[s])bass(t,FUNK.bs[s],sd*.8);
+    if(s===0||s===7||s===10)kick(t);if(s===4||s===12)snare(t);nz(t,7000,s%2?.03:.05,s%4===2?.22:.12)}
+  else if(S.src==='acid'){if(ACIDG[s])bass(t,ACID[s],sd*(ACIDG[(s+1)%16]?.95:.6),'sawtooth',900+ACIDA[s]*700,9,ACIDA[s]?1.15:.85);
+    if(s%4===0)kick(t);if(s===4||s===12)nz(t,2200,.12,.3,'bandpass');if(s%2===0)nz(t,8000,.03,.14)}
+  else{if(s===0){const L=sd*16-.05;PAD[bar%2].forEach(m=>{for(const det of[-9,0,9]){const o=ctx.createOscillator();o.type='sawtooth';o.frequency.value=hz(m);o.detune.value=det;
+      const g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.035,t+.25);g.gain.setValueAtTime(.035,t+L-.3);g.gain.linearRampToValueAtTime(0,t+L+.2);
+      o.connect(g);g.connect(N.syn);o.start(t);o.stop(t+L+.3)}})}
+    if(s===0||s===8)kick(t);if(s===8)nz(t,2200,.2,.2,'bandpass');nz(t,9000,.025,.07)}
+}
+let next=0,idx=0,timer=null;
+function sched(){while(next<ctx.currentTime+.12){step(idx,next);next+=60/BPM[S.src]/4;idx++}}
+function play(on){if(!ctx)return;S.playing=on;$('playBtn').classList.toggle('on',on);
+  $('playIc').innerHTML=on?'<rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/>':'<path d="M8 5v14l11-7z" fill="currentColor"/>';
+  clearInterval(timer);if(on){ctx.resume();next=ctx.currentTime+.06;idx=0;timer=setInterval(sched,25);sched()}}
+
+/* ---------- Sensor ---------- */
+function scrAngle(){const a=(screen.orientation&&screen.orientation.angle)??window.orientation??0;return((a%360)+360)%360}
+function axis(){return S.axis!=='auto'?S.axis:(scrAngle()%180===0?'beta':'gamma')}
+function onOri(e){if(e.beta==null&&e.gamma==null)return;gotOri=true;raw=axis()==='beta'?e.beta:e.gamma}
+async function initSensor(){
+  window.addEventListener('deviceorientation',onOri);
+  try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
+  setTimeout(()=>{if(!gotOri){$('lcdMsg').textContent='Kein Neigungssensor – Streifen aktiv (Seite direkt im Browser öffnen)';setSeg('segMode','strip')}},1500);
+}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started)wake()});
+
+/* ---------- Touch-Streifen ---------- */
+const strip=$('strip');
+function stripAt(e){const r=strip.getBoundingClientRect();stripPos=Math.min(1,Math.max(0,1-(e.clientY-r.top)/r.height))}
+strip.addEventListener('pointerdown',e=>{if(!started)return;strip.setPointerCapture(e.pointerId);stripActive=true;stripAt(e)});
+strip.addEventListener('pointermove',e=>{if(stripActive)stripAt(e)});
+const up=()=>{if(!stripActive)return;stripActive=false;if(S.rel==='back')stripPos=0};
+strip.addEventListener('pointerup',up);strip.addEventListener('pointercancel',up);
+
+/* ---------- Schleife: Position → Filter + Anzeige ---------- */
+const cv=$('curve'),cx=cv.getContext('2d');let fA=null,mA,pA;
+function drawCurve(f){
+  const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  const n=Math.max(60,Math.floor(W/3));if(!fA||fA.length!==n){fA=new Float32Array(n);mA=new Float32Array(n);pA=new Float32Array(n);for(let i=0;i<n;i++)fA[i]=60*Math.pow(10000/60,i/(n-1))}
+  cx.strokeStyle='rgba(95,194,255,.12)';cx.lineWidth=1;for(const g of[100,1000,10000]){const x=Math.log(g/60)/Math.log(10000/60)*W;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke()}
+  let mags;if(ctx){N.bp.getFrequencyResponse(fA,mA,pA);mags=mA}
+  cx.beginPath();for(let i=0;i<n;i++){let db=0;if(mags){const w=N.wet.gain.value,dr=N.dry.gain.value;db=20*Math.log10(Math.max(1e-4,Math.abs(mags[i]*w+dr)))}
+    const y=H*.62-db*(H/44);i?cx.lineTo(i/(n-1)*W,y):cx.moveTo(0,y)}
+  cx.strokeStyle='#5fc2ff';cx.lineWidth=2;cx.shadowColor='#3fa9ff';cx.shadowBlur=8;cx.stroke();cx.shadowBlur=0;
+  const x=Math.log(f/60)/Math.log(10000/60)*W;cx.fillStyle='rgba(95,194,255,.18)';cx.fillRect(x-1,0,2,H);
+  cx.fillStyle='rgba(95,194,255,.5)';cx.font='11px JetBrains Mono';cx.fillText('100',Math.log(100/60)/Math.log(10000/60)*W+3,H-3);cx.fillText('1k',Math.log(1000/60)/Math.log(10000/60)*W+3,H-3);
+}
+function loop(){
+  let target=pos;
+  if(stripActive||S.mode==='strip')target=stripPos;
+  else if(raw!=null&&cal.toe!==cal.heel)target=Math.min(1,Math.max(0,(raw-cal.heel)/(cal.toe-cal.heel)));
+  const kk=.05+S.re*.6;pos+=(target-pos)*kk;
+  const f=S.lo*Math.pow(S.hi/S.lo,pos);
+  if(ctx)N.bp.frequency.setTargetAtTime(f,ctx.currentTime,.008+(1-S.re)*.03);
+  $('lcdFreq').textContent=f>=1000?(f/1000).toFixed(2)+' kHz':Math.round(f)+' Hz';
+  $('lcdAng').textContent=raw!=null?axis()+' '+Math.round(raw)+'°':'—';
+  $('cvNow').textContent=raw!=null?Math.round(raw)+'°':'—';
+  $('rocker').setAttribute('transform','rotate('+(-7+pos*14).toFixed(2)+' 150 122)');
+  $('stripFill').style.height=(pos*100)+'%';$('stripKnob').style.bottom='calc('+(pos*100)+'% - 3px)';
+  $('led').setAttribute('fill',S.on?'#8fd4ff':'#0f2233');
+  drawCurve(f);requestAnimationFrame(loop);
+}
+
+/* ---------- Bedienung ---------- */
+function setSeg(id,v){const el=$(id);el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  ({segMode:()=>{S.mode=v;strip.classList.toggle('off',v==='tilt');$('relLbl').textContent=v==='tilt'?'Streifen loslassen (übersteuert Kippen, solange gedrückt)':'Streifen loslassen'},
+    segRel:()=>S.rel=v,segSrc:()=>{S.src=v;if(S.playing)play(true)},segAxis:()=>S.axis=v,segChar:()=>{S.char=v;applyWah()}})[id]()}
+['segMode','segRel','segSrc','segAxis','segChar'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(id,b.dataset.v)}));
+function showCal(){$('cvHeel').textContent=Math.round(cal.heel)+'°';$('cvToe').textContent=Math.round(cal.toe)+'°';try{localStorage.setItem('ds_wah99_cal',JSON.stringify(cal))}catch(e){}}
+$('setHeel').onclick=()=>{if(raw!=null){cal.heel=raw;showCal();buzz()}};
+$('setToe').onclick=()=>{if(raw!=null){cal.toe=raw;showCal();buzz()}};
+$('calBtnQuick').onclick=()=>{if(raw==null)return;const span=cal.toe-cal.heel||-40;cal.heel=raw-span/2;cal.toe=raw+span/2;showCal();buzz()};
+function buzz(){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+$('footBtn').onclick=()=>{if(!started)return start();S.on=!S.on;$('footBtn').classList.toggle('on',S.on);$('footBtn').setAttribute('aria-pressed',S.on);$('lcdState').textContent=S.on?'WAH':'BYPASS';$('lcdState').classList.toggle('on',S.on);applyWah();buzz()};
+$('playBtn').onclick=()=>{if(!started)return start();play(!S.playing)};
+$('drumChip').onclick=()=>{S.drums=!S.drums;$('drumChip').classList.toggle('on',S.drums);routeDrums()};
+const sliders=[['rQ','oQ','q',v=>v.toFixed(1)],['rLo','oLo','lo',v=>v+' Hz'],['rHi','oHi','hi',v=>(v/1000).toFixed(2)+' kHz'],['rMix','oMix','mix',v=>Math.round(v*100)+' %'],['rRe','oRe','re',v=>v<.33?'träge':v<.7?'mittel':'direkt']];
+sliders.forEach(([r,o,key,fmt])=>{const el=$(r);const up=()=>{const v=+el.value;S[key]=v;$(o).textContent=fmt(v);el.style.setProperty('--p',((v-el.min)/(el.max-el.min)*100)+'%');applyWah()};el.addEventListener('input',up);up()});
+$('notesBtn').onclick=()=>$('notes').classList.add('on');$('notesClose').onclick=()=>$('notes').classList.remove('on');
+$('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock(scrAngle()%180===0?'portrait':'landscape')}catch(e){}};
+async function start(){if(started)return;started=true;$('startVeil').classList.add('gone');initAudio();await ctx.resume();initSensor();wake();
+  $('footBtn').classList.add('on');$('lcdState').classList.add('on');$('lcdState').textContent='WAH';play(true)}
+$('startVeil').onclick=start;
+strip.classList.add('off');showCal();loop();
+}
+</script>
+</body>
+</html>
