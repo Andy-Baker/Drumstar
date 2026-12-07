@@ -21,9 +21,9 @@ let TUNE_FMIN=55, TUNE_FMAX=1100, TUNE_FS=6000;
 const TUNE_LP_H=3.5, TUNE_WF=4096;
 let TUNE_REFINE='spec', TUNE_SPW=4096, TUNE_SPN=16384;   // Feinmessung: 'spec' (Spektrum) | 'nsdf'
 const TUNE_ON=0.85, TUNE_KEEP=0.6, TUNE_MIN_RMS=0.0008, TUNE_HOLD=1.5;
-// Saite passt (Bestätigungston): ±TUNE_OK Cent für TUNE_DONE_T s am Stück; erneut erst nach neuem Anschlag,
-// anderer Note, Pause > TUNE_GAP s oder wenn sie wieder über ±TUNE_REARM Cent wandert
-const TUNE_OK=5, TUNE_DONE_T=0.4, TUNE_REARM=8, TUNE_GAP=0.35, TUNE_HIT=2.5;  // TUNE_HIT: Pegelsprung = neuer Anschlag
+// Saite passt (Bestätigungston): ±TUNE_OK Cent, TUNE_DONE_T s lang nicht über ±TUNE_SLIP gewandert (kurze Aussetzer
+// der Messung zählen nicht); erneut erst nach neuem Anschlag, anderer Note, Pause > TUNE_GAP s oder über ±TUNE_REARM Cent
+const TUNE_OK=5, TUNE_SLIP=7, TUNE_DONE_T=0.4, TUNE_REARM=8, TUNE_GAP=0.35, TUNE_HIT=2.5;  // TUNE_HIT: Pegelsprung = neuer Anschlag
 
 const _tuneFir={};
 function tuneFir(ds){                          // Tiefpass für Faktor ds, Hann-gefensterter Sinc
@@ -155,11 +155,11 @@ TunerState.prototype.step=function(buf, sr, t, o){
   // Sprung um eine Oktave bei gehaltenem Ton = Ausrutscher, verwerfen
   if(hz&&this.lock&&this.hz){ const d=Math.abs(12*Math.log2(hz/this.hz)); if(d>10.5&&d<13.5&&r.clarity<0.93){ hz=null; } }
   if(!hz){
-    this.lock=false; this.hist=[]; this.okT=null;
+    this.lock=false; this.hist=[];
     if(this.out&&t-this.lastT<TUNE_HOLD) return Object.assign({}, this.out, {live:false});
     this.out=null; return null;
   }
-  if(t-this.lastT>TUNE_GAP) this.done=false;     // Pause = neuer Ton
+  if(t-this.lastT>TUNE_GAP){ this.done=false; this.okT=null; }     // Pause = neuer Ton
   this.lock=true; this.lastT=t;
   this.hist.push(hz); if(this.hist.length>3) this.hist.shift();
   const s=this.hist.slice().sort((a,b)=>a-b), f=s[s.length>>1];
@@ -182,8 +182,8 @@ TunerState.prototype.step=function(buf, sr, t, o){
   const ac=Math.abs(this.cents), ok=ac<TUNE_OK;
   let done=false;
   if(ac>TUNE_REARM) this.done=false;
-  if(!ok) this.okT=null; else if(this.okT==null) this.okT=t;
-  if(ok&&!this.done&&t-this.okT>=TUNE_DONE_T){ this.done=true; done=true; }
+  if(ac>TUNE_SLIP) this.okT=null; else if(ok&&this.okT==null) this.okT=t;
+  if(ok&&!this.done&&this.okT!=null&&t-this.okT>=TUNE_DONE_T){ this.done=true; done=true; }
   this.out={hz:f, tgt, cents:this.cents, si, live:true, ok, clarity:r.clarity};
   if(done) return Object.assign({}, this.out, {done:true});
   return this.out;

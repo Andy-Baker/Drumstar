@@ -8,14 +8,17 @@
 const B=require('./tuner-bench.js');
 const SR=48000, HOP=2205, BUFN=8192;
 
+// drop: Anteil Bilder, in denen die Messung aussetzt (echte Mikros: Raum, Schaben, Griffgeräusche)
+let DROP=0, dseed=3; const drnd=()=>{ dseed=(dseed*16807)%2147483647; return dseed/2147483647; };
 function bings(x){
-  const T=new TunerState(), out=[];
+  const T=new TunerState(DROP? (b,sr,o)=>{ const r=tunerPitch(b,sr,o); return drnd()<DROP? Object.assign({},r,{hz:null}) : r; } : undefined), out=[];
   for(let e=BUFN; e<=x.length; e+=HOP){ const r=T.step(x.subarray(e-BUFN,e), SR, e/SR, {ref:440}); if(r&&r.done) out.push({e, r}); }
   return out;
 }
 const tc=(c,e)=>{ const k=e-1-c.at; return k>=0&&k<c.truth.length? c.truth[k] : null; };
 const ct=(f,m)=>(69+12*Math.log2(f/440)-m)*100;
 
+for(const D of [0,0.25]){ DROP=D; dseed=3;
 let n=0, fals=0, dbl=0, miss=0, want=0, got=0; const bad=[];
 for(const c of B.allCases()){
   n++;
@@ -38,7 +41,7 @@ for(let si=0; si<6; si++) for(const mic of Object.keys(B.MICS)){
   const off=Math.round(2.5*SR), x=new Float32Array(off+b.x.length); x.set(a.x); for(let i=0;i<b.x.length;i++) x[off+i]+=b.x[i];  // erste klingt weiter
   reN++; const k=bings(x).length; if(k===2) re++; else bad.push(`Nachanschlag ${mic} S${si+1}: ${k} Töne`);
 }
-console.log(`Fälle ${n} · Ton erwartet ${want}, gekommen ${got} · falsch ${fals} · doppelt ${dbl} · verpasst ${miss} · Nachanschlag ${re}/${reN}`);
+console.log(`Aussetzer ${D*100} %: Fälle ${n} · Ton erwartet ${want}, gekommen ${got} · falsch ${fals} · doppelt ${dbl} · verpasst ${miss} · Nachanschlag ${re}/${reN}`);
 if(bad.length) console.log(bad.slice(0,30).join('\n'));
-const fail= fals>0 || dbl>0 || miss>Math.ceil(want*0.1) || re<reN;
-process.exit(fail?1:0);
+if(fals>0 || dbl>0 || miss>Math.ceil(want*0.1) || re<reN-(D?Math.ceil(reN*0.1):0)) process.exitCode=1;   // mit Aussetzern darf mal einer fehlen
+}
