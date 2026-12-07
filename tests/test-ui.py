@@ -27,7 +27,7 @@ async def main():
     h=await pg.evaluate("document.querySelector('#patternList .pattern-row').offsetHeight"); ok('Zeilenhöhe ≥ 56', h>=56, h)
     # #44/#45: Leiste oben (Neuer Beat · Import · Export), ganzes Fenster scrollt statt nur der Liste
     r=await pg.evaluate("(()=>{ const t=document.getElementById('pbTop'), o=document.getElementById('patternsOverlay'), l=document.getElementById('patternList'), c=document.getElementById('pbCard');\n      return {ids:[...t.querySelectorAll('button')].map(b=>b.id).join(), exp:document.getElementById('patternExportAllBtn').textContent.trim(), above:t.getBoundingClientRect().bottom<=c.getBoundingClientRect().top, listOwn:l.scrollHeight>l.clientHeight+1, ovScroll:o.scrollHeight>o.clientHeight}; })()")
-    ok('Beats: Leiste oben Neuer Beat · Import · Export über der Karte', r['ids']=='pbNewBtn,patternImportBtn,patternExportAllBtn' and r['exp']=='Export' and r['above'], r)
+    ok('Beats: Leiste oben Neuer Beat · Import · Export · Backup über der Karte', r['ids']=='pbNewBtn,patternImportBtn,patternExportAllBtn,pbBackupBtn' and r['exp']=='Export' and r['above'], r)
     ok('Beats: Liste ohne eigenen Scrollbereich, Fenster scrollt', not r['listOwn'] and r['ovScroll'], r)
     await pg.click('#patternList .pattern-row:nth-child(2) .prow-top .prow-btn:last-child'); await pg.wait_for_timeout(200)
     ok('⋯ klappt Aktionen auf (inkl. Teilen)', await pg.evaluate("[...document.querySelectorAll('#patternList .pattern-row.open .prow-more .act')].map(b=>b.textContent).join(',')")=='Duplizieren,Umbenennen,Aufteilen,Exportieren,Teilen,Löschen')

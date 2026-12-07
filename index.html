@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MRM-44 — Mobile Rhythm Machine</title>
 <link rel="stylesheet" href="./fonts.css">
-<link rel="stylesheet" href="./css/app.css?v=143">
+<link rel="stylesheet" href="./css/app.css?v=144">
 
 
 <!-- Drumstar PWA -->
@@ -111,6 +111,7 @@
           <button id="pbNewBtn"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Beat</button>
           <button id="patternImportBtn" class="pbIo" title="Beats aus JSON-Datei laden"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Import</button>
           <button id="patternExportAllBtn" class="pbIo" title="Alle Beats als JSON-Datei sichern"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 13v7M15 17l3 3 3-3"/></svg>Export</button>
+          <button id="pbBackupBtn" class="pbIo" title="Alles sichern oder wiederherstellen (Beats, Songs, Samples, Sets)"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Backup</button>
           <input type="file" id="patternImportInput" accept="application/json,.json" style="display:none;">
         </div>
         <div id="patternIOStatus"></div>
@@ -545,6 +546,7 @@
   <div class="hl" id="rhScope"></div><div class="rh-list" id="rhList"></div></div>
 <div class="sheet" id="trSheet" role="dialog" aria-label="Spur"></div>
 <div class="sheet" id="shSheet" role="dialog" aria-label="Teilen"></div>
+<div class="sheet" id="bkSheet" role="dialog" aria-label="Backup"><div class="sh"><span id="bkT">Backup</span><button class="shx" id="bkX" aria-label="Schließen">✕</button></div><div id="bkBody"></div><input type="file" id="bkFile" accept=".zip,application/zip" style="display:none;"></div>
 <div id="hmToast" role="status" aria-live="polite"><span></span><button type="button">Rückgängig</button></div>
 <div class="sheet" id="prSheet"><div class="sh"><span id="prShT"></span><button class="shx" id="prShX" aria-label="Schließen">✕</button></div><div id="prShRows"></div></div>
 <div class="sheet" id="fillSheet"><div class="sh"><span>Fill · Drums</span><button class="shx" id="fillX" aria-label="Schließen">✕</button></div>
@@ -570,42 +572,43 @@
       </div>
 </div>
 
-<script src="./js/base.js?v=143"></script>
-<script src="./js/audio.js?v=143"></script>
-<script src="./js/fx.js?v=143"></script>
-<script src="./js/voices.js?v=143"></script>
-<script src="./js/events.js?v=143"></script>
-<script src="./js/kits.js?v=143"></script>
-<script src="./js/tracks.js?v=143"></script>
-<script src="./js/controls.js?v=143"></script>
-<script src="./js/harmony.js?v=143"></script>
-<script src="./js/editor.js?v=143"></script>
-<script src="./js/sheets.js?v=143"></script>
-<script src="./js/sample-track.js?v=143"></script>
-<script src="./js/wav-export.js?v=143"></script>
-<script src="./js/sampler-werk.js?v=143"></script>
-<script src="./js/sampler.js?v=143"></script>
-<script src="./js/wclap.js?v=143"></script>
-<script src="./js/synth.js?v=143"></script>
-<script src="./js/synth-ui.js?v=143"></script>
-<script src="./js/mixer.js?v=143"></script>
-<script src="./js/sample-editor.js?v=143"></script>
-<script src="./js/sample-fx.js?v=143"></script>
-<script src="./js/storage.js?v=143"></script>
-<script src="./js/beats.js?v=143"></script>
-<script src="./js/spuren.js?v=143"></script>
-<script src="./js/rhythmen.js?v=143"></script>
-<script src="./js/pianoroll.js?v=143"></script>
-<script src="./js/sampler-tasten.js?v=143"></script>
-<script src="./js/scheduler.js?v=143"></script>
-<script src="./js/audio-reset.js?v=143"></script>
-<script src="./js/transport-ui.js?v=143"></script>
-<script src="./js/tempo-detect.js?v=143"></script>
-<script src="./js/pitch.js?v=143"></script>
-<script src="./js/einpfeifen.js?v=143"></script>
-<script src="./js/teilen.js?v=143"></script>
-<script src="./js/teilen-ui.js?v=143"></script>
-<script src="./js/main.js?v=143"></script>
+<script src="./js/base.js?v=144"></script>
+<script src="./js/audio.js?v=144"></script>
+<script src="./js/fx.js?v=144"></script>
+<script src="./js/voices.js?v=144"></script>
+<script src="./js/events.js?v=144"></script>
+<script src="./js/kits.js?v=144"></script>
+<script src="./js/tracks.js?v=144"></script>
+<script src="./js/controls.js?v=144"></script>
+<script src="./js/harmony.js?v=144"></script>
+<script src="./js/editor.js?v=144"></script>
+<script src="./js/sheets.js?v=144"></script>
+<script src="./js/sample-track.js?v=144"></script>
+<script src="./js/wav-export.js?v=144"></script>
+<script src="./js/sampler-werk.js?v=144"></script>
+<script src="./js/sampler.js?v=144"></script>
+<script src="./js/wclap.js?v=144"></script>
+<script src="./js/synth.js?v=144"></script>
+<script src="./js/synth-ui.js?v=144"></script>
+<script src="./js/mixer.js?v=144"></script>
+<script src="./js/sample-editor.js?v=144"></script>
+<script src="./js/sample-fx.js?v=144"></script>
+<script src="./js/storage.js?v=144"></script>
+<script src="./js/beats.js?v=144"></script>
+<script src="./js/spuren.js?v=144"></script>
+<script src="./js/rhythmen.js?v=144"></script>
+<script src="./js/pianoroll.js?v=144"></script>
+<script src="./js/sampler-tasten.js?v=144"></script>
+<script src="./js/scheduler.js?v=144"></script>
+<script src="./js/audio-reset.js?v=144"></script>
+<script src="./js/transport-ui.js?v=144"></script>
+<script src="./js/tempo-detect.js?v=144"></script>
+<script src="./js/pitch.js?v=144"></script>
+<script src="./js/einpfeifen.js?v=144"></script>
+<script src="./js/teilen.js?v=144"></script>
+<script src="./js/teilen-ui.js?v=144"></script>
+<script src="./js/backup.js?v=144"></script>
+<script src="./js/main.js?v=144"></script>
 
 <script>
 // Drumstar PWA service worker
