@@ -50,7 +50,7 @@ const MICS={
 // Fälle: jede Saite, verstimmt; manche weit daneben (andere Note), manche mit Wirbel-Drehen
 function makeCase(si, mic, kind){
   const m=STR[si];
-  const off= kind==='weit'? rr(1.6,3.2)*(rnd()<.5?-1:1)*100 : kind==='fein'? rr(-12,12) : rr(-45,45);
+  const off= kind==='stimmt'? rr(-2,2) : kind==='weit'? rr(1.6,3.2)*(rnd()<.5?-1:1)*100 : kind==='fein'? rr(-12,12) : rr(-45,45);
   const dur=4.0, x=new Float32Array(Math.round((dur+0.5)*SR)), at=Math.round(0.3*SR);
   const o={B:[1.6e-4,1.1e-4,8e-5,6e-5,4e-5,2.5e-5][si]*rr(.6,1.4), pos:rr(.1,.22), t60:[7,6,5,4.5,4,3.5][si]*rr(.6,1.1), dur,
     amp:rr(.1,.6), attack:rr(3,12), vib:rnd()<.2?rr(2,6):0, glide:kind==='dreh'?-off*rr(.7,1):0, gStart:1.0, gLen:1.6};

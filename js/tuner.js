@@ -21,6 +21,9 @@ let TUNE_FMIN=55, TUNE_FMAX=1100, TUNE_FS=6000;
 const TUNE_LP_H=3.5, TUNE_WF=4096;
 let TUNE_REFINE='spec', TUNE_SPW=4096, TUNE_SPN=16384;   // Feinmessung: 'spec' (Spektrum) | 'nsdf'
 const TUNE_ON=0.85, TUNE_KEEP=0.6, TUNE_MIN_RMS=0.0008, TUNE_HOLD=1.5;
+// Saite passt (Bestätigungston): ±TUNE_OK Cent für TUNE_DONE_T s am Stück; erneut erst nach neuem Anschlag,
+// anderer Note, Pause > TUNE_GAP s oder wenn sie wieder über ±TUNE_REARM Cent wandert
+const TUNE_OK=5, TUNE_DONE_T=0.4, TUNE_REARM=8, TUNE_GAP=0.35, TUNE_HIT=2.5;  // TUNE_HIT: Pegelsprung = neuer Anschlag
 
 const _tuneFir={};
 function tuneFir(ds){                          // Tiefpass für Faktor ds, Hann-gefensterter Sinc
@@ -135,23 +138,28 @@ function tunerPitch(x, sr, opt){
 }
 
 // Zustand für die Anzeige. step(buf, sr, t(Sekunden), {ref, string:-1|0..5}) →
-// {hz, tgt (MIDI), cents, si (Saite|-1), live, ok} | null
+// {hz, tgt (MIDI), cents, si (Saite|-1), live, ok, done (nur im Bild, in dem die Saite gerade passend wurde)} | null
 function TunerState(est){ this.est=est||tunerPitch; this.reset(); }  // est: anderes Verfahren (Prüfstand)
-TunerState.prototype.reset=function(){ this.lock=false; this.hist=[]; this.cents=null; this.tgt=null; this.si=-1; this.hz=null; this.lastT=-1e9; this.out=null; };
+TunerState.prototype.reset=function(){ this.lock=false; this.hist=[]; this.cents=null; this.tgt=null; this.si=-1; this.hz=null; this.lastT=-1e9; this.out=null; this.okT=null; this.done=false; this.rms=0; };
+// Zeit vergeht ohne Messung (z. B. solange der Bestätigungston klingt, den das Mikro sonst mithört)
+TunerState.prototype.skip=function(t){ if(this.lock) this.lastT=t; };
 TunerState.prototype.step=function(buf, sr, t, o){
   o=o||{}; const ref=o.ref||440, fixed=o.string!=null&&o.string>=0;
   let opt=null;
   if(fixed){ const f=ref*Math.pow(2,(TUNE_STR[o.string]-69)/12); opt={fmin:f/1.45, fmax:f*1.45}; } // ± gut eine Quarte, keine Oktavfehler
   const r=this.est(buf, sr, opt);
+  if(r.rms>TUNE_HIT*this.rms&&r.rms>4*TUNE_MIN_RMS){ this.done=false; this.okT=null; }   // neu angeschlagen
+  this.rms=r.rms;
   const need=this.lock?TUNE_KEEP:TUNE_ON;
   let hz=r.hz&&r.clarity>=need ? r.hz : null;
   // Sprung um eine Oktave bei gehaltenem Ton = Ausrutscher, verwerfen
   if(hz&&this.lock&&this.hz){ const d=Math.abs(12*Math.log2(hz/this.hz)); if(d>10.5&&d<13.5&&r.clarity<0.93){ hz=null; } }
   if(!hz){
-    this.lock=false; this.hist=[];
+    this.lock=false; this.hist=[]; this.okT=null;
     if(this.out&&t-this.lastT<TUNE_HOLD) return Object.assign({}, this.out, {live:false});
     this.out=null; return null;
   }
+  if(t-this.lastT>TUNE_GAP) this.done=false;     // Pause = neuer Ton
   this.lock=true; this.lastT=t;
   this.hist.push(hz); if(this.hist.length>3) this.hist.shift();
   const s=this.hist.slice().sort((a,b)=>a-b), f=s[s.length>>1];
@@ -169,7 +177,14 @@ TunerState.prototype.step=function(buf, sr, t, o){
   const raw=(m-tgt)*100;
   if(this.tgt!==tgt||this.cents==null||Math.abs(raw-this.cents)>25) this.cents=raw; // neue Note / großer Sprung: sofort
   else this.cents+=(raw-this.cents)*0.35;          // ~0,2 s bei 46 ms je Bild
+  if(this.tgt!=null&&(this.tgt-tgt)%12!==0){ this.okT=null; this.done=false; }   // andere Note (Oktavsprung zählt nicht)
   this.tgt=tgt; this.si=si; this.hz=f;
-  this.out={hz:f, tgt, cents:this.cents, si, live:true, ok:Math.abs(this.cents)<5, clarity:r.clarity};
+  const ac=Math.abs(this.cents), ok=ac<TUNE_OK;
+  let done=false;
+  if(ac>TUNE_REARM) this.done=false;
+  if(!ok) this.okT=null; else if(this.okT==null) this.okT=t;
+  if(ok&&!this.done&&t-this.okT>=TUNE_DONE_T){ this.done=true; done=true; }
+  this.out={hz:f, tgt, cents:this.cents, si, live:true, ok, clarity:r.clarity};
+  if(done) return Object.assign({}, this.out, {done:true});
   return this.out;
 };
