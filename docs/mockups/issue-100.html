@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Metronom Retro — Mockup #100</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+:root{ --panel:#16161c; --line:rgba(255,255,255,.1); --blue:#3fa9ff; --blue2:#8fd4ff; --tx:#f4f5f7; --dim:#7d818c;
+  --lcdbg:#04070a; --lcdfg:#5fc2ff; --g:#3fd67a; --y:#ffc247; --r:#ff5a5a; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; background:#020203; color:var(--tx); font:15px/1.35 'Rajdhani',system-ui,sans-serif; }
+body{ padding:12px 12px 40px; max-width:430px; margin:0 auto; }
+h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2px 0 10px; }
+.seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+.seg button{ flex:1; font:700 14px 'Rajdhani'; color:var(--dim); background:none; border:0; border-radius:7px; padding:8px 2px; line-height:1.1; }
+.seg button small{ display:block; font-weight:600; font-size:11.5px; opacity:.8; }
+.seg button.on{ background:#1b2634; color:var(--tx); box-shadow:inset 0 0 0 1px #2c3c50; }
+.info{ margin:10px 2px 0; font-size:14px; color:#b9c2cf; min-height:58px; }
+.info b{ color:var(--tx); } .info .pro{ color:#8fe0ad; } .info .con{ color:#ff9a9a; }
+
+.phone{ position:relative; margin:12px auto 0; width:100%; max-width:390px; height:800px; overflow:hidden; overflow:clip; border-radius:22px; border:1px solid #1d222b; background:#0b0b0f; }
+.tbar{ display:flex; align-items:center; gap:7px; padding:8px 8px 9px; border-bottom:1px solid rgba(63,169,255,.25); filter:blur(2px); opacity:.35; }
+.tbar i{ height:44px; border-radius:8px; background:var(--lcdbg); border:1px solid rgba(63,169,255,.25); flex:1; } .tbar i.s{ flex:none; width:47px; border-radius:50%; }
+.sheet{ position:absolute; left:0; right:0; bottom:0; top:52px; background:#0f1015; border-top:1px solid rgba(63,169,255,.4); border-radius:16px 16px 0 0; padding:12px 14px 18px; overflow:auto; }
+.sh{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:10px; } .sh span{ flex:1; }
+.shx{ width:44px; height:44px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue2); font-size:15px; flex:none; display:flex; align-items:center; justify-content:center; padding:0; }
+.uic{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+
+/* Instrument-Rahmen wie beim Stimmgerät */
+.inst{ position:relative; border-radius:14px; padding:9px; background:linear-gradient(#2a2622,#141210); box-shadow:0 6px 18px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.08); }
+.inst svg.face{ display:block; width:100%; height:auto; border-radius:8px; touch-action:none; }
+.scr{ position:absolute; width:9px; height:9px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#9aa0a8,#3a3d44 70%); box-shadow:0 1px 1px rgba(0,0,0,.6); }
+.scr::after{ content:""; position:absolute; left:1px; right:1px; top:4px; height:1px; background:#22252b; transform:rotate(var(--rot,35deg)); }
+.scr.a{ left:5px; top:5px; } .scr.b{ right:5px; top:5px; --rot:-20deg; } .scr.c{ left:5px; bottom:5px; --rot:70deg; } .scr.d{ right:5px; bottom:5px; --rot:10deg; }
+.inst.wood{ background:none; box-shadow:none; padding:0; } .inst.wood .scr{ display:none; }
+
+/* Bedienung */
+.row{ display:flex; align-items:center; gap:6px; margin-top:10px; }
+.bpm{ flex:1; display:flex; align-items:center; gap:6px; background:#121318; border:1px solid #262a33; border-radius:10px; padding:4px; }
+.bpm button{ width:44px; height:44px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--blue2); font-size:22px; flex:none; }
+.bpm span{ flex:1; text-align:center; } .bpm b{ font:400 30px/1 'VT323'; color:var(--lcdfg); } .bpm small{ display:block; font:600 11px 'Rajdhani'; color:var(--dim); letter-spacing:.06em; }
+.tap{ width:64px; height:54px; border-radius:10px; border:1px solid rgba(63,169,255,.35); background:#0f1823; color:var(--blue2); font:700 15px 'Rajdhani'; letter-spacing:.08em; flex:none; }
+.tap.hit{ background:#1a3d5c; }
+.lbl{ font:700 11px 'Rajdhani'; letter-spacing:.12em; color:var(--dim); margin:12px 0 5px; }
+.chips{ display:grid; grid-template-columns:repeat(4,1fr); gap:5px; }
+.chips.k3{ grid-template-columns:repeat(3,1fr); }
+.chips button{ min-height:42px; border-radius:9px; border:1px solid #262a33; background:#121318; color:#c3c8d1; font:700 16px 'Rajdhani'; padding:0; }
+.chips button.on{ border-color:var(--blue); color:var(--blue2); background:#0f1823; }
+.go{ width:100%; height:56px; margin-top:12px; border-radius:28px; border:2px solid rgba(63,214,122,.5); background:radial-gradient(circle at 35% 30%,#1d3a26,#0c1a11); color:#8fe0ad; font:700 17px 'Rajdhani'; letter-spacing:.1em; display:flex; align-items:center; justify-content:center; gap:8px; }
+.go.on{ border-color:var(--r); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; box-shadow:0 0 20px rgba(255,90,90,.35); }
+.go svg{ width:20px; height:20px; fill:currentColor; }
+.syncl{ display:flex; align-items:center; justify-content:space-between; margin-top:10px; min-height:40px; padding:0 4px; color:#b9c2cf; font-size:14px; }
+.tg{ width:50px; height:28px; border-radius:14px; background:#262a33; position:relative; border:0; }
+.tg::after{ content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border-radius:50%; background:#8d93a0; transition:left .15s; }
+.tg.on{ background:#1c4666; } .tg.on::after{ left:25px; background:var(--blue2); }
+</style>
+</head><body>
+<h1>Metronom — Retro-Look</h1>
+<div class="sub">Gleiche Bauart wie das Stimmgerät. Ton und Pendel laufen wirklich: „Start“ antippen. Bei B das Gewicht am Pendel hoch/runter ziehen wie beim echten Metronom.</div>
+<div class="seg" id="vseg">
+  <button data-v="A" class="on">A<small>Zeiger-Pendel</small></button>
+  <button data-v="B">B<small>Holz-Pyramide</small></button>
+  <button data-v="C">C<small>Nixie-Röhren</small></button>
+</div>
+<div class="info" id="info"></div>
+
+<div class="phone">
+  <div class="tbar"><i class="s"></i><i></i><i></i><i class="s"></i></div>
+  <div class="sheet">
+    <div class="sh"><button class="shx"><svg class="uic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>Metronom</span><button class="shx">✕</button></div>
+    <div class="inst" id="inst"><i class="scr a"></i><i class="scr b"></i><i class="scr c"></i><i class="scr d"></i><div id="face"></div></div>
+
+    <div class="row">
+      <div class="bpm"><button id="bm">−</button><span><b id="bv">128</b><small id="bt">ALLEGRO</small></span><button id="bp">+</button></div>
+      <button class="tap" id="tap">TAP</button>
+    </div>
+    <div class="lbl">TAKT</div>
+    <div class="chips" id="takt"><button data-n="2">2/4</button><button data-n="3">3/4</button><button data-n="4" class="on">4/4</button><button data-n="6">6/8</button></div>
+    <div class="lbl">KLANG</div>
+    <div class="chips k3" id="klang"><button data-k="klick" class="on">Klick</button><button data-k="holz">Holzblock</button><button data-k="glocke">Glocke</button></div>
+    <div class="syncl"><span>Tempo vom Beat übernehmen</span><button class="tg on" id="sync" aria-label="Tempo vom Beat"></button></div>
+    <button class="go" id="go"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>START</span></button>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const M={ bpm:128, beats:4, klang:'klick', run:false, t0:0, next:0, n:0, ctx:null, timer:0, ang:0, v:0, lastF:performance.now(), beatShown:-1 };
+const TERMS=[[0,'GRAVE'],[40,'LARGO'],[60,'LARGHETTO'],[66,'ADAGIO'],[76,'ANDANTE'],[108,'MODERATO'],[120,'ALLEGRO'],[168,'PRESTO'],[200,'PRESTISSIMO']];
+const term=b=>TERMS.filter(t=>b>=t[0]).pop()[1];
+const MAEL=[40,42,44,46,48,50,52,54,56,58,60,63,66,69,72,76,80,84,88,92,96,100,104,108,112,116,120,126,132,138,144,152,160,168,176,184,192,200,208];
+let V='A', drawNeedle=()=>{}, drawBeat=()=>{}, drawBpm=()=>{};
+
+/* ================= A: Zeiger-Pendel (Zifferblatt wie Stimmgerät A) ================= */
+function faceA(){
+  const CX=160, CY=236, RS=176, DEG=40, P=(a,r)=>{ const x=a*Math.PI/180; return [CX+r*Math.sin(x), CY-r*Math.cos(x)]; }, f=v=>v.toFixed(1);
+  const arc=(a1,a2,r)=>{ const [x1,y1]=P(a1,r),[x2,y2]=P(a2,r); return `M${f(x1)} ${f(y1)} A${r} ${r} 0 0 1 ${f(x2)} ${f(y2)}`; };
+  let s=`<svg class="face" viewBox="0 0 320 214"><defs>
+   <radialGradient id="fg" cx="50%" cy="85%" r="85%"><stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#f0d9a3"/><stop offset="1" stop-color="#c99a52"/></radialGradient>
+   <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".38" stop-color="#fff" stop-opacity=".05"/><stop offset=".39" stop-color="#fff" stop-opacity="0"/></linearGradient>
+   <linearGradient id="vg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity="0"/></linearGradient>
+   <filter id="sh"><feGaussianBlur stdDeviation="1.6"/></filter>
+   <radialGradient id="led"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+  </defs><rect width="320" height="214" fill="url(#fg)"/><rect id="aFl" width="320" height="214" fill="rgba(255,190,90,.5)" opacity="0"/>`;
+  s+=`<path d="${arc(-DEG,DEG,RS)}" stroke="#2b2118" stroke-width="1.4" fill="none"/>`;
+  for(let i=-20;i<=20;i++){ const a=i*2, big=i%5===0, [x1,y1]=P(a,RS),[x2,y2]=P(a,RS+(big?12:5)); s+=`<line x1="${f(x1)}" y1="${f(y1)}" x2="${f(x2)}" y2="${f(y2)}" stroke="#2b2118" stroke-width="${big?1.8:.8}"/>`; }
+  // Schlagpunkte links/rechts (leuchten beim Schlag)
+  [[-DEG,'L'],[DEG,'R']].forEach(([a,k])=>{ const [x,y]=P(a,RS+22); s+=`<g id="aS${k}" style="color:#c4321e" opacity=".2"><circle cx="${f(x)}" cy="${f(y)}" r="10" fill="url(#led)"/><circle cx="${f(x)}" cy="${f(y)}" r="3.6" fill="currentColor"/></g>`; });
+  s+=`<text id="aTerm" x="160" y="104" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="15" letter-spacing="4" fill="#2b2118">ANDANTE</text>`;
+  s+=`<text x="160" y="124" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="10" letter-spacing="4" fill="#2b2118" opacity=".55">DRUMSTAR · METRONOM</text>`;
+  s+=`<g id="aBeats"></g>`;
+  const L=RS+14, nd=`M${CX-1.6} ${CY} L${CX-.45} ${CY-L} L${CX+.45} ${CY-L} L${CX+1.6} ${CY} Z`;
+  s+=`<g id="nS"><path d="${nd}" fill="rgba(60,30,0,.35)" filter="url(#sh)" transform="translate(4 3)"/></g><g id="nN"><path d="${nd}" fill="#141210"/></g>`;
+  s+=`<path d="M0 214 L0 182 Q160 150 320 182 L320 214 Z" fill="#17130f"/><path d="M0 182 Q160 150 320 182" stroke="#fff" stroke-opacity=".08" fill="none"/>`;
+  s+=`<rect x="114" y="168" width="92" height="40" rx="5" fill="#1b140b"/><text id="aBpm" x="160" y="199" text-anchor="middle" font-family="VT323" font-size="32" fill="#e9b24a">96</text>`;
+  s+=`<rect width="320" height="214" fill="url(#vg)"/><rect width="320" height="214" fill="url(#gl)"/></svg>`;
+  $('face').innerHTML=s; $('inst').className='inst';
+  drawNeedle=a=>{ const t=`rotate(${a.toFixed(2)} ${CX} ${CY})`; $('nN').setAttribute('transform',t); $('nS').setAttribute('transform',t); };
+  drawBpm=()=>{ $('aBpm').textContent=M.bpm; $('aTerm').textContent=term(M.bpm); aBeats(); };
+  function aBeats(){ const n=M.beats, w=22; let g=''; for(let i=0;i<n;i++){ const x=160-(n-1)*w/2+i*w; g+=`<g class="bl" style="color:${i?'#2e8b3e':'#c4321e'}" opacity=".18"><circle cx="${x}" cy="146" r="8" fill="url(#led)"/><circle cx="${x}" cy="146" r="3" fill="currentColor"/></g>`; } $('aBeats').innerHTML=g; }
+  drawBeat=(i,side)=>{ $('aBeats').querySelectorAll('.bl').forEach((e,k)=>e.setAttribute('opacity',k===i?1:.18));
+    $('aSL').setAttribute('opacity',side<0?1:.2); $('aSR').setAttribute('opacity',side>0?1:.2);
+    if(i===0) flash($('aFl'),.6); };
+  M.amp=DEG; drawBpm();
+}
+
+/* ================= B: Holz-Pyramide mit Schiebegewicht ================= */
+function faceB(){
+  const CX=160, CY=286, ROD=232;
+  let s=`<svg class="face" viewBox="0 0 320 300"><defs>
+   <linearGradient id="wd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2012"/><stop offset=".18" stop-color="#6b3c20"/><stop offset=".5" stop-color="#8a5130"/><stop offset=".82" stop-color="#6b3c20"/><stop offset="1" stop-color="#3a2012"/></linearGradient>
+   <pattern id="gr" width="6" height="40" patternUnits="userSpaceOnUse"><path d="M3 0 Q5 20 3 40" stroke="#000" stroke-opacity=".12" fill="none"/></pattern>
+   <linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c08a"/><stop offset=".5" stop-color="#fff0c8"/><stop offset="1" stop-color="#c9a865"/></linearGradient>
+   <linearGradient id="br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a28"/><stop offset=".45" stop-color="#f3d68a"/><stop offset="1" stop-color="#6e5220"/></linearGradient>
+   <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#777"/><stop offset=".5" stop-color="#eee"/><stop offset="1" stop-color="#666"/></linearGradient>
+   <filter id="sh2"><feGaussianBlur stdDeviation="2.2"/></filter>
+   <radialGradient id="bg2" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#1c1813"/><stop offset="1" stop-color="#0b0a08"/></radialGradient>
+  </defs><rect width="320" height="300" fill="url(#bg2)" rx="10"/>`;
+  // Pyramide
+  s+=`<path d="M108 14 L212 14 L262 292 L58 292 Z" fill="url(#wd)"/><path d="M108 14 L212 14 L262 292 L58 292 Z" fill="url(#gr)"/>`;
+  s+=`<path d="M108 14 L212 14 L215 30 L105 30 Z" fill="#2a160c"/>`;
+  // Skala-Platte (Maelzel-Werte)
+  s+=`<path d="M128 40 L192 40 L214 270 L106 270 Z" fill="url(#pl)" stroke="#5a3a18" stroke-width="1.5"/>`;
+  s+=`<g id="bScale"></g>`;
+  // Pendel (unten gelagert)
+  s+=`<g id="bPend"><g transform="translate(5 4)" opacity=".45" filter="url(#sh2)"><rect x="${CX-2}" y="${CY-ROD}" width="4" height="${ROD}" fill="#000"/><path id="bWS" fill="#000"/></g>
+     <rect x="${CX-2}" y="${CY-ROD}" width="4" height="${ROD}" rx="2" fill="url(#rod)"/>
+     <path id="bW" fill="url(#br)" stroke="#5a4214" stroke-width="1"/><line id="bWL" stroke="#3a2a0a" stroke-width="1.4"/></g>`;
+  s+=`<rect x="128" y="274" width="64" height="16" rx="3" fill="#1b140b" stroke="#000" stroke-opacity=".5"/><text id="bBpm" x="160" y="287" text-anchor="middle" font-family="VT323" font-size="15" fill="#e9b24a">♩=96</text>`;
+  s+=`<circle id="bBell" cx="244" cy="26" r="9" fill="#5a4214" stroke="#f3d68a" stroke-opacity=".5"/><text x="244" y="30" text-anchor="middle" font-size="11" fill="#f3d68a" font-family="Rajdhani" font-weight="700">1</text>`;
+  s+=`</svg>`;
+  $('face').innerHTML=s; $('inst').className='inst wood';
+  // Gewicht-Position: oben = langsam (40), unten = schnell (208), wie beim echten Metronom
+  const yOf=b=>{ const i=MAEL.reduce((bi,v,k)=>Math.abs(v-b)<Math.abs(MAEL[bi]-b)?k:bi,0); return 54+ (b<=40?0:b>=208?1:(Math.log(b/40)/Math.log(208/40)))*196; };
+  let sc=''; MAEL.forEach((b,i)=>{ const y=yOf(b), big=i%2===0; sc+=`<line x1="${big?140:146}" x2="${big?152:152}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3a2a0a" stroke-width="${big?1.2:.7}"/><line x1="${big?180:168}" x2="${big?168:168}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3a2a0a" stroke-width="${big?1.2:.7}"/>`; if(big) sc+=`<text x="${i%4===0?186:134}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="8.5" fill="#3a2a0a">${b}</text>`; });
+  [[40,'Largo'],[66,'Adagio'],[76,'Andante'],[108,'Moderato'],[120,'Allegro'],[168,'Presto']].forEach(([b,t])=>{ sc+=`<text x="160" y="${(yOf(b)+12).toFixed(1)}" text-anchor="middle" font-family="Rajdhani" font-style="italic" font-weight="600" font-size="7.5" fill="#6b4a1a" opacity=".8">${t}</text>`; });
+  $('bScale').innerHTML=sc;
+  const wPath=y=>`M${CX-13} ${y-9} L${CX+13} ${y-9} L${CX+16} ${y+9} L${CX-16} ${y+9} Z`;
+  drawBpm=()=>{ const y=yOf(M.bpm); $('bW').setAttribute('d',wPath(y)); $('bWS').setAttribute('d',wPath(y));
+    const L=$('bWL'); L.setAttribute('x1',CX-16); L.setAttribute('x2',CX+16); L.setAttribute('y1',y); L.setAttribute('y2',y); $('bBpm').textContent='♩='+M.bpm; };
+  drawNeedle=a=>$('bPend').setAttribute('transform',`rotate(${a.toFixed(2)} ${CX} ${CY})`);
+  drawBeat=i=>{ $('bBell').setAttribute('fill', i===0?'#f3d68a':'#5a4214'); if(i===0) setTimeout(()=>$('bBell').setAttribute('fill','#5a4214'),120); };
+  // Gewicht ziehen: Lage auf der Stange → Tempo
+  const svg=$('face').firstChild; let drag=false;
+  const toBpm=e=>{ const r=svg.getBoundingClientRect(), y=(e.clientY-r.top)/r.height*300, k=Math.max(0,Math.min(1,(y-54)/196)), raw=40*Math.pow(208/40,k);
+    return MAEL.reduce((b,v)=>Math.abs(v-raw)<Math.abs(b-raw)?v:b,MAEL[0]); };
+  svg.addEventListener('pointerdown',e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*320; if(Math.abs(x-160)>60) return; drag=true; svg.setPointerCapture(e.pointerId); setBpm(toBpm(e)); });
+  svg.addEventListener('pointermove',e=>{ if(drag) setBpm(toBpm(e)); });
+  svg.addEventListener('pointerup',()=>drag=false);
+  M.amp=22; drawBpm();
+}
+
+/* ================= C: Nixie-Röhren + Signallampe ================= */
+function faceC(){
+  let s=`<svg class="face" viewBox="0 0 320 214"><defs>
+   <linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2622"/><stop offset="1" stop-color="#15120f"/></linearGradient>
+   <radialGradient id="tube" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#3b2a1d" stop-opacity=".9"/><stop offset="1" stop-color="#0c0806"/></radialGradient>
+   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   <radialGradient id="lamp" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="currentColor"/><stop offset="1" stop-color="#2a1205"/></radialGradient>
+   <linearGradient id="gls" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".18"/><stop offset=".32" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  </defs><rect width="320" height="214" fill="url(#cp)"/>`;
+  // drei Röhren
+  for(let i=0;i<3;i++){ const x=58+i*58; s+=`<rect x="${x}" y="22" width="48" height="96" rx="22" fill="url(#tube)" stroke="#5a4632" stroke-opacity=".6"/>
+    <g opacity=".12" font-family="Rajdhani" font-size="66" font-weight="600" fill="none" stroke="#ffb066" stroke-width="1">${[0,8,3].map(d=>`<text x="${x+24}" y="96" text-anchor="middle">${d}</text>`).join('')}</g>
+    <text class="nx" x="${x+24}" y="96" text-anchor="middle" font-family="Rajdhani" font-size="66" font-weight="600" fill="none" stroke="#ffb066" stroke-width="2.4" filter="url(#glow)">0</text>
+    <path d="M${x+6} 40 h36 M${x+6} 60 h36 M${x+6} 80 h36" stroke="#000" stroke-opacity=".25"/>
+    <rect x="${x}" y="22" width="48" height="96" rx="22" fill="url(#gls)"/><rect x="${x+8}" y="118" width="32" height="8" fill="#0c0806"/>`; }
+  s+=`<text x="246" y="112" font-family="Rajdhani" font-weight="700" font-size="11" letter-spacing="2" fill="#d9c08a" opacity=".7">BPM</text>`;
+  s+=`<text id="cTerm" x="160" y="146" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="12" letter-spacing="5" fill="#d9c08a" opacity=".8">ANDANTE</text>`;
+  s+=`<g id="cLamps"></g>`;
+  s+=`<rect width="320" height="214" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2"/></svg>`;
+  $('face').innerHTML=s; $('inst').className='inst';
+  drawBpm=()=>{ const d=String(M.bpm).padStart(3,' '); document.querySelectorAll('#face .nx').forEach((t,i)=>{ t.textContent=d[i]===' '?'':d[i]; }); $('cTerm').textContent=term(M.bpm);
+    const n=M.beats, w=Math.min(46,240/n); let g=''; for(let i=0;i<n;i++){ const x=160-(n-1)*w/2+i*w; g+=`<g class="lp" style="color:${i?'#ff9a2a':'#ff4a2a'}"><circle cx="${x}" cy="182" r="${i?11:13}" fill="#2a1205" stroke="#5a4632"/><circle class="on" cx="${x}" cy="182" r="${i?9:11}" fill="url(#lamp)" opacity=".08"/></g>`; } $('cLamps').innerHTML=g; };
+  drawNeedle=()=>{};
+  drawBeat=i=>{ $('cLamps').querySelectorAll('.on').forEach((e,k)=>{ e.setAttribute('opacity',k===i?1:.08); }); };
+  M.amp=0; drawBpm();
+}
+
+function flash(el,o){ el.setAttribute('opacity',o); let t=o; const f=()=>{ t-=.06; el.setAttribute('opacity',Math.max(0,t)); if(t>0) requestAnimationFrame(f); }; requestAnimationFrame(f); }
+
+/* ================= Klang + Zeitplan (Web Audio, 0,1 s voraus) ================= */
+function click(t,acc){
+  const c=M.ctx, g=c.createGain(); g.connect(c.destination);
+  if(M.klang==='klick'){ const o=c.createOscillator(); o.type='square'; o.frequency.value=acc?1800:1100; g.gain.setValueAtTime(acc?.45:.28,t); g.gain.exponentialRampToValueAtTime(.001,t+.045); o.connect(g); o.start(t); o.stop(t+.06); }
+  if(M.klang==='holz'){ const o=c.createOscillator(), f=c.createBiquadFilter(); o.type='triangle'; o.frequency.setValueAtTime(acc?1250:880,t); o.frequency.exponentialRampToValueAtTime(acc?900:640,t+.05); f.type='bandpass'; f.frequency.value=acc?1300:900; f.Q.value=3;
+    g.gain.setValueAtTime(acc?.9:.6,t); g.gain.exponentialRampToValueAtTime(.001,t+.09); o.connect(f).connect(g); o.start(t); o.stop(t+.1); }
+  if(M.klang==='glocke'){ (acc?[[1760,1,.5],[4858,.3,.2]]:[[1320,.6,.18],[3643,.15,.08]]).forEach(([fr,a,d])=>{ const o=c.createOscillator(), h=c.createGain(); o.frequency.value=fr;
+    h.gain.setValueAtTime(0,t); h.gain.linearRampToValueAtTime(a*.35,t+.003); h.gain.setTargetAtTime(0,t+.006,d/4); o.connect(h).connect(g); o.start(t); o.stop(t+d+.1); }); }
+}
+function sched(){ const c=M.ctx, sp=60/M.bpm;
+  while(M.next<c.currentTime+.12){ click(M.next, M.n%M.beats===0); M.next+=sp; M.n++; } }
+async function start(){
+  if(!M.ctx) M.ctx=new (window.AudioContext||window.webkitAudioContext)(); await M.ctx.resume();
+  M.run=true; M.n=0; M.t0=M.next=M.ctx.currentTime+.08; sched(); M.timer=setInterval(sched,25);
+  $('go').classList.add('on'); $('go').querySelector('span').textContent='STOPP'; $('go').querySelector('svg').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
+}
+function stop(){ M.run=false; clearInterval(M.timer); $('go').classList.remove('on'); $('go').querySelector('span').textContent='START'; $('go').querySelector('svg').innerHTML='<path d="M7 4l13 8-13 8z"/>'; drawBeat(-1,0); }
+$('go').onclick=()=> M.run?stop():start();
+
+// Tempowechsel während des Laufens: Phase bleibt (nächster Schlag im neuen Abstand)
+function setBpm(b){ b=Math.max(30,Math.min(250,Math.round(b))); if(b===M.bpm) return;
+  if(M.run){ const c=M.ctx, sp0=60/M.bpm, nb=M.next, ph=(nb-c.currentTime)/sp0; M.bpm=b; M.next=c.currentTime+ph*60/b; } else M.bpm=b;
+  $('bv').textContent=b; $('bt').textContent=term(b); drawBpm(); $('sync').classList.remove('on'); }
+let rep=null; const hold=(el,d)=>{ el.onpointerdown=()=>{ setBpm(M.bpm+d); let k=0; rep=setInterval(()=>{ k++; setBpm(M.bpm+d*(k>10?5:1)); },k>10?80:140); }; el.onpointerup=el.onpointerleave=()=>clearInterval(rep); };
+hold($('bm'),-1); hold($('bp'),1);
+let taps=[]; $('tap').onclick=()=>{ const t=performance.now(); taps=taps.filter(x=>t-x<2500); taps.push(t); $('tap').classList.add('hit'); setTimeout(()=>$('tap').classList.remove('hit'),90);
+  if(taps.length>=2){ const d=(taps[taps.length-1]-taps[0])/(taps.length-1); setBpm(60000/d); } };
+$('takt').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; M.beats=+t.dataset.n; $('takt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); drawBpm(); };
+$('klang').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; M.klang=t.dataset.k; $('klang').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); };
+$('sync').onclick=()=>{ const on=!$('sync').classList.contains('on'); if(on){ setBpm(128); } $('sync').classList.toggle('on',on); };
+
+/* ================= Anzeige: Pendel aus der Audiozeit, Ruhe = Feder zurück zur Mitte ================= */
+function frame(now){
+  const dt=Math.min(.05,(now-M.lastF)/1000); M.lastF=now;
+  if(M.run){
+    const c=M.ctx, lat=(c.outputLatency||0)+(c.baseLatency||0), t=c.currentTime-lat, sp=60/M.bpm;
+    const k=(t-M.t0)/sp;                                     // Schläge seit Start (gehört), Schlag = Ausschlag am Rand
+    if(k>=0){ M.ang=M.amp*Math.cos(Math.PI*k)*-1; M.v=0;
+      const bi=Math.floor(k+.02); if(bi!==M.beatShown){ M.beatShown=bi; drawBeat(bi%M.beats, bi%2?1:-1); } }
+  } else { M.v+=(-150*M.ang-14*M.v)*dt; M.ang+=M.v*dt; M.beatShown=-1; }
+  drawNeedle(M.ang);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+const INFO={
+ A:`<b>A · Zeiger-Pendel.</b> Das Stimmgerät-Instrument als Metronom: die Nadel pendelt im Takt und schlägt links/rechts an, darunter Lampen je Schlag (1 rot), Tempo-Name und BPM im Fenster.<br><span class="pro">+ ein Gerät, zwei Funktionen – wirkt wie aus einem Guss</span><br><span class="con">− weniger „Metronom“ als B</span>`,
+ B:`<b>B · Holz-Pyramide.</b> Klassisches Maelzel-Metronom: Gewicht am Pendel ziehen = Tempo (oben langsam, unten schnell, Skala 40–208), Glöckchen auf der 1.<br><span class="pro">+ sofort erkennbar, Bedienung wie echt, macht Spaß</span><br><span class="con">− braucht Höhe; Holz ist ein neues Material in der App</span>`,
+ C:`<b>C · Nixie-Röhren.</b> Glühende Ziffern + Signallampen je Schlag, kein Pendel.<br><span class="pro">+ am besten ablesbar aus der Entfernung, passt zum LCD-Look</span><br><span class="con">− keine Bewegung, wirkt am wenigsten wie ein Metronom</span>`
+};
+function variant(v){ V=v; ({A:faceA,B:faceB,C:faceC})[v](); M.ang=0; M.v=0; M.beatShown=-1;
+  document.querySelectorAll('#vseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); $('info').innerHTML=INFO[v]; }
+document.querySelectorAll('#vseg button').forEach(b=>b.onclick=()=>variant(b.dataset.v));
+variant('A');
+</script>
+</body></html>
