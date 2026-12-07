@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Backup #95</title>
+<link rel="stylesheet" href="../../fonts.css">
+<link rel="stylesheet" href="../../css/app.css">
+<style>
+  /* Nur fürs Mockup: Varianten-Umschalter oben, App-Fenster darunter (echtes CSS der App) */
+  #mockBar{ position:fixed; left:0; right:0; top:0; z-index:200; display:flex; gap:4px; padding:6px 10px; background:#06070a; border-bottom:1px solid #222; }
+  #mockBar button{ flex:1; min-height:38px; border-radius:8px; border:1px solid rgba(255,255,255,.12); background:#14161c; color:#7f8898; font:700 12px 'Rajdhani',sans-serif; letter-spacing:.04em; }
+  #mockBar button.on{ border-color:#3fa9ff; color:#5fc2ff; background:rgba(63,169,255,.14); }
+  #patternsOverlay{ top:51px !important; }
+  body{ background:linear-gradient(180deg,var(--chassis),var(--chassis-2)); min-height:100vh; }
+  #pageB{ display:none; padding:64px 14px 20px; }
+  #pageB .fake{ height:260px; border-radius:12px; background:var(--panel-inset,#0e0f14); border:1px dashed rgba(255,255,255,.08); display:flex; align-items:center; justify-content:center; color:var(--dim,#7f8898); font-size:12px; }
+  body.vb #pageB{ display:block; } body.vb #patternsOverlay{ display:none !important; }
+  /* Neu für #95 */
+  #pbTop.v95{ grid-template-columns:2fr 1fr 1fr 1fr; }
+  .bk-lnk{ color:var(--blue-2,#5fc2ff) !important; }
+  .bk-inv{ display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .bk-inv div{ display:flex; align-items:center; gap:8px; background:var(--panel-inset,#0e0f14); border-radius:9px; padding:9px 10px; font-size:13px; min-width:0; }
+  .bk-inv .uic{ width:18px; height:18px; color:var(--blue-2,#5fc2ff); flex:none; }
+  .bk-inv span{ flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:var(--dim,#7f8898); }
+  .bk-inv b{ font:700 13px 'JetBrains Mono',monospace; color:var(--white,#e9edf3); }
+  .bk-last{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim,#7f8898); padding:2px 2px 4px; }
+  .bk-last i{ width:8px; height:8px; border-radius:50%; background:#ff9d7a; box-shadow:0 0 6px rgba(255,157,122,.7); flex:none; }
+  .bk-last.ok i{ background:#4be08a; box-shadow:0 0 6px rgba(75,224,138,.6); }
+  .bk-tbl{ display:flex; flex-direction:column; gap:4px; }
+  .bk-tbl div{ display:grid; grid-template-columns:1fr 56px 70px; align-items:center; gap:6px; background:var(--panel-inset,#0e0f14); border-radius:8px; padding:8px 10px; font-size:13px; }
+  .bk-tbl div.h{ background:none; padding:0 10px; font:700 10px 'JetBrains Mono',monospace; color:var(--dim,#7f8898); letter-spacing:.06em; text-transform:uppercase; }
+  .bk-tbl em{ font:700 13px 'JetBrains Mono',monospace; font-style:normal; text-align:right; color:#4be08a; }
+  .bk-tbl s{ font:13px 'JetBrains Mono',monospace; text-decoration:none; text-align:right; color:var(--dim,#7f8898); }
+  .bk-file{ display:flex; align-items:center; gap:10px; border:1px solid rgba(63,169,255,.3); background:rgba(63,169,255,.07); border-radius:10px; padding:10px 12px; font-size:13px; }
+  .bk-file .uic{ width:22px; height:22px; color:var(--blue-2,#5fc2ff); flex:none; }
+  .bk-file small{ display:block; color:var(--dim,#7f8898); font-size:11px; }
+  .bk-busy{ height:6px; border-radius:3px; background:var(--panel-inset,#0e0f14); overflow:hidden; }
+  .bk-busy i{ display:block; height:100%; width:0; background:#3fa9ff; transition:width 1.1s linear; }
+  #hmToast.on{ opacity:1; pointer-events:auto; }
+</style></head>
+<body>
+<div id="mockBar"><button data-v="a" class="on">A · Im Beats-Fenster</button><button data-v="b">B · Unten auf der Seite</button></div>
+
+<!-- Variante A: vierte Kachel „Backup“ im Beats-Fenster -->
+<div id="patternsOverlay" class="open">
+  <div id="patternsOverlayHead"><h2 class="ovt">Beats</h2><button id="patternsOverlayCloseBtn" aria-label="Schließen">✕</button></div>
+  <div id="pbTop" class="v95">
+    <button id="pbNewBtn"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neuer Beat</button>
+    <button class="pbIo"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Import</button>
+    <button class="pbIo"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 13v7M15 17l3 3 3-3"/></svg>Export</button>
+    <button class="pbIo bk-open"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Backup</button>
+  </div>
+  <div id="pbCard">
+    <div class="kp-sec">Aktueller Beat</div>
+    <input type="text" id="pbName" value="Sonntag Jam" readonly>
+    <div class="kp-sec">Länge</div>
+    <div style="height:44px;border-radius:9px;background:var(--panel-inset)"></div>
+  </div>
+  <div class="kp-sec">Gespeicherte Beats</div>
+  <div style="height:200px;border-radius:12px;background:var(--panel-inset)"></div>
+</div>
+
+<!-- Variante B: Link im Fuß der Pattern-Seite -->
+<div id="pageB">
+  <div class="fake">… Pattern-Seite (Spuren, Raster, Vorschau) …</div>
+  <div class="footer-logo"><img src="../../icons/logo-drumstar.png" alt="Drumstar"></div>
+  <footer class="legal-footer">
+    <a href="#">Impressum</a><span class="sep">·</span><a href="#">Datenschutz</a><span class="sep">·</span><a href="#" class="bk-lnk bk-open">Backup</a><span class="sep">·</span><span>v143</span>
+  </footer>
+</div>
+
+<div id="sheetVeil"></div>
+<div class="sheet" id="bkSheet" role="dialog" aria-label="Backup"><div class="sh"><span id="bkT">Backup</span><button class="shx" id="bkX" aria-label="Schließen">✕</button></div><div id="bkBody" style="display:flex;flex-direction:column;gap:8px"></div></div>
+<div id="hmToast" role="status"><span id="tT"></span></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const IC={
+  beat:'<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="1.4" fill="currentColor"/><circle cx="15" cy="12" r="1.4" fill="currentColor"/><circle cx="10" cy="18" r="1.4" fill="currentColor"/>',
+  song:'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>',
+  smp:'<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>',
+  set:'<circle cx="8" cy="15" r="4"/><circle cx="17" cy="9" r="3"/><path d="M4 5h6"/>',
+  rh:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>',
+  trk:'<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v10M11 7v10M15 7v10"/>',
+  save:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  load:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>',
+  file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'
+};
+const ic=k=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+IC[k]+'</svg>';
+const INV=[['beat','Beats',23],['song','Songs',4],['smp','Samples · 14,1 MB',37],['set','Eigene Sets',3],['rh','Rhythmen',9],['trk','Spur-Beats',12]];
+let lastOk=false;
+function opt(k,cls,b,s,id){ return '<button class="nb-opt '+cls+'" id="'+id+'">'+ic(k)+'<span><b>'+b+'</b><small>'+s+'</small></span></button>'; }
+function home(){
+  $('bkT').textContent='Backup';
+  $('bkBody').innerHTML=
+    '<div class="bk-last'+(lastOk?' ok':'')+'"><i></i>'+(lastOk?'Gesichert heute, 07.12. · alles drin':'Letztes Backup: vor 12 Tagen · seitdem 3 Beats, 5 Samples neu')+'</div>'+
+    '<div class="bk-inv">'+INV.map(([k,n,c])=>'<div>'+ic(k)+'<span>'+n+'</span><b>'+c+'</b></div>').join('')+'</div>'+
+    opt('save','pri','Alles sichern','Eine Datei mit allem oben: Beats, Songs, Samples mit Schnitten und Grundton, Sets, Rhythmen, Pad-Belegung.','bkSave')+
+    opt('load','','Wiederherstellen …','Backup-Datei wählen. Vorhandenes bleibt, nur Fehlendes kommt dazu.','bkLoad')+
+    '<div class="hl">Ohne Backup liegt alles nur in diesem Browser. Chrome-Daten löschen = weg.</div>';
+  $('bkSave').onclick=save; $('bkLoad').onclick=pick;
+}
+function busy(t,then){
+  $('bkBody').innerHTML='<div class="hl" style="text-align:left">'+t+'</div><div class="bk-busy"><i></i></div>';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{ $('bkBody').querySelector('.bk-busy i').style.width='100%'; }));
+  setTimeout(then,1200);
+}
+function save(){
+  $('bkT').textContent='Alles sichern';
+  busy('Samples werden eingepackt … 37 / 37',()=>{
+    lastOk=true;
+    $('bkBody').innerHTML='<div class="bk-file">'+ic('file')+'<div>drumstar-backup-2026-12-07.zip<small>14,3 MB · 23 Beats · 4 Songs · 37 Samples · 3 Sets · 9 Rhythmen · 12 Spur-Beats</small></div></div>'+
+      '<div class="hl" style="text-align:left">Liegt in „Downloads“. Am besten zusätzlich in Google Drive o. Ä. ablegen.</div>'+
+      '<div class="acts"><button class="act" id="bkShare">Teilen …</button><button class="act" id="bkOk">Fertig</button></div>';
+    $('bkOk').onclick=home; $('bkShare').onclick=()=>toast('Teilen-Menü des Handys (Drive, Mail …)');
+  });
+}
+function pick(){
+  $('bkT').textContent='Wiederherstellen';
+  busy('drumstar-backup-2026-11-25.zip wird gelesen …',()=>{
+    const R=[['Beats',21,18],['Songs',4,3],['Samples',32,30],['Eigene Sets',3,3],['Rhythmen',7,6],['Spur-Beats',10,10]];
+    $('bkBody').innerHTML='<div class="bk-file">'+ic('file')+'<div>Backup vom 25.11.2026<small>aus Drumstar v141 · 12,9 MB</small></div></div>'+
+      '<div class="bk-tbl"><div class="h"><span></span><span style="text-align:right">neu</span><span style="text-align:right">schon da</span></div>'+
+      R.map(([n,a,b])=>'<div><span>'+n+'</span><em>'+(a-b?'+'+(a-b):'–')+'</em><s>'+b+'</s></div>').join('')+'</div>'+
+      '<div class="hl" style="text-align:left">Schon vorhandene Einträge bleiben, wie sie sind. Gleicher Name, anderer Inhalt → neuer Eintrag „Name (2)“. Pads: nur leere Pads werden belegt.</div>'+
+      '<div class="acts"><button class="act" id="bkNo" style="border-color:rgba(255,255,255,.12);background:var(--panel);color:var(--dim)">Abbrechen</button><button class="act" id="bkGo">Übernehmen</button></div>';
+    $('bkNo').onclick=home;
+    $('bkGo').onclick=()=>busy('Wird übernommen …',()=>{ close(); toast('11 Einträge wiederhergestellt · 70 schon da'); home(); });
+  });
+}
+function open(){ home(); $('sheetVeil').style.display='block'; $('bkSheet').classList.add('open'); }
+function close(){ $('sheetVeil').style.display='none'; $('bkSheet').classList.remove('open'); }
+function toast(m){ $('tT').textContent=m; $('hmToast').classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>$('hmToast').classList.remove('on'),3500); }
+document.querySelectorAll('.bk-open').forEach(b=>b.onclick=e=>{ e.preventDefault(); open(); });
+$('bkX').onclick=close; $('sheetVeil').onclick=close;
+$('mockBar').onclick=e=>{ const b=e.target.closest('button'); if(!b) return; document.body.classList.toggle('vb', b.dataset.v==='b'); [...$('mockBar').children].forEach(x=>x.classList.toggle('on',x===b)); close(); };
+</script>
+</body></html>
