@@ -1,8 +1,8 @@
 "use strict";
 // =========================================================================
-// STIMMGERÄT — Oberfläche (#97, Mockups docs/mockups/stimmgeraet.html A+D, stimmgeraet-analog.html B „träge“)
+// STIMMGERÄT — Oberfläche (#97, Mockups docs/mockups/stimmgeraet.html A+D, stimmgeraet-analog.html A „träge“)
 // Einstieg: Einstellungen → Werkzeuge → Stimmgerät, Abkürzung: Beat-Anzeige oben 1 s halten.
-// Erkennung js/tuner.js (TunerState), Mikro über micTapOpen, Bing über playTuneBing (js/scheduler.js).
+// Zifferblatt: Variante A „Creme, beleuchtet“. Erkennung js/tuner.js (TunerState), Mikro über micTapOpen, Bing über playTuneBing (js/scheduler.js).
 // Zeigerinstrument: Nadel als Feder-Masse-Dämpfer (VU: 99 % in ~0,3 s, ~1,5 % Überschwingen),
 // ohne Ton am Anschlagstift links. Messung alle ~45 ms, Nadel jedes Bild.
 // =========================================================================
@@ -20,15 +20,15 @@ function tunArc(a1,a2,r){ const [x1,y1]=tunP(a1,r),[x2,y2]=tunP(a2,r); return `M
 function tunFaceSvg(){
   const RS=TUN_RS, f=v=>v.toFixed(1);
   let s=`<svg viewBox="0 0 320 214" class="tun-face" aria-hidden="true"><defs>
-   <radialGradient id="tunFg" cx="50%" cy="85%" r="85%"><stop offset="0" stop-color="#22252b"/><stop offset=".6" stop-color="#15171b"/><stop offset="1" stop-color="#0b0c0e"/></radialGradient>
+   <radialGradient id="tunFg" cx="50%" cy="85%" r="85%"><stop offset="0" stop-color="#fff3d6"/><stop offset=".6" stop-color="#f0d9a3"/><stop offset="1" stop-color="#c99a52"/></radialGradient>
    <linearGradient id="tunGl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".38" stop-color="#fff" stop-opacity=".05"/><stop offset=".39" stop-color="#fff" stop-opacity="0"/></linearGradient>
    <linearGradient id="tunVg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".35"/><stop offset=".25" stop-color="#000" stop-opacity="0"/></linearGradient>
    <filter id="tunSh" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
    <radialGradient id="tunLed"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
-  </defs><rect width="320" height="214" fill="url(#tunFg)"/><rect width="320" height="214" class="tun-flash" fill="rgba(255,140,40,.35)" opacity="0"/>`;
+  </defs><rect width="320" height="214" fill="url(#tunFg)"/><rect width="320" height="214" class="tun-flash" fill="rgba(255,190,90,.55)" opacity="0"/>`;
   s+=`<path d="${tunArc(-TUN_DEG,TUN_DEG,RS)}" class="tun-pr" stroke-width="1.4" fill="none"/>`;
-  s+=`<path d="${tunArc(tunAng(-5),tunAng(5),RS-7)}" stroke="#46d07a" stroke-width="9" fill="none" opacity=".85"/>`;
-  s+=`<path d="${tunArc(-TUN_DEG,tunAng(-30),RS-4)}" stroke="#ff5a3c" stroke-width="4" fill="none"/><path d="${tunArc(tunAng(30),TUN_DEG,RS-4)}" stroke="#ff5a3c" stroke-width="4" fill="none"/>`;
+  s+=`<path d="${tunArc(tunAng(-5),tunAng(5),RS-7)}" stroke="#2e8b3e" stroke-width="9" fill="none" opacity=".85"/>`;
+  s+=`<path d="${tunArc(-TUN_DEG,tunAng(-30),RS-4)}" stroke="#c4321e" stroke-width="4" fill="none"/><path d="${tunArc(tunAng(30),TUN_DEG,RS-4)}" stroke="#c4321e" stroke-width="4" fill="none"/>`;
   for(let c=-50;c<=50;c++){
     if(c%2 && Math.abs(c)>10) continue;
     const big=c%10===0, mid=c%5===0, a=tunAng(c), [x1,y1]=tunP(a,RS), [x2,y2]=tunP(a,RS+(big?12:mid?8:4));
@@ -37,12 +37,12 @@ function tunFaceSvg(){
   for(let c=-50;c<=50;c+=10){ const [x,y]=tunP(tunAng(c),RS+22); s+=`<text x="${f(x)}" y="${f(y+4)}" text-anchor="middle" font-size="${c?11:14}" class="tun-tx" transform="rotate(${f(tunAng(c)*.6)} ${f(x)} ${f(y)})">${Math.abs(c)}</text>`; }
   s+=`<text x="98" y="153" text-anchor="middle" font-size="20" class="tun-tx" opacity=".8">♭</text><text x="222" y="153" text-anchor="middle" font-size="20" class="tun-tx" opacity=".8">♯</text>`;
   s+=`<text x="160" y="96" text-anchor="middle" font-size="10" letter-spacing="3" class="tun-tx" opacity=".75">CENT</text><text x="160" y="128" text-anchor="middle" font-size="11" letter-spacing="4" class="tun-tx" opacity=".55">DRUMSTAR · TUNER</text>`;
-  [['F',118,9,'#ff5a3c'],['O',160,11,'#46d07a'],['S',202,9,'#ff5a3c']].forEach(([k,x,r,c])=>{ s+=`<g class="tun-led" data-l="${k}" style="color:${c}" opacity=".15"><circle cx="${x}" cy="146" r="${r}" fill="url(#tunLed)"/><circle cx="${x}" cy="146" r="${r*.36}" fill="currentColor"/></g>`; });
+  [['F',118,9,'#c4321e'],['O',160,11,'#2e8b3e'],['S',202,9,'#c4321e']].forEach(([k,x,r,c])=>{ s+=`<g class="tun-led" data-l="${k}" style="color:${c}" opacity=".15"><circle cx="${x}" cy="146" r="${r}" fill="url(#tunLed)"/><circle cx="${x}" cy="146" r="${r*.36}" fill="currentColor"/></g>`; });
   const [px,py]=tunP(TUN_PIN-1.6,RS-26); s+=`<circle cx="${f(px)}" cy="${f(py)}" r="2.6" class="tun-pin"/>`;
   const L=RS+14, nd=`M${TUN_CX-1.6} ${TUN_CY} L${TUN_CX-.45} ${TUN_CY-L} L${TUN_CX+.45} ${TUN_CY-L} L${TUN_CX+1.6} ${TUN_CY} Z`, rot=`rotate(${TUN_PIN} ${TUN_CX} ${TUN_CY})`;
-  s+=`<g class="tun-ns" transform="${rot}"><path d="${nd}" fill="rgba(0,0,0,.6)" filter="url(#tunSh)" transform="translate(4 3)"/></g><g class="tun-nn" transform="${rot}"><path d="${nd}" fill="#ff7a1a"/></g>`;
-  s+=`<path d="M0 214 L0 182 Q160 150 320 182 L320 214 Z" fill="#08090b"/><path d="M0 182 Q160 150 320 182" stroke="#fff" stroke-opacity=".08" fill="none"/>`;
-  s+=`<rect x="122" y="170" width="76" height="38" rx="5" fill="#120a04" stroke="#000" stroke-opacity=".6"/><text class="tun-nt" x="160" y="199" text-anchor="middle" font-size="30" opacity=".25">–</text>`;
+  s+=`<g class="tun-ns" transform="${rot}"><path d="${nd}" fill="rgba(60,30,0,.35)" filter="url(#tunSh)" transform="translate(4 3)"/></g><g class="tun-nn" transform="${rot}"><path d="${nd}" fill="#141210"/></g>`;
+  s+=`<path d="M0 214 L0 182 Q160 150 320 182 L320 214 Z" fill="#17130f"/><path d="M0 182 Q160 150 320 182" stroke="#fff" stroke-opacity=".08" fill="none"/>`;
+  s+=`<rect x="122" y="170" width="76" height="38" rx="5" fill="#1b140b" stroke="#000" stroke-opacity=".6"/><text class="tun-nt" x="160" y="199" text-anchor="middle" font-size="30" opacity=".25">–</text>`;
   s+=`<rect width="320" height="214" fill="url(#tunVg)"/><rect width="320" height="214" fill="url(#tunGl)"/></svg>`;
   return s;
 }
