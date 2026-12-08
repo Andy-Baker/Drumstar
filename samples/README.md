@@ -9,6 +9,7 @@ Alle Aufnahmen sind frei nutzbar (Public Domain bzw. CC0, keine Namensnennung n�
 | LATIN PERC (`latin`, #60) – Conga, Tumba, Bongos, Timbales, Schellenkranz | **Virtuosity Drums** (Versilian Studios; Aux-Percussion aus VSCO 2 Pro, Timbales von Karoryfer) – github.com/sfzinstruments/virtuosity_drums; Bongos gedämpft und Schellenkranz Schlag/Wirbel aus **VCSL** – github.com/sgossner/VCSL | CC0 1.0 |
 | VINTAGE 73 (`vintage`) | **Gogodze Phu Vol II**, Karoryfer Samples – github.com/sfzinstruments/karoryfer.gogodze-phu-vol-ii | CC0 1.0 |
 
+| Metronom-Klang Cowbell (`metronom`, #100) – gedämpfte Kuhglocke (Cowbell1 Muted v3/v2), `tools/build-metronom.py` | **VCSL**, Versilian Studios – github.com/sgossner/VCSL | CC0 1.0 |
 | Sampler-Instrumente (`instr`, #61) – STREICHER, PIZZICATO (Celli/Bratschen/Violinen) | **VSCO 2 Community Edition**, Versilian Studios – github.com/sgossner/VSCO-2-CE | CC0 1.0 |
 | Sampler-Instrumente (`instr`, #61) – KONTRABASS, BASS ARCO | **Meatbass**, Karoryfer Samples (Otto Rubner 1958) – github.com/sfzinstruments/karoryfer.meatbass | CC0 1.0 |
 | Sampler-Instrumente (`instr`, #71) – HARFE, E-PIANO (Yamaha TX81Z FM Piano), VIBRAPHON (weiche Schlägel), MARIMBA, GLOCKENSPIEL, KALIMBA (Tansania) | **VCSL**, Versilian Studios – github.com/sgossner/VCSL | CC0 1.0 |
