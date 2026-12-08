@@ -35,17 +35,17 @@ main{max-width:480px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 <style>
 #lcd{background:var(--lcd-bg);border-radius:12px;padding:12px 14px 10px;border:1px solid #0f1c26;box-shadow:inset 0 0 24px rgba(63,169,255,.08)}
 #lcdTop{display:flex;align-items:baseline;gap:12px;font-family:'VT323',monospace;color:var(--lcd-fg)}
-#lcdFreq{font-size:44px;line-height:1;text-shadow:0 0 10px rgba(95,194,255,.45)}
+#lcdFreq{white-space:nowrap;font-size:44px;line-height:1;text-shadow:0 0 10px rgba(95,194,255,.45)}
 #lcdState{font-size:22px;padding:0 6px;border:1px solid currentColor;border-radius:4px;opacity:.45}
 #lcdState.on{opacity:1;text-shadow:0 0 8px rgba(95,194,255,.6)}
-#lcdAng{margin-left:auto;font-size:20px;opacity:.75;text-align:right}
+#lcdAng{position:absolute;top:0;right:0;z-index:1;font-family:'VT323',monospace;color:var(--lcd-fg);white-space:nowrap;font-size:18px;opacity:.75;text-align:right}
 #curveWrap{position:relative;height:92px;margin-top:8px}
 #curve{position:absolute;inset:0;width:100%;height:100%}
 #lcdMsg{font:12px 'JetBrains Mono',monospace;color:var(--warn);margin-top:6px;min-height:16px}
 </style>
 <section id="lcd" aria-live="polite">
-  <div id="lcdTop"><span id="lcdFreq">—</span><span id="lcdState">BYPASS</span><span id="lcdAng">—</span></div>
-  <div id="curveWrap"><canvas id="curve"></canvas></div>
+  <div id="lcdTop"><span id="lcdFreq">—</span><span id="lcdState">BYPASS</span></div>
+  <div id="curveWrap"><span id="lcdAng">—</span><canvas id="curve"></canvas></div>
   <div id="lcdMsg"></div>
 </section>
 
@@ -137,9 +137,31 @@ main{max-width:480px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-rig
 #calVals b{display:block;font:24px 'VT323',monospace;color:var(--lcd-fg);font-weight:400}
 .cbtn{flex:1;min-height:48px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font-size:15px;font-weight:700;color:var(--blue-2)}
 </style>
+<style>
+#sideBar{position:relative;height:36px;margin:14px 0 6px;border-radius:10px;background:var(--inset);overflow:hidden}
+#sideBar::before{content:'';position:absolute;left:50%;top:6px;bottom:6px;width:1px;background:rgba(143,212,255,.3)}
+#sideFill{position:absolute;top:10px;bottom:10px;background:rgba(63,169,255,.35);border-radius:3px}
+#sideKnob{position:absolute;top:5px;bottom:5px;width:6px;margin-left:-3px;border-radius:3px;background:var(--blue-2);box-shadow:0 0 10px var(--blue)}
+#sideBar span{position:absolute;top:9px;font:700 10px 'JetBrains Mono',monospace;color:var(--dim)}
+.seg.four button{font-size:14px}
+#stage.flash #pedalBox{box-shadow:0 0 0 2px var(--blue),0 0 26px rgba(63,169,255,.55)}
+#pedalBox{transition:box-shadow .25s}
+</style>
+<section class="card">
+  <h2>Seitlich kippen</h2>
+  <div class="row"><div class="seg" id="segSide"><button data-v="off">Aus</button><button data-v="q" class="on">Resonanz</button><button data-v="mix">Mix</button></div></div>
+  <div id="sideBar"><div id="sideFill"></div><div id="sideKnob" style="left:50%"></div><span style="left:10px" id="sideL">WENIGER</span><span style="right:10px" id="sideR">MEHR</span></div>
+  <div class="small" id="sideTxt">—</div>
+  <div class="sl"><span>Bereich</span><input type="range" id="rSide" min="10" max="60" step="1" value="30"><output id="oSide"></output></div>
+  <h2 style="margin-top:24px">Schütteln</h2>
+  <div class="row"><div class="seg four" id="segShake"><button data-v="off">Aus</button><button data-v="kick" class="on">Stoß</button><button data-v="stut">Stutter</button><button data-v="echo">Echo</button></div></div>
+  <div class="sl"><span>Empfindlich</span><input type="range" id="rShk" min="0" max="1" step=".01" value=".5"><output id="oShk"></output></div>
+  <div class="small" id="shkTxt">—</div>
+</section>
+
 <section class="card">
   <h2>Kalibrieren</h2>
-  <div class="small" style="line-height:1.5">Handy halten wie beim Spielen. In Ferse-Stellung „Ferse = jetzt“, nach vorn gekippt „Spitze = jetzt“. Die Richtung ergibt sich daraus.</div>
+  <div class="small" style="line-height:1.5">Handy halten wie beim Spielen. In Ferse-Stellung „Ferse = jetzt“, nach vorn gekippt „Spitze = jetzt“. Die Richtung ergibt sich daraus. „Ferse“ und das Fadenkreuz setzen auch die seitliche Mitte.</div>
   <div id="calVals"><div><span class="small">Jetzt</span><b id="cvNow">—</b></div><div><span class="small">Ferse</span><b id="cvHeel">—</b></div><div><span class="small">Spitze</span><b id="cvToe">—</b></div></div>
   <div class="row"><button class="cbtn" id="setHeel">Ferse = jetzt</button><button class="cbtn" id="setToe">Spitze = jetzt</button></div>
   <div class="sub">Achse</div>
@@ -189,6 +211,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
       <li>Hochkant oder quer halten – was liegt besser in der Hand?</li>
       <li>Kippen gegen Streifen: was ist musikalischer?</li>
       <li>Klassisch (Cry-Baby-artig) oder Vokal (stärker „sprechend“)?</li>
+      <li>Zwei Achsen gleichzeitig (vor/zurück + seitlich): noch spielbar oder zu viel?</li>
+      <li>Seitlich lieber Resonanz oder Mix?</li>
+      <li>Schütteln: löst es zuverlässig aus, ohne aus Versehen beim normalen Kippen? Welcher Effekt macht am meisten Spaß?</li>
     </ul>
     <h3>Tipps</h3>
     <ul>
@@ -200,6 +225,8 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
     <ul>
       <li>Klassisch: Bandpass (BiquadFilter) + Trockensignal, Frequenz exponentiell von Tiefste bis Höchste. Vokal: Peaking-Filter +18 dB auf das ganze Signal.</li>
       <li>Sensor: <code>deviceorientation</code>, hochkant Achse beta, quer gamma. Position = (Winkel − Ferse) / (Spitze − Ferse), geglättet, dann <code>setTargetAtTime</code>.</li>
+      <li>Seitlich = zweite Achse (hochkant gamma): Resonanz × 2,6^±1 bzw. Mix ± 50 % um den eingestellten Wert.</li>
+      <li>Schütteln: <code>devicemotion</code>, Beschleunigung ohne Schwerkraft, Schwelle 8–30 m/s² je nach Empfindlichkeit, 0,4 s Sperre. Stoß = Pedal springt auf Spitze und federt zurück; Stutter = 1 Schlag in 1/32 zerhackt; Echo = 1 Schlag in ein punktiertes 1/8-Delay geworfen (Dub-Throw).</li>
       <li>In Drumstar später: Effekt pro Spur bzw. Performance-Fläche, Bewegungen aufnehmbar (vgl. #15, #37).</li>
     </ul>
   </div>
@@ -210,10 +237,10 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border:0;border-radiu
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={mode:'tilt',rel:'hold',src:'funk',drums:false,axis:'auto',char:'classic',q:7,lo:380,hi:2200,mix:.9,re:.55,on:true,playing:false};
-let cal={heel:55,toe:15};
-try{const c=JSON.parse(localStorage.getItem('ds_wah99_cal')||'null');if(c&&isFinite(c.heel)&&isFinite(c.toe))cal=c}catch(e){}
-let ctx=null,N={},raw=null,gotOri=false,pos=0,stripPos=0,stripActive=false,started=false;
+const S={mode:'tilt',rel:'hold',src:'funk',drums:false,axis:'auto',char:'classic',q:7,lo:380,hi:2200,mix:.9,re:.55,on:true,playing:false,side:'q',sideR:30,shake:'kick',shk:.5};
+let cal={heel:55,toe:15,side:0};
+try{const c=JSON.parse(localStorage.getItem('ds_wah99_cal')||'null');if(c&&isFinite(c.heel)&&isFinite(c.toe))cal={side:0,...c}}catch(e){}
+let ctx=null,N={},raw=null,sec=null,sideS=0,stoss=0,lastShake=0,qE=7,mixE=.9,gotOri=false,pos=0,stripPos=0,stripActive=false,started=false;
 
 /* ---------- Audio-Aufbau ---------- */
 function initAudio(){
@@ -221,21 +248,26 @@ function initAudio(){
   const out=ctx.createDynamicsCompressor();out.threshold.value=-10;out.ratio.value=6;out.connect(ctx.destination);
   const master=ctx.createGain();master.gain.value=.8;master.connect(out);
   const wahIn=ctx.createGain(),bp=ctx.createBiquadFilter(),wet=ctx.createGain(),dry=ctx.createGain();
-  wahIn.connect(bp);bp.connect(wet);wet.connect(master);wahIn.connect(dry);dry.connect(master);
+  const post=ctx.createGain();post.connect(master);
+  wahIn.connect(bp);bp.connect(wet);wet.connect(post);wahIn.connect(dry);dry.connect(post);
+  const send=ctx.createGain();send.gain.value=0;const dly=ctx.createDelay(2),fb=ctx.createGain(),dlp=ctx.createBiquadFilter(),eOut=ctx.createGain();
+  fb.gain.value=.58;dlp.type='lowpass';dlp.frequency.value=2600;eOut.gain.value=.75;
+  post.connect(send);send.connect(dly);dly.connect(dlp);dlp.connect(fb);fb.connect(dly);dlp.connect(eOut);eOut.connect(master);
   const syn=ctx.createGain();syn.connect(wahIn);
   const drum=ctx.createGain();drum.gain.value=.9;
   const noise=ctx.createBuffer(1,ctx.sampleRate,ctx.sampleRate);const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
   const curve=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*2.2)}
-  N={out,master,wahIn,bp,wet,dry,syn,drum,noise,curve};
+  N={out,master,wahIn,bp,wet,dry,syn,drum,noise,curve,post,send,dly};
   routeDrums();applyWah(true);
 }
-function routeDrums(){if(!ctx)return;N.drum.disconnect();N.drum.connect(S.drums?N.wahIn:N.master)}
+function routeDrums(){if(!ctx)return;N.drum.disconnect();N.drum.connect(S.drums?N.wahIn:N.post)}
 function applyWah(now){
   if(!ctx)return;const t=ctx.currentTime,tc=now?0:.02;
   const {bp,wet,dry}=N;
-  if(S.char==='classic'){bp.type='bandpass';bp.Q.setTargetAtTime(S.q,t,tc);
-    wet.gain.setTargetAtTime(S.on?S.mix*(1+S.q*.32):0,t,tc);dry.gain.setTargetAtTime(S.on?1-S.mix*.85:1,t,tc)}
-  else{bp.type='peaking';bp.gain.setTargetAtTime(18,t,tc);bp.Q.setTargetAtTime(S.q*.7,t,tc);
+  const q=qE,mix=mixE;
+  if(S.char==='classic'){bp.type='bandpass';bp.Q.setTargetAtTime(q,t,tc);
+    wet.gain.setTargetAtTime(S.on?mix*(1+q*.32):0,t,tc);dry.gain.setTargetAtTime(S.on?1-mix*.85:1,t,tc)}
+  else{bp.type='peaking';bp.gain.setTargetAtTime(18*Math.min(1,mix/.9),t,tc);bp.Q.setTargetAtTime(q*.7,t,tc);
     wet.gain.setTargetAtTime(S.on?.42:0,t,tc);dry.gain.setTargetAtTime(S.on?0:1,t,tc)}
 }
 
@@ -283,10 +315,28 @@ function play(on){if(!ctx)return;S.playing=on;$('playBtn').classList.toggle('on'
 /* ---------- Sensor ---------- */
 function scrAngle(){const a=(screen.orientation&&screen.orientation.angle)??window.orientation??0;return((a%360)+360)%360}
 function axis(){return S.axis!=='auto'?S.axis:(scrAngle()%180===0?'beta':'gamma')}
-function onOri(e){if(e.beta==null&&e.gamma==null)return;gotOri=true;raw=axis()==='beta'?e.beta:e.gamma}
+function onOri(e){if(e.beta==null&&e.gamma==null)return;gotOri=true;const b=axis()==='beta';raw=b?e.beta:e.gamma;sec=b?e.gamma:e.beta}
+function onMot(e){
+  let a=e.acceleration,m;
+  if(a&&a.x!=null)m=Math.hypot(a.x,a.y,a.z);else{a=e.accelerationIncludingGravity;if(!a||a.x==null)return;m=Math.abs(Math.hypot(a.x,a.y,a.z)-9.81)}
+  const thr=30-S.shk*22;$('shkTxt').textContent='Bewegung '+m.toFixed(1)+' · Schwelle '+thr.toFixed(0)+' m/s²';
+  const now=performance.now();if(S.shake!=='off'&&started&&m>thr&&now-lastShake>400){lastShake=now;shakeFire()}
+}
+function shakeFire(){
+  const names={kick:'Stoß',stut:'Stutter',echo:'Echo'};
+  $('stage').classList.add('flash');setTimeout(()=>$('stage').classList.remove('flash'),250);buzz();
+  $('lcdMsg').textContent='Geschüttelt → '+names[S.shake];clearTimeout(shakeFire.t);shakeFire.t=setTimeout(()=>{if($('lcdMsg').textContent.startsWith('Geschüttelt'))$('lcdMsg').textContent=''},900);
+  if(S.shake==='kick'){stoss=1;return}
+  if(!ctx)return;const t=ctx.currentTime+.01,beat=60/BPM[S.src];
+  if(S.shake==='stut'){const g=N.post.gain,d=beat/8;g.cancelScheduledValues(t);g.setValueAtTime(1,t);
+    for(let i=0;i<8;i++){const a=t+i*d;g.setValueAtTime(1,a);g.linearRampToValueAtTime(1,a+d*.45);g.linearRampToValueAtTime(0,a+d*.5);g.setValueAtTime(0,a+d*.95);g.linearRampToValueAtTime(1,a+d)}
+    g.setValueAtTime(1,t+beat)}
+  else{N.dly.delayTime.setValueAtTime(beat*.75,t);const g=N.send.gain;g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.linearRampToValueAtTime(1,t+.01);g.setValueAtTime(1,t+beat-.02);g.linearRampToValueAtTime(0,t+beat)}
+}
 async function initSensor(){
-  window.addEventListener('deviceorientation',onOri);
+  window.addEventListener('deviceorientation',onOri);window.addEventListener('devicemotion',onMot);
   try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
+  try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission()}catch(e){}
   setTimeout(()=>{if(!gotOri){$('lcdMsg').textContent='Kein Neigungssensor – Streifen aktiv (Seite direkt im Browser öffnen)';setSeg('segMode','strip')}},1500);
 }
 let wl=null;async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
@@ -318,11 +368,18 @@ function loop(){
   let target=pos;
   if(stripActive||S.mode==='strip')target=stripPos;
   else if(raw!=null&&cal.toe!==cal.heel)target=Math.min(1,Math.max(0,(raw-cal.heel)/(cal.toe-cal.heel)));
-  const kk=.05+S.re*.6;pos+=(target-pos)*kk;
+  target=Math.max(target,stoss);stoss*=.9;if(stoss<.01)stoss=0;
+  const kk=stoss>.02?.6:.05+S.re*.6;pos+=(target-pos)*kk;
+  let sv=0;if(sec!=null&&S.side!=='off'&&S.mode==='tilt'){let d=sec-cal.side;if(d>180)d-=360;if(d<-180)d+=360;sv=Math.max(-1,Math.min(1,d/S.sideR))}
+  sideS+=(sv-sideS)*(.05+S.re*.6);
+  const nq=S.side==='q'?Math.max(1.5,Math.min(24,S.q*Math.pow(2.6,sideS))):S.q,nm=S.side==='mix'?Math.max(0,Math.min(1,S.mix+sideS*.5)):S.mix;
+  if(Math.abs(nq-qE)>.02||Math.abs(nm-mixE)>.003){qE=nq;mixE=nm;applyWah()}
+  const sp=(sideS*50+50);$('sideKnob').style.left=sp+'%';$('sideFill').style.left=Math.min(50,sp)+'%';$('sideFill').style.width=Math.abs(sp-50)+'%';
+  $('sideTxt').textContent=S.side==='off'?'Seitlich ohne Wirkung':S.mode!=='tilt'?'Nur im Modus Kippen':(S.side==='q'?'Resonanz '+qE.toFixed(1):'Mix '+Math.round(mixE*100)+' %')+(sec!=null?' · Neigung '+Math.round(sec-cal.side)+'°':'');
   const f=S.lo*Math.pow(S.hi/S.lo,pos);
   if(ctx)N.bp.frequency.setTargetAtTime(f,ctx.currentTime,.008+(1-S.re)*.03);
   $('lcdFreq').textContent=f>=1000?(f/1000).toFixed(2)+' kHz':Math.round(f)+' Hz';
-  $('lcdAng').textContent=raw!=null?axis()+' '+Math.round(raw)+'°':'—';
+  $('lcdAng').textContent=raw!=null?Math.round(raw)+'° / '+Math.round(sec)+'°':'—';
   $('cvNow').textContent=raw!=null?Math.round(raw)+'°':'—';
   $('rocker').setAttribute('transform','rotate('+(-7+pos*14).toFixed(2)+' 150 122)');
   $('stripFill').style.height=(pos*100)+'%';$('stripKnob').style.bottom='calc('+(pos*100)+'% - 3px)';
@@ -333,18 +390,18 @@ function loop(){
 /* ---------- Bedienung ---------- */
 function setSeg(id,v){const el=$(id);el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
   ({segMode:()=>{S.mode=v;strip.classList.toggle('off',v==='tilt');$('relLbl').textContent=v==='tilt'?'Streifen loslassen (übersteuert Kippen, solange gedrückt)':'Streifen loslassen'},
-    segRel:()=>S.rel=v,segSrc:()=>{S.src=v;if(S.playing)play(true)},segAxis:()=>S.axis=v,segChar:()=>{S.char=v;applyWah()}})[id]()}
-['segMode','segRel','segSrc','segAxis','segChar'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(id,b.dataset.v)}));
+    segRel:()=>S.rel=v,segSrc:()=>{S.src=v;if(S.playing)play(true)},segAxis:()=>S.axis=v,segChar:()=>{S.char=v;applyWah()},segSide:()=>{S.side=v;$('sideL').textContent=v==='mix'?'TROCKENER':'WENIGER';$('sideR').textContent=v==='mix'?'NASSER':'MEHR'},segShake:()=>S.shake=v})[id]()}
+['segMode','segRel','segSrc','segAxis','segChar','segSide','segShake'].forEach(id=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(b)setSeg(id,b.dataset.v)}));
 function showCal(){$('cvHeel').textContent=Math.round(cal.heel)+'°';$('cvToe').textContent=Math.round(cal.toe)+'°';try{localStorage.setItem('ds_wah99_cal',JSON.stringify(cal))}catch(e){}}
-$('setHeel').onclick=()=>{if(raw!=null){cal.heel=raw;showCal();buzz()}};
+$('setHeel').onclick=()=>{if(raw!=null){cal.heel=raw;if(sec!=null)cal.side=sec;showCal();buzz()}};
 $('setToe').onclick=()=>{if(raw!=null){cal.toe=raw;showCal();buzz()}};
-$('calBtnQuick').onclick=()=>{if(raw==null)return;const span=cal.toe-cal.heel||-40;cal.heel=raw-span/2;cal.toe=raw+span/2;showCal();buzz()};
+$('calBtnQuick').onclick=()=>{if(raw==null)return;const span=cal.toe-cal.heel||-40;cal.heel=raw-span/2;cal.toe=raw+span/2;if(sec!=null)cal.side=sec;showCal();buzz()};
 function buzz(){try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
 $('footBtn').onclick=()=>{if(!started)return start();S.on=!S.on;$('footBtn').classList.toggle('on',S.on);$('footBtn').setAttribute('aria-pressed',S.on);$('lcdState').textContent=S.on?'WAH':'BYPASS';$('lcdState').classList.toggle('on',S.on);applyWah();buzz()};
 $('playBtn').onclick=()=>{if(!started)return start();play(!S.playing)};
 $('drumChip').onclick=()=>{S.drums=!S.drums;$('drumChip').classList.toggle('on',S.drums);routeDrums()};
-const sliders=[['rQ','oQ','q',v=>v.toFixed(1)],['rLo','oLo','lo',v=>v+' Hz'],['rHi','oHi','hi',v=>(v/1000).toFixed(2)+' kHz'],['rMix','oMix','mix',v=>Math.round(v*100)+' %'],['rRe','oRe','re',v=>v<.33?'träge':v<.7?'mittel':'direkt']];
-sliders.forEach(([r,o,key,fmt])=>{const el=$(r);const up=()=>{const v=+el.value;S[key]=v;$(o).textContent=fmt(v);el.style.setProperty('--p',((v-el.min)/(el.max-el.min)*100)+'%');applyWah()};el.addEventListener('input',up);up()});
+const sliders=[['rQ','oQ','q',v=>v.toFixed(1)],['rLo','oLo','lo',v=>v+' Hz'],['rHi','oHi','hi',v=>(v/1000).toFixed(2)+' kHz'],['rMix','oMix','mix',v=>Math.round(v*100)+' %'],['rRe','oRe','re',v=>v<.33?'träge':v<.7?'mittel':'direkt'],['rSide','oSide','sideR',v=>'± '+v+'°'],['rShk','oShk','shk',v=>v<.33?'grob':v<.7?'mittel':'fein']];
+sliders.forEach(([r,o,key,fmt])=>{const el=$(r);const up=()=>{const v=+el.value;S[key]=v;if(key==='q')qE=v;if(key==='mix')mixE=v;$(o).textContent=fmt(v);el.style.setProperty('--p',((v-el.min)/(el.max-el.min)*100)+'%');applyWah()};el.addEventListener('input',up);up()});
 $('notesBtn').onclick=()=>$('notes').classList.add('on');$('notesClose').onclick=()=>$('notes').classList.remove('on');
 $('fsBtn').onclick=async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock(scrAngle()%180===0?'portrait':'landscape')}catch(e){}};
 async function start(){if(started)return;started=true;$('startVeil').classList.add('gone');initAudio();await ctx.resume();initSensor();wake();
