@@ -55,13 +55,7 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 </style>
 </head><body>
 <h1>Metronom — Retro-Look</h1>
-<div class="sub">Gleiche Bauart wie das Stimmgerät. Ton und Pendel laufen wirklich: „Start“ antippen. Bei B das Gewicht am Pendel hoch/runter ziehen wie beim echten Metronom.</div>
-<div class="seg" id="vseg">
-  <button data-v="A" class="on">A<small>Zeiger-Pendel</small></button>
-  <button data-v="B">B<small>Holz-Pyramide</small></button>
-  <button data-v="C">C<small>Nixie-Röhren</small></button>
-</div>
-<div class="info" id="info"></div>
+<div class="sub">Variante A (Zeiger-Pendel), v2: Takte 5/4, 7/4, 9/4 mit wählbarer Betonung (Gruppen), neue Glocke wie beim echten Metronom (Glocke auf der 1, sonst Holz-Tick), dazu 808-Cowbell. Ton und Pendel laufen wirklich: „Start“ antippen.</div>
 
 <div class="phone">
   <div class="tbar"><i class="s"></i><i></i><i></i><i class="s"></i></div>
@@ -74,9 +68,10 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
       <button class="tap" id="tap">TAP</button>
     </div>
     <div class="lbl">TAKT</div>
-    <div class="chips" id="takt"><button data-n="2">2/4</button><button data-n="3">3/4</button><button data-n="4" class="on">4/4</button><button data-n="6">6/8</button></div>
+    <div class="chips" id="takt"><button data-n="2">2/4</button><button data-n="3">3/4</button><button data-n="4" class="on">4/4</button><button data-n="5">5/4</button><button data-n="6">6/8</button><button data-n="7">7/4</button><button data-n="9">9/4</button><button data-n="12">12/8</button></div>
+    <div id="grpBox" hidden><div class="lbl">BETONUNG</div><div class="chips k3" id="grp"></div></div>
     <div class="lbl">KLANG</div>
-    <div class="chips k3" id="klang"><button data-k="klick" class="on">Klick</button><button data-k="holz">Holzblock</button><button data-k="glocke">Glocke</button></div>
+    <div class="chips" id="klang"><button data-k="klick">Klick</button><button data-k="holz">Holz</button><button data-k="glocke" class="on">Glocke</button><button data-k="cow">Cowbell</button></div>
     <div class="syncl"><span>Tempo vom Beat übernehmen</span><button class="tg on" id="sync" aria-label="Tempo vom Beat"></button></div>
     <button class="go" id="go"><svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg><span>START</span></button>
   </div>
@@ -85,11 +80,11 @@ h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2
 <script>
 "use strict";
 const $=id=>document.getElementById(id);
-const M={ bpm:128, beats:4, klang:'klick', run:false, t0:0, next:0, n:0, ctx:null, timer:0, ang:0, v:0, lastF:performance.now(), beatShown:-1 };
+const M={ q:[], cb:-1, tb:0, bpm:128, beats:4, klang:'glocke', grp:[4], lv:[2,0,0,0], run:false, t0:0, next:0, n:0, ctx:null, timer:0, ang:0, v:0, lastF:performance.now(), beatShown:-1 };
 const TERMS=[[0,'GRAVE'],[40,'LARGO'],[60,'LARGHETTO'],[66,'ADAGIO'],[76,'ANDANTE'],[108,'MODERATO'],[120,'ALLEGRO'],[168,'PRESTO'],[200,'PRESTISSIMO']];
 const term=b=>TERMS.filter(t=>b>=t[0]).pop()[1];
 const MAEL=[40,42,44,46,48,50,52,54,56,58,60,63,66,69,72,76,80,84,88,92,96,100,104,108,112,116,120,126,132,138,144,152,160,168,176,184,192,200,208];
-let V='A', drawNeedle=()=>{}, drawBeat=()=>{}, drawBpm=()=>{};
+let drawNeedle=()=>{}, drawBeat=()=>{}, drawBpm=()=>{};
 
 /* ================= A: Zeiger-Pendel (Zifferblatt wie Stimmgerät A) ================= */
 function faceA(){
@@ -117,102 +112,46 @@ function faceA(){
   $('face').innerHTML=s; $('inst').className='inst';
   drawNeedle=a=>{ const t=`rotate(${a.toFixed(2)} ${CX} ${CY})`; $('nN').setAttribute('transform',t); $('nS').setAttribute('transform',t); };
   drawBpm=()=>{ $('aBpm').textContent=M.bpm; $('aTerm').textContent=term(M.bpm); aBeats(); };
-  function aBeats(){ const n=M.beats, w=22; let g=''; for(let i=0;i<n;i++){ const x=160-(n-1)*w/2+i*w; g+=`<g class="bl" style="color:${i?'#2e8b3e':'#c4321e'}" opacity=".18"><circle cx="${x}" cy="146" r="8" fill="url(#led)"/><circle cx="${x}" cy="146" r="3" fill="currentColor"/></g>`; } $('aBeats').innerHTML=g; }
+  function aBeats(){ const n=M.beats, w=n>9?18:22; let g=''; for(let i=0;i<n;i++){ const x=160-(n-1)*w/2+i*w; g+=`<g class="bl" style="color:${M.lv[i]===2?'#c4321e':M.lv[i]===1?'#d9801a':'#2e8b3e'}" opacity=".18"><circle cx="${x}" cy="146" r="8" fill="url(#led)"/><circle cx="${x}" cy="146" r="3" fill="currentColor"/></g>`; } $('aBeats').innerHTML=g; }
   drawBeat=(i,side)=>{ $('aBeats').querySelectorAll('.bl').forEach((e,k)=>e.setAttribute('opacity',k===i?1:.18));
     $('aSL').setAttribute('opacity',side<0?1:.2); $('aSR').setAttribute('opacity',side>0?1:.2);
     if(i===0) flash($('aFl'),.6); };
   M.amp=DEG; drawBpm();
 }
 
-/* ================= B: Holz-Pyramide mit Schiebegewicht ================= */
-function faceB(){
-  const CX=160, CY=286, ROD=232;
-  let s=`<svg class="face" viewBox="0 0 320 300"><defs>
-   <linearGradient id="wd" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3a2012"/><stop offset=".18" stop-color="#6b3c20"/><stop offset=".5" stop-color="#8a5130"/><stop offset=".82" stop-color="#6b3c20"/><stop offset="1" stop-color="#3a2012"/></linearGradient>
-   <pattern id="gr" width="6" height="40" patternUnits="userSpaceOnUse"><path d="M3 0 Q5 20 3 40" stroke="#000" stroke-opacity=".12" fill="none"/></pattern>
-   <linearGradient id="pl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d9c08a"/><stop offset=".5" stop-color="#fff0c8"/><stop offset="1" stop-color="#c9a865"/></linearGradient>
-   <linearGradient id="br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a28"/><stop offset=".45" stop-color="#f3d68a"/><stop offset="1" stop-color="#6e5220"/></linearGradient>
-   <linearGradient id="rod" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#777"/><stop offset=".5" stop-color="#eee"/><stop offset="1" stop-color="#666"/></linearGradient>
-   <filter id="sh2"><feGaussianBlur stdDeviation="2.2"/></filter>
-   <radialGradient id="bg2" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#1c1813"/><stop offset="1" stop-color="#0b0a08"/></radialGradient>
-  </defs><rect width="320" height="300" fill="url(#bg2)" rx="10"/>`;
-  // Pyramide
-  s+=`<path d="M108 14 L212 14 L262 292 L58 292 Z" fill="url(#wd)"/><path d="M108 14 L212 14 L262 292 L58 292 Z" fill="url(#gr)"/>`;
-  s+=`<path d="M108 14 L212 14 L215 30 L105 30 Z" fill="#2a160c"/>`;
-  // Skala-Platte (Maelzel-Werte)
-  s+=`<path d="M128 40 L192 40 L214 270 L106 270 Z" fill="url(#pl)" stroke="#5a3a18" stroke-width="1.5"/>`;
-  s+=`<g id="bScale"></g>`;
-  // Pendel (unten gelagert)
-  s+=`<g id="bPend"><g transform="translate(5 4)" opacity=".45" filter="url(#sh2)"><rect x="${CX-2}" y="${CY-ROD}" width="4" height="${ROD}" fill="#000"/><path id="bWS" fill="#000"/></g>
-     <rect x="${CX-2}" y="${CY-ROD}" width="4" height="${ROD}" rx="2" fill="url(#rod)"/>
-     <path id="bW" fill="url(#br)" stroke="#5a4214" stroke-width="1"/><line id="bWL" stroke="#3a2a0a" stroke-width="1.4"/></g>`;
-  s+=`<rect x="128" y="274" width="64" height="16" rx="3" fill="#1b140b" stroke="#000" stroke-opacity=".5"/><text id="bBpm" x="160" y="287" text-anchor="middle" font-family="VT323" font-size="15" fill="#e9b24a">♩=96</text>`;
-  s+=`<circle id="bBell" cx="244" cy="26" r="9" fill="#5a4214" stroke="#f3d68a" stroke-opacity=".5"/><text x="244" y="30" text-anchor="middle" font-size="11" fill="#f3d68a" font-family="Rajdhani" font-weight="700">1</text>`;
-  s+=`</svg>`;
-  $('face').innerHTML=s; $('inst').className='inst wood';
-  // Gewicht-Position: oben = langsam (40), unten = schnell (208), wie beim echten Metronom
-  const yOf=b=>{ const i=MAEL.reduce((bi,v,k)=>Math.abs(v-b)<Math.abs(MAEL[bi]-b)?k:bi,0); return 54+ (b<=40?0:b>=208?1:(Math.log(b/40)/Math.log(208/40)))*196; };
-  let sc=''; MAEL.forEach((b,i)=>{ const y=yOf(b), big=i%2===0; sc+=`<line x1="${big?140:146}" x2="${big?152:152}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3a2a0a" stroke-width="${big?1.2:.7}"/><line x1="${big?180:168}" x2="${big?168:168}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#3a2a0a" stroke-width="${big?1.2:.7}"/>`; if(big) sc+=`<text x="${i%4===0?186:134}" y="${(y+3).toFixed(1)}" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="8.5" fill="#3a2a0a">${b}</text>`; });
-  [[40,'Largo'],[66,'Adagio'],[76,'Andante'],[108,'Moderato'],[120,'Allegro'],[168,'Presto']].forEach(([b,t])=>{ sc+=`<text x="160" y="${(yOf(b)+12).toFixed(1)}" text-anchor="middle" font-family="Rajdhani" font-style="italic" font-weight="600" font-size="7.5" fill="#6b4a1a" opacity=".8">${t}</text>`; });
-  $('bScale').innerHTML=sc;
-  const wPath=y=>`M${CX-13} ${y-9} L${CX+13} ${y-9} L${CX+16} ${y+9} L${CX-16} ${y+9} Z`;
-  drawBpm=()=>{ const y=yOf(M.bpm); $('bW').setAttribute('d',wPath(y)); $('bWS').setAttribute('d',wPath(y));
-    const L=$('bWL'); L.setAttribute('x1',CX-16); L.setAttribute('x2',CX+16); L.setAttribute('y1',y); L.setAttribute('y2',y); $('bBpm').textContent='♩='+M.bpm; };
-  drawNeedle=a=>$('bPend').setAttribute('transform',`rotate(${a.toFixed(2)} ${CX} ${CY})`);
-  drawBeat=i=>{ $('bBell').setAttribute('fill', i===0?'#f3d68a':'#5a4214'); if(i===0) setTimeout(()=>$('bBell').setAttribute('fill','#5a4214'),120); };
-  // Gewicht ziehen: Lage auf der Stange → Tempo
-  const svg=$('face').firstChild; let drag=false;
-  const toBpm=e=>{ const r=svg.getBoundingClientRect(), y=(e.clientY-r.top)/r.height*300, k=Math.max(0,Math.min(1,(y-54)/196)), raw=40*Math.pow(208/40,k);
-    return MAEL.reduce((b,v)=>Math.abs(v-raw)<Math.abs(b-raw)?v:b,MAEL[0]); };
-  svg.addEventListener('pointerdown',e=>{ const r=svg.getBoundingClientRect(), x=(e.clientX-r.left)/r.width*320; if(Math.abs(x-160)>60) return; drag=true; svg.setPointerCapture(e.pointerId); setBpm(toBpm(e)); });
-  svg.addEventListener('pointermove',e=>{ if(drag) setBpm(toBpm(e)); });
-  svg.addEventListener('pointerup',()=>drag=false);
-  M.amp=22; drawBpm();
-}
-
-/* ================= C: Nixie-Röhren + Signallampe ================= */
-function faceC(){
-  let s=`<svg class="face" viewBox="0 0 320 214"><defs>
-   <linearGradient id="cp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2622"/><stop offset="1" stop-color="#15120f"/></linearGradient>
-   <radialGradient id="tube" cx="50%" cy="35%" r="70%"><stop offset="0" stop-color="#3b2a1d" stop-opacity=".9"/><stop offset="1" stop-color="#0c0806"/></radialGradient>
-   <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-   <radialGradient id="lamp" cx="45%" cy="40%" r="60%"><stop offset="0" stop-color="#fff2c0"/><stop offset=".4" stop-color="currentColor"/><stop offset="1" stop-color="#2a1205"/></radialGradient>
-   <linearGradient id="gls" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".25" stop-color="#fff" stop-opacity=".18"/><stop offset=".32" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  </defs><rect width="320" height="214" fill="url(#cp)"/>`;
-  // drei Röhren
-  for(let i=0;i<3;i++){ const x=58+i*58; s+=`<rect x="${x}" y="22" width="48" height="96" rx="22" fill="url(#tube)" stroke="#5a4632" stroke-opacity=".6"/>
-    <g opacity=".12" font-family="Rajdhani" font-size="66" font-weight="600" fill="none" stroke="#ffb066" stroke-width="1">${[0,8,3].map(d=>`<text x="${x+24}" y="96" text-anchor="middle">${d}</text>`).join('')}</g>
-    <text class="nx" x="${x+24}" y="96" text-anchor="middle" font-family="Rajdhani" font-size="66" font-weight="600" fill="none" stroke="#ffb066" stroke-width="2.4" filter="url(#glow)">0</text>
-    <path d="M${x+6} 40 h36 M${x+6} 60 h36 M${x+6} 80 h36" stroke="#000" stroke-opacity=".25"/>
-    <rect x="${x}" y="22" width="48" height="96" rx="22" fill="url(#gls)"/><rect x="${x+8}" y="118" width="32" height="8" fill="#0c0806"/>`; }
-  s+=`<text x="246" y="112" font-family="Rajdhani" font-weight="700" font-size="11" letter-spacing="2" fill="#d9c08a" opacity=".7">BPM</text>`;
-  s+=`<text id="cTerm" x="160" y="146" text-anchor="middle" font-family="Rajdhani" font-weight="700" font-size="12" letter-spacing="5" fill="#d9c08a" opacity=".8">ANDANTE</text>`;
-  s+=`<g id="cLamps"></g>`;
-  s+=`<rect width="320" height="214" fill="none" stroke="#000" stroke-opacity=".5" stroke-width="2"/></svg>`;
-  $('face').innerHTML=s; $('inst').className='inst';
-  drawBpm=()=>{ const d=String(M.bpm).padStart(3,' '); document.querySelectorAll('#face .nx').forEach((t,i)=>{ t.textContent=d[i]===' '?'':d[i]; }); $('cTerm').textContent=term(M.bpm);
-    const n=M.beats, w=Math.min(46,240/n); let g=''; for(let i=0;i<n;i++){ const x=160-(n-1)*w/2+i*w; g+=`<g class="lp" style="color:${i?'#ff9a2a':'#ff4a2a'}"><circle cx="${x}" cy="182" r="${i?11:13}" fill="#2a1205" stroke="#5a4632"/><circle class="on" cx="${x}" cy="182" r="${i?9:11}" fill="url(#lamp)" opacity=".08"/></g>`; } $('cLamps').innerHTML=g; };
-  drawNeedle=()=>{};
-  drawBeat=i=>{ $('cLamps').querySelectorAll('.on').forEach((e,k)=>{ e.setAttribute('opacity',k===i?1:.08); }); };
-  M.amp=0; drawBpm();
-}
-
 function flash(el,o){ el.setAttribute('opacity',o); let t=o; const f=()=>{ t-=.06; el.setAttribute('opacity',Math.max(0,t)); if(t>0) requestAnimationFrame(f); }; requestAnimationFrame(f); }
 
 /* ================= Klang + Zeitplan (Web Audio, 0,1 s voraus) ================= */
-function click(t,acc){
-  const c=M.ctx, g=c.createGain(); g.connect(c.destination);
-  if(M.klang==='klick'){ const o=c.createOscillator(); o.type='square'; o.frequency.value=acc?1800:1100; g.gain.setValueAtTime(acc?.45:.28,t); g.gain.exponentialRampToValueAtTime(.001,t+.045); o.connect(g); o.start(t); o.stop(t+.06); }
-  if(M.klang==='holz'){ const o=c.createOscillator(), f=c.createBiquadFilter(); o.type='triangle'; o.frequency.setValueAtTime(acc?1250:880,t); o.frequency.exponentialRampToValueAtTime(acc?900:640,t+.05); f.type='bandpass'; f.frequency.value=acc?1300:900; f.Q.value=3;
-    g.gain.setValueAtTime(acc?.9:.6,t); g.gain.exponentialRampToValueAtTime(.001,t+.09); o.connect(f).connect(g); o.start(t); o.stop(t+.1); }
-  if(M.klang==='glocke'){ (acc?[[1760,1,.5],[4858,.3,.2]]:[[1320,.6,.18],[3643,.15,.08]]).forEach(([fr,a,d])=>{ const o=c.createOscillator(), h=c.createGain(); o.frequency.value=fr;
-    h.gain.setValueAtTime(0,t); h.gain.linearRampToValueAtTime(a*.35,t+.003); h.gain.setTargetAtTime(0,t+.006,d/4); o.connect(h).connect(g); o.start(t); o.stop(t+d+.1); }); }
+// lv: 2 = Taktanfang, 1 = Gruppenanfang (5/4, 7/4 …), 0 = normal
+function env(g,t,peak,att,dec){ g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(peak,t+att); g.gain.setTargetAtTime(0,t+att,dec/4); }
+function noise(c,len){ const b=c.createBuffer(1,Math.ceil(c.sampleRate*len),c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; const s=c.createBufferSource(); s.buffer=b; return s; }
+function tick(t,lv,out){ const c=M.ctx, o=c.createOscillator(), f=c.createBiquadFilter(), g=c.createGain();  // Holz-Tick wie die Hemmung eines echten Metronoms
+  o.type='triangle'; o.frequency.setValueAtTime(lv?1500:1150,t); o.frequency.exponentialRampToValueAtTime(lv?1000:780,t+.03);
+  f.type='bandpass'; f.frequency.value=lv?1600:1200; f.Q.value=4; env(g,t,lv?.8:.55,.001,.05); o.connect(f).connect(g).connect(out); o.start(t); o.stop(t+.08);
+  const n=noise(c,.012), h=c.createBiquadFilter(), ng=c.createGain(); h.type='highpass'; h.frequency.value=3000; env(ng,t,.25,.0005,.008); n.connect(h).connect(ng).connect(out); n.start(t); }
+function click(t,lv){
+  const c=M.ctx, out=c.createGain(); out.connect(c.destination); setTimeout(()=>out.disconnect(),(t-c.currentTime+2)*1000);
+  if(M.klang==='klick'){ const o=c.createOscillator(), g=c.createGain(); o.type='square'; o.frequency.value=[1100,1450,1800][lv]; env(g,t,[.28,.36,.45][lv],.001,.045); o.connect(g).connect(out); o.start(t); o.stop(t+.07); }
+  if(M.klang==='holz'){ tick(t,lv,out); }
+  if(M.klang==='glocke'){
+    if(lv<2){ tick(t,lv,out); return; }                       // wie beim echten Metronom: Glocke nur auf der 1
+    // kleine Tischglocke: unharmonische Teiltöne, je zwei leicht verstimmt (Schweben), hohe klingen kürzer + Anschlag
+    const f0=1568, P=[[1,1,1.4],[2.01,.32,.8],[2.76,.42,.55],[4.12,.2,.3],[5.43,.12,.18],[6.8,.06,.1]];
+    P.forEach(([r,a,d])=>[-0.6,0.6].forEach(dt=>{ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=f0*r+dt*r;
+      env(g,t,a*.16,.002,d); o.connect(g).connect(out); o.start(t); o.stop(t+d+.2); }));
+    const n=noise(c,.02), h=c.createBiquadFilter(), ng=c.createGain(); h.type='bandpass'; h.frequency.value=6000; h.Q.value=1.2; env(ng,t,.18,.0005,.012); n.connect(h).connect(ng).connect(out); n.start(t);
+  }
+  if(M.klang==='cow'){ // TR-808-Kuhglocke: zwei Rechtecke 540/800 Hz, Bandpass, kurzer + langer Abfall
+    const bp=c.createBiquadFilter(), g=c.createGain(); bp.type='bandpass'; bp.frequency.value=2640*(lv===2?1:.92); bp.Q.value=.6;
+    [540,800].forEach(fr=>{ const o=c.createOscillator(); o.type='square'; o.frequency.value=fr*(lv===2?1:lv?.94:.89); o.connect(bp); o.start(t); o.stop(t+.4); });
+    const s=[.55,.62,.8][lv]; g.gain.setValueAtTime(s,t); g.gain.exponentialRampToValueAtTime(s*.25,t+.03); g.gain.exponentialRampToValueAtTime(.001,t+.32); bp.connect(g).connect(out);
+  }
 }
 function sched(){ const c=M.ctx, sp=60/M.bpm;
-  while(M.next<c.currentTime+.12){ click(M.next, M.n%M.beats===0); M.next+=sp; M.n++; } }
+  while(M.next<c.currentTime+.12){ const i=M.n%M.beats; click(M.next, M.lv[i]); M.q.push([M.next,i]); M.next+=sp; M.n++; } }
 async function start(){
   if(!M.ctx) M.ctx=new (window.AudioContext||window.webkitAudioContext)(); await M.ctx.resume();
-  M.run=true; M.n=0; M.t0=M.next=M.ctx.currentTime+.08; sched(); M.timer=setInterval(sched,25);
+  M.run=true; M.n=0; M.q=[]; M.cb=-1; M.tb=0; M.next=M.ctx.currentTime+.08; sched(); M.timer=setInterval(sched,25);
   $('go').classList.add('on'); $('go').querySelector('span').textContent='STOPP'; $('go').querySelector('svg').innerHTML='<rect x="6" y="6" width="12" height="12" rx="1.5"/>';
 }
 function stop(){ M.run=false; clearInterval(M.timer); $('go').classList.remove('on'); $('go').querySelector('span').textContent='START'; $('go').querySelector('svg').innerHTML='<path d="M7 4l13 8-13 8z"/>'; drawBeat(-1,0); }
@@ -226,7 +165,13 @@ let rep=null; const hold=(el,d)=>{ el.onpointerdown=()=>{ setBpm(M.bpm+d); let k
 hold($('bm'),-1); hold($('bp'),1);
 let taps=[]; $('tap').onclick=()=>{ const t=performance.now(); taps=taps.filter(x=>t-x<2500); taps.push(t); $('tap').classList.add('hit'); setTimeout(()=>$('tap').classList.remove('hit'),90);
   if(taps.length>=2){ const d=(taps[taps.length-1]-taps[0])/(taps.length-1); setBpm(60000/d); } };
-$('takt').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; M.beats=+t.dataset.n; $('takt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); drawBpm(); };
+// Betonung je Takt: Gruppen (erste = Standard). 6/8 und 12/8 werden in Achteln gezählt.
+const GRP={2:[[2]],3:[[3]],4:[[4]],5:[[3,2],[2,3]],6:[[3,3]],7:[[4,3],[3,4],[2,2,3]],9:[[3,3,3],[2,2,2,3],[4,5]],12:[[3,3,3,3]]};
+function setGroups(g){ M.grp=g; M.lv=[]; g.forEach((n,i)=>{ for(let k=0;k<n;k++) M.lv.push(k?0:i?1:2); }); M.n=M.run?M.n-(M.n%M.beats):0; drawBpm(); }
+function setMeter(n){ M.beats=n; const opts=GRP[n]; $('takt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n===n));
+  $('grpBox').hidden=opts.length<2; $('grp').innerHTML=opts.map((g,i)=>`<button data-i="${i}" class="${i?'':'on'}">${g.join('+')}</button>`).join(''); setGroups(opts[0]); }
+$('takt').onclick=e=>{ const t=e.target.closest('button'); if(t) setMeter(+t.dataset.n); };
+$('grp').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; $('grp').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); setGroups(GRP[M.beats][+t.dataset.i]); };
 $('klang').onclick=e=>{ const t=e.target.closest('button'); if(!t) return; M.klang=t.dataset.k; $('klang').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===t)); };
 $('sync').onclick=()=>{ const on=!$('sync').classList.contains('on'); if(on){ setBpm(128); } $('sync').classList.toggle('on',on); };
 
@@ -235,23 +180,14 @@ function frame(now){
   const dt=Math.min(.05,(now-M.lastF)/1000); M.lastF=now;
   if(M.run){
     const c=M.ctx, lat=(c.outputLatency||0)+(c.baseLatency||0), t=c.currentTime-lat, sp=60/M.bpm;
-    const k=(t-M.t0)/sp;                                     // Schläge seit Start (gehört), Schlag = Ausschlag am Rand
-    if(k>=0){ M.ang=M.amp*Math.cos(Math.PI*k)*-1; M.v=0;
-      const bi=Math.floor(k+.02); if(bi!==M.beatShown){ M.beatShown=bi; drawBeat(bi%M.beats, bi%2?1:-1); } }
+    while(M.q.length && M.q[0][0]<=t){ const [tb,i]=M.q.shift(); M.tb=tb; M.cb++; drawBeat(i, M.cb%2?1:-1); }   // gehörter Schlag
+    if(M.cb>=0){ M.ang=-M.amp*Math.cos(Math.PI*(M.cb+Math.min(1,(t-M.tb)/sp))); M.v=0; }                        // Schlag = Ausschlag am Rand
   } else { M.v+=(-150*M.ang-14*M.v)*dt; M.ang+=M.v*dt; M.beatShown=-1; }
   drawNeedle(M.ang);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-const INFO={
- A:`<b>A · Zeiger-Pendel.</b> Das Stimmgerät-Instrument als Metronom: die Nadel pendelt im Takt und schlägt links/rechts an, darunter Lampen je Schlag (1 rot), Tempo-Name und BPM im Fenster.<br><span class="pro">+ ein Gerät, zwei Funktionen – wirkt wie aus einem Guss</span><br><span class="con">− weniger „Metronom“ als B</span>`,
- B:`<b>B · Holz-Pyramide.</b> Klassisches Maelzel-Metronom: Gewicht am Pendel ziehen = Tempo (oben langsam, unten schnell, Skala 40–208), Glöckchen auf der 1.<br><span class="pro">+ sofort erkennbar, Bedienung wie echt, macht Spaß</span><br><span class="con">− braucht Höhe; Holz ist ein neues Material in der App</span>`,
- C:`<b>C · Nixie-Röhren.</b> Glühende Ziffern + Signallampen je Schlag, kein Pendel.<br><span class="pro">+ am besten ablesbar aus der Entfernung, passt zum LCD-Look</span><br><span class="con">− keine Bewegung, wirkt am wenigsten wie ein Metronom</span>`
-};
-function variant(v){ V=v; ({A:faceA,B:faceB,C:faceC})[v](); M.ang=0; M.v=0; M.beatShown=-1;
-  document.querySelectorAll('#vseg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); $('info').innerHTML=INFO[v]; }
-document.querySelectorAll('#vseg button').forEach(b=>b.onclick=()=>variant(b.dataset.v));
-variant('A');
+faceA(); setMeter(4);
 </script>
 </body></html>
