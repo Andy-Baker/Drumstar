@@ -503,7 +503,7 @@ function triggerChokedCrash(time, tr, velocity, hold){
   }
   const h=hold>0 ? Math.max(0.06,hold) : 0.06; // Zeit bis zum Abgreifen; Anschlag bleibt in jeder Stufe voll
   const ck=voiceKitId(tr.id); if(KITS[ck].samples && smpPlay(ck, tr, time, velocity, h, vid)) return;
-  const cut=audioCtx.createGain(); cut.connect(tr.bus || master); currentTrackBus=cut;
+  const cut=audioCtx.createGain(); cut.connect(tr.bus || master); cut._fmOne=1; currentTrackBus=cut; // _fmOne: FM-Stimme als eigener Knoten, kein Sammel-Knoten für einen Bus nur dieses Schlags (#101)
   cut.gain.setValueAtTime(1, time+h); cut.gain.linearRampToValueAtTime(0.0001, time+h+0.04);
   const kp=KITS[ck].voices[vid]||KITS[ck].voices.cy;
   if(kp.engine==='sixosc') playMetallicSix(time, tr.vol, tr.tune, velocity, kp, 'cymbal');

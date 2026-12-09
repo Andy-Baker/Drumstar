@@ -20,6 +20,7 @@ function transportGate(now){
   const g=comp.gain; gateEnd=nextNoteTime;
   g.cancelScheduledValues(now); g.setValueAtTime(g.value, now); g.linearRampToValueAtTime(0, now+0.03);
   g.setValueAtTime(0, gateEnd); g.linearRampToValueAtTime(1, gateEnd+0.3);
+  if(typeof fmHostsClear==='function') fmHostsClear(now+0.03); // vorausgeplante FM-Schläge gar nicht erst rechnen (#101)
 }
 let timerID=null;
 // Takt-Geber im Web Worker: Timer im Hauptthread werden von Rendern/Layout

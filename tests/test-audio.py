@@ -286,6 +286,31 @@ async def main():
     ok('Notbremse: unter −1,5 dBFS unverändert', r['brk'][0]<1e-5, f"{20*math.log10(r['brk'][0]+1e-12):.0f} dB")
     r=await pg.evaluate(MJ,1.4)
     ok('Notbremse: hält +3 dBFS-Spitzen unter −0,29 dBFS', r['brk'][1]<10**(-0.29/20), f"{20*math.log10(r['brk'][1]):+.2f} dBFS")
+    # ---------- FM-Sammel-Knoten (#101): live alle FM-Schläge eines Busses in einem Knoten = gleich wie ein Knoten je Schlag
+    HJ="""async ()=>{ const sr=48000, N=sr*3;
+     const cfgs=[{baseFreq:55,ops:[{ratio:1,decay:0.35},{ratio:2,decay:0.06,level:4,feedback:0.3}],ampDecay:0.45,vol:0.8,pitchDecay:0.03,pitchEndMult:0.4},
+       {baseFreq:310,ops:[{ratio:1,decay:0.12},{ratio:3.4,decay:0.02,level:2},{ratio:7.1,decay:0.01,level:1.5,feedback:0.6}],ampDecay:0.15,vol:0.6}];
+     const T=[0.0101,0.25,0.25,0.5003,0.75,1.0,1.37,2.0,2.6]; // gleiche Startzeit doppelt, Start mitten im Block
+     const url=URL.createObjectURL(new Blob([FM_WORKLET_SRC],{type:'application/javascript'}));
+     const mk=async(host)=>{ const c=new OfflineAudioContext(1,N,sr); await c.audioWorklet.addModule(url);
+       let h=null; if(host){ h=new AudioWorkletNode(c,'fm-host',{numberOfInputs:0,outputChannelCount:[1]}); h.connect(c.destination); }
+       T.forEach((t,i)=>{ const o=Object.assign({startTime:t},cfgs[i%2]);
+         if(h) h.port.postMessage(o); else new AudioWorkletNode(c,'fm-voice',{numberOfInputs:0,outputChannelCount:[1],processorOptions:o}).connect(c.destination); });
+       if(h){ h.port.postMessage({clear:2.5}); await new Promise(r=>{ h.port.onmessage=r; h.port.postMessage({ping:1}); }); } // verwirft nur den Schlag bei 2,6 s; warten, bis alles angekommen ist
+       const t0=performance.now(), b=await c.startRendering(); return {d:b.getChannelData(0), ms:performance.now()-t0}; };
+     const a=await mk(false), b=await mk(true); let m=0,p=0,late=0,tail=0;
+     for(let i=0;i<N;i++){ const t=i/sr; if(t<2.55){ m=Math.max(m,Math.abs(a.d[i]-b.d[i])); p=Math.max(p,Math.abs(a.d[i])); } else if(t>2.6){ late=Math.max(late,Math.abs(a.d[i])); tail=Math.max(tail,Math.abs(b.d[i])); } }
+     // Last: 64 wartende Schläge (Start bei 2,9 s) – einzeln vs. Sammel-Knoten
+     const wait=async(host)=>{ const c=new OfflineAudioContext(1,N,sr); await c.audioWorklet.addModule(url); const o=Object.assign({startTime:2.9},cfgs[0]);
+       if(host){ const h=new AudioWorkletNode(c,'fm-host',{numberOfInputs:0,outputChannelCount:[1]}); h.connect(c.destination); for(let i=0;i<64;i++) h.port.postMessage(o); await new Promise(r=>{ h.port.onmessage=r; h.port.postMessage({ping:1}); }); }
+       else for(let i=0;i<64;i++) new AudioWorkletNode(c,'fm-voice',{numberOfInputs:0,outputChannelCount:[1],processorOptions:o}).connect(c.destination);
+       const t0=performance.now(); await c.startRendering(); return performance.now()-t0; };
+     let w1=1e9,w2=1e9; for(let k=0;k<2;k++){ w1=Math.min(w1,await wait(false)); w2=Math.min(w2,await wait(true)); }
+     return {m,p,late,tail,w1,w2}; }"""
+    r=await pg.evaluate(HJ)
+    ok('FM-Sammel-Knoten: klingt wie ein Knoten je Schlag (Abweichung < −100 dB)', r['m']<1e-5 and r['p']>0.1, f"{20*math.log10(r['m']+1e-12):.0f} dB, Spitze {r['p']:.2f}")
+    ok('FM-Sammel-Knoten: Stopp verwirft vorausgeplante Schläge', r['late']>0.05 and r['tail']<1e-6, f"{r['late']:.2f} → {r['tail']:.1e}")
+    ok('FM-Sammel-Knoten: 64 wartende Schläge kosten < ⅓ (#101)', r['w2']<r['w1']/3, f"{r['w1']:.0f} → {r['w2']:.0f} ms")
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))

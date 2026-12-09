@@ -184,14 +184,11 @@ function getBus(){ return currentTrackBus || master; }
 // Der Prozessor läuft im eigenen Audio-Thread. Er wird als Blob-Modul
 // geladen, damit alles in EINER HTML-Datei bleibt (kein separates File nötig).
 const FM_WORKLET_SRC = `
-class FMVoiceProcessor extends AudioWorkletProcessor {
-  // Hüllkurven exp(-t/decay) werden pro Sample multiplikativ fortgeschrieben (env *= k) statt Math.exp je Sample;
-  // Phasen bleiben in [0, 2π). Klang identisch, deutlich weniger Rechenlast im Audio-Thread.
-  // Ende (v68): sobald die Ausgangs-Hüllkurve (amp * Träger-env) unter -45 dB fällt, 20 ms weich ausblenden.
-  // Vorher fest nach ampDecay+60 ms bei -10…-30 dB abgeschnitten. Sicherheitsgrenze 8 s. -60 dB kostete +26 % Last, -45 dB +19 %.
-  constructor(options){
-    super();
-    const o = options.processorOptions;
+// Eine FM-Stimme. Hüllkurven exp(-t/decay) werden pro Sample multiplikativ fortgeschrieben (env *= k) statt Math.exp je Sample;
+// Phasen bleiben in [0, 2π). Ende (v68): sobald die Ausgangs-Hüllkurve (amp * Träger-env) unter -45 dB fällt, 20 ms weich
+// ausblenden. Sicherheitsgrenze 8 s. -60 dB kostete +26 % Last, -45 dB +19 %.
+class FMVoice {
+  constructor(o){
     this.startFrame = Math.round(o.startTime * sampleRate);
     this.baseFreq = o.baseFreq;
     this.pitchEndMult = (o.pitchEndMult != null) ? o.pitchEndMult : 1;
@@ -211,15 +208,15 @@ class FMVoiceProcessor extends AudioWorkletProcessor {
     this.pos = 0;
     this.done = false;
   }
-  process(inputs, outputs){
-    const out = outputs[0], ch0 = out[0], N = ch0.length;
+  // Rechnet einen Block ab Kontext-Frame f. add = auf ch0 addieren (Sammel-Knoten), sonst schreiben.
+  run(ch0, N, f, add){
     const TWO_PI = 6.283185307179586, w = TWO_PI / sampleRate;
     const n = this.n, ratio = this.ratio, level = this.level, fbAmt = this.fbAmt, env = this.env, envK = this.envK, phase = this.phase, fbMem = this.fbMem;
     const pe = this.pitchEndMult, usePitch = this.pitchDecay > 0, len = this.len, fade = this.fade;
     for(let i=0;i<N;i++){
-      if(currentFrame + i < this.startFrame || this.done){ ch0[i]=0; continue; }
+      if(f + i < this.startFrame || this.done){ if(!add) ch0[i]=0; continue; }
       const k = this.pos;
-      if(this.fadeLeft === 0){ ch0[i]=0; this.done = true; continue; }
+      if(this.fadeLeft === 0){ if(!add) ch0[i]=0; this.done = true; continue; }
       const f0 = this.baseFreq * (usePitch ? pe + (1 - pe) * this.pEnv : 1);
       let mod = 0;
       for(let idx = n - 1; idx >= 1; idx--){
@@ -237,15 +234,47 @@ class FMVoiceProcessor extends AudioWorkletProcessor {
       let y = sC * env[0] * this.amp * this.vol;
       if(this.fadeLeft < 0 && (this.amp * env[0] < 0.0056 || k >= len)) this.fadeLeft = fade;
       if(this.fadeLeft > 0){ y *= this.fadeLeft / fade; this.fadeLeft--; }
-      ch0[i] = y;
+      if(add) ch0[i] += y; else ch0[i] = y;
       env[0] *= envK[0]; this.amp *= this.ampK; if(usePitch) this.pEnv *= this.pK;
       this.pos = k + 1;
     }
+  }
+}
+// Ein Knoten je Schlag (WAV-Export, Tests). Wartet die Stimme noch auf ihren Start, wird der ganze Block still
+// ausgegeben statt jedes Sample zu prüfen (#101; Ergebnis gleich, vor dem Start ohnehin nur Nullen).
+class FMVoiceProcessor extends AudioWorkletProcessor {
+  constructor(options){ super(); this.v = new FMVoice(options.processorOptions); }
+  process(inputs, outputs){
+    const out = outputs[0], ch0 = out[0], N = ch0.length, v = this.v;
+    if(currentFrame + N <= v.startFrame){ for(let c=0;c<out.length;c++) out[c].fill(0); return true; }
+    v.run(ch0, N, currentFrame, false);
     for(let c=1;c<out.length;c++) out[c].set(ch0);
-    return !this.done;
+    return !v.done;
   }
 }
 registerProcessor('fm-voice', FMVoiceProcessor);
+// Live (#101): ein dauerhafter Knoten je Spur-Bus (und Filter), Schläge kommen per Nachricht {startTime, …cfg}.
+// Weit vorausgeplante Schläge (App im Hintergrund: 2 s) liegen nur in der Liste und kosten nichts, bis sie dran sind;
+// vorher lag pro Schlag ein eigener Knoten im Audio-Graphen, der jeden Block mitlief -> Überlast, Kratzen.
+// {clear:t} verwirft Schläge, die ab Kontextzeit t beginnen würden.
+class FMHostProcessor extends AudioWorkletProcessor {
+  constructor(){
+    super(); this.v = [];
+    this.port.onmessage = e => { const d = e.data;
+      if(d.ping){ this.port.postMessage(this.v.length); return; } // Test: Nachrichten angekommen
+      if(d.clear != null){ const cf = Math.round(d.clear * sampleRate); this.v = this.v.filter(x => x.startFrame < cf); }
+      else this.v.push(new FMVoice(d)); };
+  }
+  process(inputs, outputs){
+    const out = outputs[0], ch0 = out[0], N = ch0.length, f = currentFrame, v = this.v;
+    ch0.fill(0); let w = 0;
+    for(let k=0;k<v.length;k++){ const x = v[k]; if(f + N > x.startFrame) x.run(ch0, N, f, true); if(!x.done) v[w++] = x; }
+    v.length = w;
+    for(let c=1;c<out.length;c++) out[c].set(ch0);
+    return true;
+  }
+}
+registerProcessor('fm-host', FMHostProcessor);
 `;
 
 // Zweiter Worklet-Prozessor: reines Sample-Capturing. Reicht jeden
@@ -327,9 +356,45 @@ function freqFromTune(base,tune){ const semis=(tune-0.5)*24; return base*Math.po
 
 // Startet eine FM-Stimme im Audio-Thread; optional durch einen nativen
 // Filter geformt, bevor sie auf den Master trifft.
+// Live: Sammel-Knoten je Ziel-Bus und Filter (#101), pro AudioContext; WAV-Export (Offline) wie bisher ein Knoten je Schlag.
+const FM_HOSTS=new WeakMap(); // AudioContext -> Map(Bus -> Map(Filter-Schlüssel -> {node, used}))
+function fmHost(bus, filter){
+  let byBus=FM_HOSTS.get(audioCtx); if(!byBus){ byBus=new Map(); FM_HOSTS.set(audioCtx,byBus); }
+  let m=byBus.get(bus); if(!m){ m=new Map(); byBus.set(bus,m); }
+  const key=filter ? filter.type+'|'+filter.freq+'|'+(filter.q||'') : '';
+  let h=m.get(key);
+  if(!h){
+    const node=new AudioWorkletNode(audioCtx, 'fm-host', {numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[1]});
+    let tail=node;
+    if(filter){ const f=audioCtx.createBiquadFilter(); f.type=filter.type; f.frequency.value=filter.freq; if(filter.q) f.Q.value=filter.q; node.connect(f); tail=f; }
+    tail.connect(bus); h={node, tail, used:0}; m.set(key,h);
+    fmHostSweep(byBus);
+  }
+  return h;
+}
+// Sammel-Knoten, die 20 s nichts mehr gespielt haben (alter Filterwert, Spur weg), abhängen.
+function fmHostSweep(byBus){
+  const now=audioCtx.currentTime;
+  byBus.forEach((m,bus)=>{ m.forEach((h,key)=>{ if(h.used && now-h.used>20){ try{ h.node.disconnect(); if(h.tail!==h.node) h.tail.disconnect(); }catch(e){} m.delete(key); } });
+    if(!m.size) byBus.delete(bus); });
+}
+// Transport-Stopp: schon vorausgeplante FM-Schläge ab t verwerfen (live).
+function fmHostsClear(t){
+  const byBus=audioCtx && FM_HOSTS.get(audioCtx); if(!byBus) return;
+  byBus.forEach(m=>m.forEach(h=>h.node.port.postMessage({clear:t})));
+}
 function fmTrigger(time, cfg){
   if(!audioCtx) return;
   if(useWorklet){
+    const offline = typeof OfflineAudioContext!=='undefined' && audioCtx instanceof OfflineAudioContext;
+    const bus=getBus();
+    if(!offline && !bus._fmOne){
+      const h=fmHost(bus, cfg.filter);
+      const d0 = cfg.ops && cfg.ops[0] && cfg.ops[0].decay ? cfg.ops[0].decay : 1e9;
+      h.used=Math.max(h.used, time + Math.min(8, 5.18 / (1/cfg.ampDecay + 1/d0)) + 0.03); // Ende der Stimme (gleiche Regel wie im Prozessor)
+      h.node.port.postMessage(Object.assign({startTime:time}, cfg));
+      return;
+    }
     const node = new AudioWorkletNode(audioCtx, 'fm-voice', {
       numberOfInputs:0, numberOfOutputs:1, outputChannelCount:[1],
       processorOptions: Object.assign({startTime:time}, cfg)
@@ -340,12 +405,10 @@ function fmTrigger(time, cfg){
       f.type = cfg.filter.type; f.frequency.value = cfg.filter.freq; if(cfg.filter.q) f.Q.value = cfg.filter.q;
       node.connect(f); tail = f;
     }
-    tail.connect(getBus());
-    // Aufräumen nur live; offline (Export) beendet sich der Prozessor selbst, ein Echtzeit-Timer wäre dort falsch
-    if(!(typeof OfflineAudioContext!=='undefined' && audioCtx instanceof OfflineAudioContext)){
+    tail.connect(bus);
+    if(!offline){ // nur Einzel-Bus (abgegriffenes Becken): nach dem Ausklingen abhängen
       const d0 = cfg.ops && cfg.ops[0] && cfg.ops[0].decay ? cfg.ops[0].decay : 1e9;
-      const voiceSec = Math.min(8, 5.18 / (1/cfg.ampDecay + 1/d0)) + 0.03; // gleiche Regel wie im Prozessor (-45 dB + Ausblenden)
-      const lifeMs = Math.max(50, (voiceSec+0.15)*1000 + (time-audioCtx.currentTime)*1000);
+      const lifeMs = Math.max(50, (Math.min(8, 5.18 / (1/cfg.ampDecay + 1/d0)) + 0.18 + time - audioCtx.currentTime) * 1000);
       setTimeout(()=>{ try{ node.disconnect(); if(tail!==node) tail.disconnect(); }catch(e){} }, lifeMs);
     }
   } else {
