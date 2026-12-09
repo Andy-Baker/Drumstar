@@ -311,6 +311,24 @@ async def main():
     ok('FM-Sammel-Knoten: klingt wie ein Knoten je Schlag (Abweichung < −100 dB)', r['m']<1e-5 and r['p']>0.1, f"{20*math.log10(r['m']+1e-12):.0f} dB, Spitze {r['p']:.2f}")
     ok('FM-Sammel-Knoten: Stopp verwirft vorausgeplante Schläge', r['late']>0.05 and r['tail']<1e-6, f"{r['late']:.2f} → {r['tail']:.1e}")
     ok('FM-Sammel-Knoten: 64 wartende Schläge kosten < ⅓ (#101)', r['w2']<r['w1']/3, f"{r['w1']:.0f} → {r['w2']:.0f} ms")
+    # ---------- Vorgerechnete Synth-Schläge (#101): Sample-Abspieler klingt wie direkt synthetisiert
+    VJ="""async ()=>{ await initAudio(); const sr=audioCtx.sampleRate, out=[];
+     const kits=Object.keys(KITS).filter(k=>!KITS[k].samples&&!KITS[k].hidden);
+     for(const kit of kits) for(const vid of ['bd','sd','ch','oh','cy','lt','hc','rs']){ const kp=KITS[kit].voices[vid]; if(!kp) continue;
+       for(const [vol,vel] of [[0.8,1],[0.6,0.45],[0.9,1.2]]){
+         const a=vol*vel, aq=Math.exp(Math.round(Math.log(a)/HIT_Q)*HIT_Q), acc=vel>=1.1?1:0, j={key:'t'+Math.random(), vid, tune:0.5, vol:aq/(acc?1.1:1), vel:acc?1.1:1, kp};
+         HIT.c.clear(); HIT.n=0; await hitRender(j); const buf=HIT.c.get(j.key);
+         const T=Math.round(0.05*sr)/sr, len=Math.ceil(sr*(hitDur(kp)+0.2));
+         const A=new OfflineAudioContext(1,len,sr); await A.audioWorklet.addModule(HIT.url);
+         const sv={a:audioCtx,b:currentTrackBus}; audioCtx=A; currentTrackBus=A.destination; try{ VOICE_FNS[vid](T,vol,0.5,vel,kp); } finally { audioCtx=sv.a; currentTrackBus=sv.b; }
+         const B=new OfflineAudioContext(1,len,sr), src=B.createBufferSource(), g=B.createGain(); src.buffer=buf; g.gain.value=a/aq; src.connect(g).connect(B.destination); src.start(T);
+         const x=(await A.startRendering()).getChannelData(0), y=(await B.startRendering()).getChannelData(0);
+         let m=0,p=0; for(let i=0;i<len;i++){ m=Math.max(m,Math.abs(x[i]-y[i])); p=Math.max(p,Math.abs(x[i])); }
+         out.push([kit+'/'+vid+' '+vol+'×'+vel, 20*Math.log10((m+1e-12)/(p+1e-12)), p]); } }
+     HIT.c.clear(); HIT.n=0; return out; }"""
+    r=await pg.evaluate(VJ)
+    worst=max(r,key=lambda x:x[1])
+    ok(f'Vorgerechnete Synth-Schläge: {len(r)} Schläge wie direkt synthetisiert (Abweichung < −50 dB zur Spitze)', len(r)>20 and worst[1]<-50 and all(x[2]>0.001 for x in r), f'schlechtester {worst[0]}: {worst[1]:.0f} dB')
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))

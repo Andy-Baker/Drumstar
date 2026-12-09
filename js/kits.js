@@ -469,8 +469,55 @@ function triggerTrack(tr, time, velocity, art){
   const kid=voiceKitId(tr.id), A=artOf(tr,art);
   if(KITS[kid].samples && smpPlay(kid, tr, time, velocity, false, A?A.v:vid)) return;
   const kp=artSynth(tr, art|0, KITS[kid].voices[vid]);
-  VOICE_FNS[vid](time, tr.vol, tr.tune, velocity, kp);
+  hitPlay(vid, time, tr.vol, tr.tune, velocity, kp);
 }
+// =========================================================================
+// VORGERECHNETE SYNTH-SCHLÄGE (#101). Ein Synth-Drum-Schlag hängt nur von Stimme, Kit-Parametern, Tune und
+// Anschlagstärke (vol×vel) ab. Live wird er beim ersten Mal wie bisher synthetisiert und parallel einmal offline
+// gerechnet; danach spielt ihn ein Sample-Abspieler (2 Knoten statt 5–15, keine Synthese im Audio-Thread).
+// Gleicher Code, gleiche Abtastrate, gleiches Rauschen (noiseBuf) → gleicher Klang. Stärke wird auf ±1,5 %
+// gerastert (Hüllkurven laufen auf feste Endwerte, darum nicht einfach skalieren), der Rest über den Gain.
+// WAV-Export/Offline: immer direkt synthetisieren.
+// =========================================================================
+const HIT={c:new Map(), q:[], pend:new Set(), busy:false, n:0, max:24e6, url:null, on:true};
+const HIT_Q=Math.log(1.03);
+function hitKpId(kp){ return JSON.stringify(kp); } // jedes Mal neu: Parameter können sich ändern (wenige µs)
+function hitDur(kp){ let m=0; const scan=o=>{ for(const k in o){ const v=o[k]; if(typeof v==='number' && /ecay/i.test(k) && v>m) m=v; } };
+  scan(kp); (kp.ops||[]).forEach(scan); (kp.bell?[kp.bell]:[]).forEach(scan); return Math.min(8, Math.max(0.4, 5.2*m+0.15)); }
+function hitPlay(vid, time, vol, tune, vel, kp){
+  const fn=VOICE_FNS[vid], a=vol*vel;
+  if(!HIT.on || !audioCtx || !(a>0) || (typeof OfflineAudioContext!=='undefined' && audioCtx instanceof OfflineAudioContext) || (currentTrackBus && currentTrackBus._fmOne)){ fn(time, vol, tune, vel, kp); return; }
+  const aq=Math.exp(Math.round(Math.log(a)/HIT_Q)*HIT_Q), acc=vel>=1.1?1:0;
+  const key=vid+'|'+audioCtx.sampleRate+'|'+tune+'|'+aq.toFixed(5)+'|'+acc+'|'+hitKpId(kp), b=HIT.c.get(key);
+  if(!b){ fn(time, vol, tune, vel, kp); if(!HIT.pend.has(key)){ HIT.pend.add(key); HIT.q.push({key, vid, tune, vol:aq/(acc?1.1:1), vel:acc?1.1:1, kp}); hitRun(); } return; }
+  HIT.c.delete(key); HIT.c.set(key,b); // zuletzt benutzt nach hinten
+  const src=audioCtx.createBufferSource(), g=audioCtx.createGain(); src.buffer=b; g.gain.value=a/aq;
+  src.connect(g); g.connect(getBus()); src.start(time);
+  // Hi-Hat-Choke wie playMetallicSix: offene Hat merken, geschlossene kappt sie
+  if(kp.engine==='sixosc' && vid==='oh') lastOpenHatGain[chokeKey]=g;
+  else if(kp.engine==='sixosc' && vid==='ch' && kp.choke && lastOpenHatGain[chokeKey]){
+    try{ const o=lastOpenHatGain[chokeKey]; o.gain.cancelScheduledValues(time); o.gain.setValueAtTime(o.gain.value, time); o.gain.linearRampToValueAtTime(0.0001, time+0.025); }catch(e){}
+    delete lastOpenHatGain[chokeKey]; }
+}
+async function hitRun(){
+  if(HIT.busy) return; HIT.busy=true;
+  try{ while(HIT.q.length){ const j=HIT.q.shift(); try{ await hitRender(j); }catch(e){ console.warn('Schlag vorrechnen', e); } HIT.pend.delete(j.key); } }
+  finally{ HIT.busy=false; }
+}
+async function hitRender(j){
+  const live=audioCtx; if(!live) return; const sr=live.sampleRate, c=new OfflineAudioContext(1, Math.ceil(sr*hitDur(j.kp)), sr);
+  if(useWorklet){ if(!HIT.url) HIT.url=URL.createObjectURL(new Blob([FM_WORKLET_SRC],{type:'application/javascript'})); await c.audioWorklet.addModule(HIT.url); }
+  const sv={a:audioCtx, b:currentTrackBus, h:lastOpenHatGain, k:chokeKey};
+  audioCtx=c; currentTrackBus=c.destination; lastOpenHatGain={};
+  try{ VOICE_FNS[j.vid](0, j.vol, j.tune, j.vel, j.kp); }
+  finally{ audioCtx=sv.a; currentTrackBus=sv.b; lastOpenHatGain=sv.h; chokeKey=sv.k; }
+  const r=await c.startRendering(), d=r.getChannelData(0); let e=d.length; while(e>0 && Math.abs(d[e-1])<1e-6) e--;
+  if(audioCtx!==live || e<1) return; // Kontext neu aufgebaut (#88) oder stumm
+  const b=live.createBuffer(1, e, sr); b.copyToChannel(d.subarray(0,e), 0);
+  HIT.c.set(j.key, b); HIT.n+=e;
+  for(const [k,v] of HIT.c){ if(HIT.n<=HIT.max) break; HIT.c.delete(k); HIT.n-=v.length; } // älteste raus (~24 M Samples ≈ 96 MB)
+}
+function hitClear(){ HIT.c.clear(); HIT.q.length=0; HIT.pend.clear(); HIT.n=0; }
 // "Choked" Crash: derselbe Crash des aktuellen Kits, mit der Hand abgestoppt
 // statt frei ausklingend. Funktioniert für beide Crash-Engines (FM und
 // 6-Oszillator) und Sample-Kits.

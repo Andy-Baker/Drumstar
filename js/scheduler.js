@@ -10,7 +10,7 @@ let scheduleAheadTime=AHEAD_FG;
 // als Knoten im Audio-Graphen und kostet in jedem Audio-Block mit (Messung: +40 % Last bei 2 s).
 // Wird die Seite wieder ausgebremst (Lücke), sofort zurück auf 2 s. BG = Messwerte für das Protokoll.
 const BG_GAP=250, BG_CALM=4000;
-const BG={on:false, t0:0, last:0, calm:0, gap:0, st:null, ct:0, low:0};
+const BG={on:false, t0:0, last:0, calm:0, gap:0, st:null, ct:0, low:0, fx:0};
 // App im Hintergrund (App-Wechsel, #32): Android friert die Seite dabei kurz ein. Dann 2 s im Voraus planen,
 // damit die Wiedergabe die Pause ohne Aussetzer überbrückt; sofort nachplanen, solange die Seite noch läuft.
 // Zurück im Vordergrund wieder knapp planen (Änderungen sind dann nach höchstens 2 s hörbar).
@@ -18,7 +18,7 @@ function transportBackground(bg){
   const now=performance.now();
   if(bg && !BG.on){ BG.on=true; BG.t0=BG.last=BG.calm=now; BG.gap=0; BG.low=0;
     BG.st=audioCtx&&audioCtx.playbackStats ? audioCtx.playbackStats.toJSON() : null; BG.ct=audioCtx?audioCtx.currentTime:0; }
-  else if(!bg && BG.on){ BG.on=false; if(isPlaying && typeof audLog==='function') audLog('bg', bgReport(now)); }
+  else if(!bg && BG.on){ BG.on=false; if(isPlaying && typeof audLog==='function') audLog('bg', bgReport(now)); fxIdleCheck(false); }
   scheduleAheadTime=bg ? AHEAD_BG : AHEAD_FG;
   if(bg && isPlaying && audioCtx) scheduler();
 }
@@ -32,6 +32,7 @@ function bgReport(now){
 }
 function bgTick(){
   const now=performance.now(), g=now-BG.last; BG.last=now; if(g>BG.gap) BG.gap=g;
+  if(now-BG.fx>500){ BG.fx=now; fxIdleCheck(true); } // Hall/Delay abhängen, wenn nichts hineingeht
   if(g>BG_GAP){ BG.calm=now; scheduleAheadTime=AHEAD_BG; return; }
   if(now-BG.calm>BG_CALM){ if(scheduleAheadTime!==AHEAD_BG_LOW) scheduleAheadTime=AHEAD_BG_LOW; BG.low+=g; }
 }
@@ -190,7 +191,7 @@ function start(at){
   });
 }
 function stop(){
-  isPlaying=false; clearTimeout(timerID);
+  isPlaying=false; clearTimeout(timerID); fxIdleCheck(false);
   if(audioCtx) transportGate(audioCtx.currentTime);
   if(tickWorker) tickWorker.postMessage(0);
   stopCosmicVoices();

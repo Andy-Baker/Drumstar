@@ -97,6 +97,27 @@ function buildFxBuses(){ const c=audioCtx;
   // Gruppen: Eingang → Effekte → Laut (+Meter) → Master
   FXG.g={}; GRP_KEYS.forEach(k=>grpBusMake(k,c));
 }
+// #101: Im Hintergrund (nur Sequencer spielt, kein Live-Spiel) Hall und Delay abhängen, solange keine hörbare Spur
+// mit Noten etwas hineinschickt: Faltungshall und Delay-Schleife rechnen sonst in jedem Audio-Block mit, auch bei
+// Stille (Messung: ≈ 30 % der Grundlast). 3 s Ausklang, bevor abgehängt wird. bg=false → alles wieder dran.
+function fxSendNeed(){
+  const solo=TRACKS.some(t=>t.solo), song=typeof arrOn==='function' && arrOn(); let r=false, d=false;
+  TRACKS.forEach(tr=>{
+    if(!(tr.reverbAmount>0) && !(tr.delaySend>0)) return;
+    if(solo ? !tr.solo : tr.muted) return;
+    const k=tr.type==='arp' ? null : dtOfRow(tr.id), G=k && grps[k.id]; if(G && G.muted) return;
+    const has=song || (tr.type==='arp' ? !!(tr.events && tr.events.length) : (tr.steps.some(v=>v>0) || (fillEnabled && k && k.fill)));
+    if(!has) return; if(tr.reverbAmount>0) r=true; if(tr.delaySend>0) d=true; });
+  return {r, d};
+}
+function fxIdleCheck(bg){
+  if(!FXG.revOut || !FXG.dlOut) return; const now=performance.now(), I=FXG.idle||(FXG.idle={rev:false, dl:false, tr:now, td:now});
+  const n=bg ? fxSendNeed() : {r:true, d:true}; if(n.r) I.tr=now; if(n.d) I.td=now;
+  fxIdleSet('rev', !n.r && now-I.tr>3000); fxIdleSet('dl', !n.d && now-I.td>3000);
+}
+function fxIdleSet(k, off){ const I=FXG.idle; if(I[k]===off) return; I[k]=off;
+  const o=k==='rev'?FXG.revOut:FXG.dlOut, an=k==='rev'?FXG.revAn:FXG.dlAn;
+  if(off){ try{ o.disconnect(); }catch(e){} } else { o.connect(master); o.connect(an); } }
 function grpBusMake(k,c){ const G=grps[k], o=FXG.g[k]={i:c.createGain(),v:c.createGain(),an:c.createAnalyser(),n:[]};
   eqNodes(o,c); o.v.gain.value=G.muted?0:G.vol; o.an.fftSize=2048; o.an.smoothingTimeConstant=.82; o.v.connect(master); o.v.connect(o.an); eqSetNodes(o,G,c); grpFxRebuild(k);
   o.sr=c.createGain(); o.sd=c.createGain(); o.sr.gain.value=o.sd.gain.value=G.muted?0:1; o.sr.connect(FXG.revIn); o.sd.connect(FXG.dlIn); }

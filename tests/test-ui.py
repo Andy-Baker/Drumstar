@@ -302,7 +302,7 @@ async def main():
     r=await pg.evaluate("""(async()=>{ await initAudio(); const lt=TRACKS.find(t=>t.id==='lt'), R={};
       R.v=trVoice(lt); R.role=trRole(lt); R.ov=trUi(lt).ovLab.textContent; R.fill=Object.keys(generateFillOverride(8)).sort().join();
       let hit=''; const o=VOICE_FNS.mr, t=VOICE_FNS.lt; VOICE_FNS.mr=(...a)=>{hit+='mr'}; VOICE_FNS.lt=(...a)=>{hit+='lt'};
-      triggerTrack(lt, audioCtx.currentTime+0.05, VEL_NORMAL, 0); VOICE_FNS.mr=o; VOICE_FNS.lt=t; R.hit=hit;
+      HIT.on=false; triggerTrack(lt, audioCtx.currentTime+0.05, VEL_NORMAL, 0); HIT.on=true; VOICE_FNS.mr=o; VOICE_FNS.lt=t; R.hit=hit; // ohne Vorrechen-Speicher (#101), sonst spielt ein gemerkter Schlag
       const d=collectPatternData('t','t'); R.saved=JSON.stringify(d.drumSet.voices.lt); return R; })()""")
     ok('Tauschen: LT spielt Maracas (Klang, Rolle, Name)', r['v']=='mr' and r['role']=='perc' and r['ov']=='MR' and r['hit']=='mr', r)
     ok('Tauschen: Fill lässt die getauschte Zeile aus', r['fill']=='bd,ch,cy,ht,oh,rd,sd', r['fill'])
@@ -475,6 +475,16 @@ async def main():
     ok('Hintergrund: erst 2 s, nach ruhigem Lauf 0,4 s, bei Lücke wieder 2 s, vorn 0,12 s (#101)', r['a']==[2,0.4,2,0.12], r['a'])
     e=r['e'] or {}
     ok('Hintergrund: Protokoll mit Dauer, Lücke, Uhr, Aussetzern und Version', e.get('s')==5 and e.get('gap',0)>=400 and 'gang' in e and 'und' in e and e.get('v') not in (None,'?'), e)
+    # #101: im Hintergrund Hall/Delay abhängen, wenn keine spielende Spur etwas hineinschickt; Synth-Schläge vorgerechnet
+    r=await pg.evaluate("""async()=>{ await initAudio(); await audioCtx.resume(); const bd=TRACKS.find(t=>t.id==='bd'), r0=bd.reverbAmount;
+      TRACKS.forEach(t=>{ if(t.type!=='arp'){ t.reverbAmount=0; t.delaySend=0; } }); start(); await new Promise(r=>setTimeout(r,300));
+      transportBackground(true); await new Promise(r=>setTimeout(r,3800)); const a=Object.assign({},FXG.idle);
+      bd.reverbAmount=0.3; BG.fx=0; scheduler(); const b=Object.assign({},FXG.idle);
+      transportBackground(false); const c=Object.assign({},FXG.idle); stop(); bd.reverbAmount=r0;
+      return {a,b,c,hits:HIT.c.size}; }""")
+    ok('Hintergrund: Hall/Delay ab ohne Sends, Hall wieder dran sobald eine Spur sendet, vorn alles dran (#101)',
+       r['a'].get('rev') and r['a'].get('dl') and not r['b'].get('rev') and r['b'].get('dl') and not r['c'].get('rev') and not r['c'].get('dl'), r)
+    ok('Synth-Schläge werden beim Spielen vorgerechnet (#101)', r['hits']>=3, r['hits'])
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))
