@@ -26,6 +26,7 @@ transportOn('stop', ()=>{
   document.querySelectorAll('.playcol').forEach(el=>el.classList.remove('playcol'));
 });
 
+APP_V=((document.currentScript&&document.currentScript.src)||'').replace(/.*[?&]v=/,'')||'?'; // Audio-Protokoll (#101)
 document.addEventListener('visibilitychange', ()=>{ transportBackground(document.hidden); if(!document.hidden) audioCheck(); }); // #32, #88 // #32: App-Wechsel ohne Aussetzer
 let lastDisplayStep=-1;
 function visualLoop(){

@@ -3,14 +3,37 @@
 // SCHEDULER (Lookahead-Pattern)
 // =========================================================================
 let isPlaying=false, currentStep=0, nextNoteTime=0;
-const AHEAD_FG=0.12, AHEAD_BG=2.0, lookahead=25;
+const AHEAD_FG=0.12, AHEAD_BG=2.0, AHEAD_BG_LOW=0.4, lookahead=25;
 let scheduleAheadTime=AHEAD_FG;
+// #101: 2 s Vorlauf nur rund um den App-Wechsel. Läuft die Seite im Hintergrund danach regelmäßig weiter
+// (Takt-Lücken < BG_GAP ms seit BG_CALM ms), nur noch AHEAD_BG_LOW voraus: jeder vorausgeplante Schlag liegt
+// als Knoten im Audio-Graphen und kostet in jedem Audio-Block mit (Messung: +40 % Last bei 2 s).
+// Wird die Seite wieder ausgebremst (Lücke), sofort zurück auf 2 s. BG = Messwerte für das Protokoll.
+const BG_GAP=250, BG_CALM=4000;
+const BG={on:false, t0:0, last:0, calm:0, gap:0, st:null, ct:0, low:0};
 // App im Hintergrund (App-Wechsel, #32): Android friert die Seite dabei kurz ein. Dann 2 s im Voraus planen,
 // damit die Wiedergabe die Pause ohne Aussetzer überbrückt; sofort nachplanen, solange die Seite noch läuft.
 // Zurück im Vordergrund wieder knapp planen (Änderungen sind dann nach höchstens 2 s hörbar).
 function transportBackground(bg){
+  const now=performance.now();
+  if(bg && !BG.on){ BG.on=true; BG.t0=BG.last=BG.calm=now; BG.gap=0; BG.low=0;
+    BG.st=audioCtx&&audioCtx.playbackStats ? audioCtx.playbackStats.toJSON() : null; BG.ct=audioCtx?audioCtx.currentTime:0; }
+  else if(!bg && BG.on){ BG.on=false; if(isPlaying && typeof audLog==='function') audLog('bg', bgReport(now)); }
   scheduleAheadTime=bg ? AHEAD_BG : AHEAD_FG;
   if(bg && isPlaying && audioCtx) scheduler();
+}
+// Messwerte eines Hintergrund-Abschnitts: Dauer, größte Takt-Lücke, Aussetzer laut Chrome (playbackStats, ab Chrome 146),
+// Gang der Audio-Uhr gegen die Wanduhr (ms; negativ = Audio hinkt hinterher), Zeit mit knappem Vorlauf.
+function bgReport(now){
+  const r={s:Math.round((now-BG.t0)/1000), gap:Math.round(BG.gap), low:Math.round(BG.low/1000)};
+  if(audioCtx){ r.gang=Math.round(((audioCtx.currentTime-BG.ct)-(now-BG.t0)/1000)*1000);
+    if(BG.st && audioCtx.playbackStats){ const s=audioCtx.playbackStats.toJSON(); r.und=s.underrunEvents-BG.st.underrunEvents; r.undMs=Math.round((s.underrunDuration-BG.st.underrunDuration)*1000); r.latMax=Math.round(s.maximumLatency*1000); } }
+  return r;
+}
+function bgTick(){
+  const now=performance.now(), g=now-BG.last; BG.last=now; if(g>BG.gap) BG.gap=g;
+  if(g>BG_GAP){ BG.calm=now; scheduleAheadTime=AHEAD_BG; return; }
+  if(now-BG.calm>BG_CALM){ if(scheduleAheadTime!==AHEAD_BG_LOW) scheduleAheadTime=AHEAD_BG_LOW; BG.low+=g; }
 }
 // Stopp, während noch weit voraus geplant ist (kurz nach der Rückkehr): Ausgang kurz ausblenden, bis alle
 // geplanten Töne begonnen haben, dann sanft wieder auf. Nutzt den vorhandenen Ausgangs-Gain (comp, sonst 1).
@@ -124,6 +147,7 @@ function scheduleStep(step,time){
   });
 }
 function scheduler(){
+  if(BG.on) bgTick();
   // Hing der Hauptthread länger fest, liegen Steps schon in der Vergangenheit:
   // nicht als Schwall nachspielen, sondern still überspringen (Position bleibt).
   const skip0=nextNoteTime;

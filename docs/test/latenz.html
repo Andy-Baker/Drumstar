@@ -95,8 +95,8 @@ let ctx=null, hint='interactive', snd='click', R={};
 const $=id=>document.getElementById(id);
 const ms=s=>Math.round(s*1000*10)/10;
 (function(){ let L=[]; try{ L=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]'); }catch(e){}
-  const T={hang:'Hänger',lat:'Verzögerung gewachsen',neu:'Audio neu aufgebaut',fehler:'Neuaufbau fehlgeschlagen'};
-  document.getElementById('audlog').textContent=L.length ? L.map(e=>e.t.replace('T',' ')+'  '+(T[e.ev]||e.ev)+(e.gap?'  Lücke '+e.gap+' ms':'')+(e.why?'  ('+(T[e.why]||e.why)+', vorher '+e.vorher+' ms)':'')+'  lat '+e.lat+' / lat0 '+e.lat0+(e.bg?'  Hintergrund':'')).join('\n') : 'Noch keine Einträge.';
+  const T={hang:'Hänger',lat:'Verzögerung gewachsen',neu:'Audio neu aufgebaut',fehler:'Neuaufbau fehlgeschlagen',bg:'Zurück aus dem Hintergrund'};
+  document.getElementById('audlog').textContent=L.length ? L.map(e=>e.t.replace('T',' ')+'  '+(T[e.ev]||e.ev)+(e.gap?'  Lücke '+e.gap+' ms':'')+(e.why?'  ('+(T[e.why]||e.why)+', vorher '+e.vorher+' ms)':'')+'  lat '+e.lat+' / lat0 '+e.lat0+(e.bg?'  Hintergrund':'')+(e.ev==='bg'?'\n    '+e.s+' s weg, längste Takt-Lücke '+e.gap+' ms, davon '+e.low+' s knapp geplant, Audio-Uhr '+(e.gang>0?'+':'')+e.gang+' ms'+(e.und!=null?', Aussetzer '+e.und+' ('+e.undMs+' ms), max. Verzögerung '+e.latMax+' ms':', Aussetzer: Chrome meldet keine'):'')+(e.v?'  [v'+e.v+']':'')).join('\n') : 'Noch keine Einträge.';
 })();
 function grade(v){ return v<15?['ok','sehr gut']:v<30?['ok','gut spielbar']:v<50?['mid','spürbar']:['bad','zu langsam zum Live-Spielen']; }
 async function mkCtx(){

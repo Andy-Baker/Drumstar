@@ -11,9 +11,10 @@
 const AUD={lat0:0, bad:'', p:null, n:0};
 const AUD_GROW=0.04, AUD_HANG=0.25;
 function audLat(){ return audioCtx ? (audioCtx.baseLatency||0)+(audioCtx.outputLatency||0) : 0; }
+let APP_V='?'; // Version fürs Protokoll, setzt js/transport-ui.js
 function audLog(ev, x){
   try{ const L=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]');
-    L.push(Object.assign({t:new Date().toLocaleString('sv-SE').slice(0,19), ev, lat:Math.round(audLat()*1000), lat0:Math.round(AUD.lat0*1000), bg:scheduleAheadTime===AHEAD_BG?1:0}, x||{}));
+    L.push(Object.assign({t:new Date().toLocaleString('sv-SE').slice(0,19), ev, lat:Math.round(audLat()*1000), lat0:Math.round(AUD.lat0*1000), bg:BG.on?1:0, v:APP_V}, x||{}));
     localStorage.setItem('mrm44_audlog', JSON.stringify(L.slice(-30))); }catch(e){}
 }
 // Ausgangswert: kleinster gemessener Wert seit dem Anlegen (outputLatency kommt erst nach dem Anlaufen)

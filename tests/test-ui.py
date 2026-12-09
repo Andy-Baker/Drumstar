@@ -464,6 +464,17 @@ async def main():
       AUD.lat0=AUD.lat0||0.01; Object.defineProperty(audioCtx,'outputLatency',{configurable:true,get:()=>0.3}); await audioCheck();
       return {same, neu:audioCtx!==c0, old:c0.state, why:JSON.parse(localStorage.getItem('mrm44_audlog')).slice(-1)[0]}; })()""")
     ok('Audio-Wächter: gleiche Verzögerung → nichts, gewachsene → neu (#88)', r['same'] and r['neu'] and r['old']=='closed' and r['why'].get('why')=='lat', r)
+    # #101: Hintergrund – 2 s Vorlauf nur rund um den Wechsel, danach knapp; Lücke im Takt -> wieder 2 s; Protokoll beim Zurückkommen
+    r=await pg.evaluate("""async()=>{ await initAudio(); await audioCtx.resume(); localStorage.removeItem('mrm44_audlog'); start();
+      await new Promise(r=>setTimeout(r,300)); transportBackground(true); const a0=scheduleAheadTime;
+      await new Promise(r=>setTimeout(r,4600)); const a1=scheduleAheadTime;
+      BG.last-=400; scheduler(); const a2=scheduleAheadTime;
+      transportBackground(false); const a3=scheduleAheadTime; stop();
+      const L=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]'), e=L.filter(x=>x.ev==='bg').pop();
+      return {a:[a0,a1,a2,a3], e}; }""")
+    ok('Hintergrund: erst 2 s, nach ruhigem Lauf 0,4 s, bei Lücke wieder 2 s, vorn 0,12 s (#101)', r['a']==[2,0.4,2,0.12], r['a'])
+    e=r['e'] or {}
+    ok('Hintergrund: Protokoll mit Dauer, Lücke, Uhr, Aussetzern und Version', e.get('s')==5 and e.get('gap',0)>=400 and 'gang' in e and 'und' in e and e.get('v') not in (None,'?'), e)
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))
