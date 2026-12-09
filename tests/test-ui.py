@@ -485,6 +485,17 @@ async def main():
     ok('Hintergrund: Hall/Delay ab ohne Sends, Hall wieder dran sobald eine Spur sendet, vorn alles dran (#101)',
        r['a'].get('rev') and r['a'].get('dl') and not r['b'].get('rev') and r['b'].get('dl') and not r['c'].get('rev') and not r['c'].get('dl'), r)
     ok('Synth-Schläge werden beim Spielen vorgerechnet (#101)', r['hits']>=3, r['hits'])
+    # #101: Hintergrund-Diagnose – 6 Stufen nacheinander, je Rückkehr protokolliert, danach alles wieder hörbar
+    r=await pg.evaluate("""async()=>{ localStorage.setItem('mrm44_diag','0'); localStorage.removeItem('mrm44_audlog'); diagPanel();
+      await initAudio(); await audioCtx.resume(); start(); await new Promise(r=>setTimeout(r,500)); const box=!!document.getElementById('diagBox');
+      for(let i=0;i<6;i++){ transportBackground(true); await new Promise(r=>setTimeout(r,250)); transportBackground(false); }
+      stop(); await new Promise(r=>setTimeout(r,2700)); const bd=TRACKS.find(t=>t.id==='bd'), mu=bd.muted, so=TRACKS.map(t=>t.solo); TRACKS.forEach(t=>t.solo=false); bd.muted=false;
+      triggerTrack(bd, audioCtx.currentTime+0.05, 1, 0); const a=new Float32Array(2048); let m=0;
+      for(let i=0;i<12;i++){ await new Promise(r=>setTimeout(r,50)); masterAnalyser.getFloatTimeDomainData(a); for(const v of a) m=Math.max(m,Math.abs(v)); }
+      bd.muted=mu; TRACKS.forEach((t,i)=>t.solo=so[i]); const L=JSON.parse(localStorage.getItem('mrm44_audlog')).filter(e=>e.ev==='bg').map(e=>e.diag);
+      localStorage.removeItem('mrm44_diag'); diagPanel(); return {box, L, m, gone:!document.getElementById('diagBox')}; }""")
+    ok('Hintergrund-Diagnose: 6 Stufen protokolliert, danach wieder hörbar, Leiste weg nach Beenden (#101)',
+       r['box'] and r['L']==['normal','stumm','fx','meter','wl','klick'] and r['m']>0.05 and r['gone'], r)
     ok('Keine Fehler', not errs, errs)
     await b.close()
   print(sum(r.startswith('PASS') for r in res),'/',len(res))

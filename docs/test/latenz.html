@@ -76,6 +76,8 @@ h1 small{font:600 13px 'Rajdhani';color:var(--dim);letter-spacing:.06em}
     <h2>5 · Protokoll aus Drumstar</h2>
     <div class="note">Hänger im Hintergrund und automatische Neuaufbauten der Audio-Verbindung (#88/#89), neueste unten. „lat“ = gemeldete Verzögerung, „lat0“ = Wert beim Start.</div>
     <div class="lcd" id="audlog" style="display:block;white-space:pre-wrap;font-size:12px"></div>
+    <div class="note"><b>Hintergrund-Diagnose (#101):</b> Einschalten, Drumstar öffnen (rote Leiste oben), Beat starten. Dann 6× hintereinander: App wechseln, ~15 s hinhören, zurück – und merken, bei welcher Stufe es <b>nicht</b> kratzt. Jede Rückkehr schaltet zur nächsten Stufe. Danach hier Screenshot.</div>
+    <div class="row"><button class="btn" id="diagOn">Diagnose einschalten</button><button class="btn" id="logClr">Protokoll leeren</button></div>
   </section>
 
   <section class="card">
@@ -94,9 +96,12 @@ h1 small{font:600 13px 'Rajdhani';color:var(--dim);letter-spacing:.06em}
 let ctx=null, hint='interactive', snd='click', R={};
 const $=id=>document.getElementById(id);
 const ms=s=>Math.round(s*1000*10)/10;
+(function(){ const b=document.getElementById('diagOn'), set=()=>{ const on=localStorage.getItem('mrm44_diag')!=null; b.textContent=on?'Diagnose läuft – beenden':'Diagnose einschalten'; };
+  b.onclick=()=>{ if(localStorage.getItem('mrm44_diag')!=null) localStorage.removeItem('mrm44_diag'); else localStorage.setItem('mrm44_diag','0'); set(); }; set();
+  document.getElementById('logClr').onclick=()=>{ localStorage.removeItem('mrm44_audlog'); document.getElementById('audlog').textContent='Noch keine Einträge.'; }; })();
 (function(){ let L=[]; try{ L=JSON.parse(localStorage.getItem('mrm44_audlog')||'[]'); }catch(e){}
   const T={hang:'Hänger',lat:'Verzögerung gewachsen',neu:'Audio neu aufgebaut',fehler:'Neuaufbau fehlgeschlagen',bg:'Zurück aus dem Hintergrund'};
-  document.getElementById('audlog').textContent=L.length ? L.map(e=>e.t.replace('T',' ')+'  '+(T[e.ev]||e.ev)+(e.gap?'  Lücke '+e.gap+' ms':'')+(e.why?'  ('+(T[e.why]||e.why)+', vorher '+e.vorher+' ms)':'')+'  lat '+e.lat+' / lat0 '+e.lat0+(e.bg?'  Hintergrund':'')+(e.ev==='bg'?'\n    '+e.s+' s weg, längste Takt-Lücke '+e.gap+' ms, davon '+e.low+' s knapp geplant, Audio-Uhr '+(e.gang>0?'+':'')+e.gang+' ms'+(e.und!=null?', Aussetzer '+e.und+' ('+e.undMs+' ms), max. Verzögerung '+e.latMax+' ms':', Aussetzer: Chrome meldet keine'):'')+(e.v?'  [v'+e.v+']':'')).join('\n') : 'Noch keine Einträge.';
+  document.getElementById('audlog').textContent=L.length ? L.map(e=>e.t.replace('T',' ')+'  '+(T[e.ev]||e.ev)+(e.gap?'  Lücke '+e.gap+' ms':'')+(e.why?'  ('+(T[e.why]||e.why)+', vorher '+e.vorher+' ms)':'')+'  lat '+e.lat+' / lat0 '+e.lat0+(e.bg?'  Hintergrund':'')+(e.ev==='bg'?'\n    '+e.s+' s weg, längste Takt-Lücke '+e.gap+' ms, davon '+e.low+' s knapp geplant, Audio-Uhr '+(e.gang>0?'+':'')+e.gang+' ms, JS '+(e.js!=null?e.js:'?')+' ms/s'+(e.und!=null?', Aussetzer '+e.und+' ('+e.undMs+' ms), max. Verzögerung '+e.latMax+' ms':', Aussetzer: Chrome meldet keine'):'')+(e.v?'  [v'+e.v+']':'')+(e.diag?'  DIAGNOSE: '+e.diag:'')).join('\n') : 'Noch keine Einträge.';
 })();
 function grade(v){ return v<15?['ok','sehr gut']:v<30?['ok','gut spielbar']:v<50?['mid','spürbar']:['bad','zu langsam zum Live-Spielen']; }
 async function mkCtx(){

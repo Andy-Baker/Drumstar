@@ -406,7 +406,7 @@ function smpRoom(dest){ // ein Raum je AudioContext (Live und WAV-Export getrenn
     const hp=audioCtx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=180;
     const conv=audioCtx.createConvolver(); conv.buffer=ir;
     input.connect(hp).connect(conv).connect(dest);
-    r={input}; rs.set(dest,r);
+    r={input, conv, dest}; rs.set(dest,r);
   }
   if(r.input.gain.value!==smpOpt.room) r.input.gain.value=smpOpt.room;
   return r.input;

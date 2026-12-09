@@ -10,22 +10,23 @@ let scheduleAheadTime=AHEAD_FG;
 // als Knoten im Audio-Graphen und kostet in jedem Audio-Block mit (Messung: +40 % Last bei 2 s).
 // Wird die Seite wieder ausgebremst (Lücke), sofort zurück auf 2 s. BG = Messwerte für das Protokoll.
 const BG_GAP=250, BG_CALM=4000;
-const BG={on:false, t0:0, last:0, calm:0, gap:0, st:null, ct:0, low:0, fx:0};
+const BG={on:false, t0:0, last:0, calm:0, gap:0, st:null, ct:0, low:0, fx:0, js:0};
 // App im Hintergrund (App-Wechsel, #32): Android friert die Seite dabei kurz ein. Dann 2 s im Voraus planen,
 // damit die Wiedergabe die Pause ohne Aussetzer überbrückt; sofort nachplanen, solange die Seite noch läuft.
 // Zurück im Vordergrund wieder knapp planen (Änderungen sind dann nach höchstens 2 s hörbar).
 function transportBackground(bg){
   const now=performance.now();
-  if(bg && !BG.on){ BG.on=true; BG.t0=BG.last=BG.calm=now; BG.gap=0; BG.low=0;
+  if(bg && !BG.on){ if(typeof diagEnter==='function') diagEnter(); BG.on=true; BG.t0=BG.last=BG.calm=now; BG.gap=0; BG.low=0; BG.js=0;
     BG.st=audioCtx&&audioCtx.playbackStats ? audioCtx.playbackStats.toJSON() : null; BG.ct=audioCtx?audioCtx.currentTime:0; }
-  else if(!bg && BG.on){ BG.on=false; if(isPlaying && typeof audLog==='function') audLog('bg', bgReport(now)); fxIdleCheck(false); }
+  else if(!bg && BG.on){ BG.on=false; if(isPlaying && typeof audLog==='function') audLog('bg', bgReport(now)); if(typeof diagLeave==='function') diagLeave(); fxIdleCheck(false); }
   scheduleAheadTime=bg ? AHEAD_BG : AHEAD_FG;
   if(bg && isPlaying && audioCtx) scheduler();
 }
 // Messwerte eines Hintergrund-Abschnitts: Dauer, größte Takt-Lücke, Aussetzer laut Chrome (playbackStats, ab Chrome 146),
 // Gang der Audio-Uhr gegen die Wanduhr (ms; negativ = Audio hinkt hinterher), Zeit mit knappem Vorlauf.
 function bgReport(now){
-  const r={s:Math.round((now-BG.t0)/1000), gap:Math.round(BG.gap), low:Math.round(BG.low/1000)};
+  const r={s:Math.round((now-BG.t0)/1000), gap:Math.round(BG.gap), low:Math.round(BG.low/1000), js:Math.round(BG.js/Math.max(1,(now-BG.t0)/1000))};
+  if(typeof diagName==='function' && diagName()) r.diag=diagName();
   if(audioCtx){ r.gang=Math.round(((audioCtx.currentTime-BG.ct)-(now-BG.t0)/1000)*1000);
     if(BG.st && audioCtx.playbackStats){ const s=audioCtx.playbackStats.toJSON(); r.und=s.underrunEvents-BG.st.underrunEvents; r.undMs=Math.round((s.underrunDuration-BG.st.underrunDuration)*1000); r.latMax=Math.round(s.maximumLatency*1000); } }
   return r;
@@ -104,6 +105,7 @@ function playTuneBing(){
 }
 
 function scheduleStep(step,time){
+  if(typeof DIAG!=='undefined' && DIAG.mute){ transportEmit('step',{step,time,isFill:false,abs:curAbsStep}); return; } // Diagnose #101: keine Noten
   if(metronomeClickEnabled && recMute<2 && step%4===0) playMetronomeClick(time, step%16===0);
   const anySolo=TRACKS.some(t=>t.solo);
   const fillWindowStart=PATTERN_LENGTH-activeFillLength;
@@ -148,7 +150,7 @@ function scheduleStep(step,time){
   });
 }
 function scheduler(){
-  if(BG.on) bgTick();
+  const tj=BG.on ? performance.now() : 0; if(BG.on) bgTick();
   // Hing der Hauptthread länger fest, liegen Steps schon in der Vergangenheit:
   // nicht als Schwall nachspielen, sondern still überspringen (Position bleibt).
   const skip0=nextNoteTime;
@@ -174,6 +176,7 @@ function scheduler(){
     currentStep=(currentStep+1)%seqLength();
     if(currentStep===0) onLoopRestart();
   }
+  if(tj) BG.js+=performance.now()-tj; // Hauptthread-Zeit im Hintergrund (ms je s im Protokoll)
   if(!tickWorker) timerID=setTimeout(scheduler, lookahead);
 }
 // at = Audio-Zeit des ersten Steps (z. B. nach einem Vorzähler), sonst sofort
