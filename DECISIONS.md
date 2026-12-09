@@ -118,6 +118,7 @@ Stand 24.11.: `audio`, `fx`, `voices`, `events`, `scheduler`, `wav-export`, `tra
 
 - Stimmgerät (#97): Saiten-Obertöne sind gestreckt (Inharmonizität), Handy-Mikros schlucken den Grundton → Periode aus allen Obertönen misst tiefe Saiten bis +20 ct zu hoch. Fein nur mit Teiltönen 1–4 messen (`tuneSpec`). Die pitchYin-Kette vom Einpfeifen taugt zum Stimmen nicht.
 - Fremde Verfahren erst im eigenen Prüfstand gegeneinander laufen lassen (`tests/tuner-vergleich.js`: pitchy, pitchfinder, aubio). Bestes fremdes (aubio fcomb, spektral) war genauer, aber mit Notenfehlern; Kombination NSDF-Grobsuche + spektrale Feinmessung schlägt alle. GPL-Code (aubio, pitchfinder) nur vergleichen, Idee nachbauen.
+- Ein AudioWorkletNode kostet ab dem Anlegen in jedem Audio-Block einen JS-Aufruf, auch wenn er nur auf seinen Start wartet; native Quellen (BufferSource, Oscillator) vor dem Start dagegen fast nichts. Bei weiter Vorausplanung (Hintergrund 2 s) summierte sich das zu Überlast/Kratzen (#101; 64 wartende FM-Knoten ≈ 21 % Echtzeit am Server-Kern). Live deshalb ein Sammel-Knoten je Bus, Noten per Port-Nachricht.
 
 ## Bekannte Einschränkungen
 - iOS-Stummschalter kann Web Audio stumm halten; Gerätetasten regeln nur die Systemausgabe.
