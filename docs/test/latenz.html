@@ -183,7 +183,8 @@ $('copy').onclick=async()=>{
   const t='Latenz-Test '+new Date().toLocaleString('de-DE')+'\n'+navigator.userAgent+'\n'
     +'Chrome: Puffer '+(R.base??'–')+' ms, Ausgabe '+(R.out||'–')+' ms, zusammen '+(R.tot??'–')+' ms (Modus '+(R.hint||'–')+', '+(R.sr||'–')+' Hz)\n'
     +'Mikro-Schleife: hin+zurück '+(R.rt??'–')+' ms, Ausgabe ≈ '+(R.loopOut??'–')+' ms, Schwankung '+(R.spread??'–')+' ms\n'
-    +'MIDI: '+(R.midi||'–');
+    +'MIDI: '+(R.midi||'–')
+    +'\n\nProtokoll aus Drumstar:\n'+document.getElementById('audlog').textContent; // #101: Diagnose-Ergebnis mitkopieren
   try{ await navigator.clipboard.writeText(t); $('copy').textContent='Kopiert ✓'; }catch(e){ prompt('Kopieren:',t); }
   setTimeout(()=>$('copy').textContent='Ergebnis kopieren',1500);
 };
