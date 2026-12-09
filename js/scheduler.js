@@ -26,7 +26,7 @@ function transportBackground(bg){
 // Gang der Audio-Uhr gegen die Wanduhr (ms; negativ = Audio hinkt hinterher), Zeit mit knappem Vorlauf.
 function bgReport(now){
   const r={s:Math.round((now-BG.t0)/1000), gap:Math.round(BG.gap), low:Math.round(BG.low/1000), js:Math.round(BG.js/Math.max(1,(now-BG.t0)/1000))};
-  if(typeof diagName==='function' && diagName()) r.diag=diagName();
+  if(typeof diagName==='function' && diagName()){ r.diag=diagName(); r.ctx=DIAG.ctx; r.nps=+(DIAG.notes/Math.max(1,(now-BG.t0)/1000)).toFixed(1); }
   if(audioCtx){ r.gang=Math.round(((audioCtx.currentTime-BG.ct)-(now-BG.t0)/1000)*1000);
     if(BG.st && audioCtx.playbackStats){ const s=audioCtx.playbackStats.toJSON(); r.und=s.underrunEvents-BG.st.underrunEvents; r.undMs=Math.round((s.underrunDuration-BG.st.underrunDuration)*1000); r.latMax=Math.round(s.maximumLatency*1000); } }
   return r;
@@ -121,6 +121,7 @@ function scheduleStep(step,time){
       const si=stepInfo(tr,step); v=si.v; art=stArt(si.note); rat=stRat(si.note);
     }
     if(v<=0) return;
+    if(typeof DIAG!=='undefined' && DIAG.cur) DIAG.notes++;
     if(recMute && (recMute===2 || tr.type==='arp')) return;
     if(anySolo && !tr.solo) return;          // andere Spuren stumm, solange irgendwo soliert wird
     if(!anySolo && tr.muted) return;          // normales Mute nur wirksam, wenn kein Solo aktiv ist
