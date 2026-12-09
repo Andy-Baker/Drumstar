@@ -215,6 +215,9 @@ class FMVoiceProcessor extends AudioWorkletProcessor {
     const out = outputs[0], ch0 = out[0], N = ch0.length;
     const TWO_PI = 6.283185307179586, w = TWO_PI / sampleRate;
     const n = this.n, ratio = this.ratio, level = this.level, fbAmt = this.fbAmt, env = this.env, envK = this.envK, phase = this.phase, fbMem = this.fbMem;
+    // Wartet die Stimme noch auf ihren Start (weit vorausgeplant, z. B. App im Hintergrund #101): ganzen Block
+    // still ausgeben statt jedes Sample zu prüfen. Ergebnis gleich (vor dem Start ohnehin nur Nullen).
+    if(currentFrame + N <= this.startFrame){ for(let c=0;c<out.length;c++) out[c].fill(0); return true; }
     const pe = this.pitchEndMult, usePitch = this.pitchDecay > 0, len = this.len, fade = this.fade;
     for(let i=0;i<N;i++){
       if(currentFrame + i < this.startFrame || this.done){ ch0[i]=0; continue; }
