@@ -1,112 +1,391 @@
-<!DOCTYPE html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mockup #75 – Loop ans Song-Tempo</title>
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mockup #75 – Loop ans Song-Tempo (mit Hörprobe)</title>
+<link rel="stylesheet" href="../../fonts.css">
 <style>
-:root{--bg:#0b0e13;--panel:#151a22;--panel2:#1b212b;--line:rgba(255,255,255,.09);--dim:#8a96a6;--txt:#e9edf3;--blue:#3fa9ff;--blue2:#7cc4ff;--gold:#f2b544;--goldbg:rgba(242,181,68,.14)}
-*{box-sizing:border-box}body{margin:0;background:#05070a;color:var(--txt);font:14px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif;display:flex;justify-content:center}
-.ph{width:360px;min-height:100vh;background:var(--bg);padding:14px 14px 40px}
-.var{display:flex;gap:6px;margin-bottom:12px}.var button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--dim);font-weight:700;cursor:pointer}
-.var button.on{border-color:var(--blue);color:var(--blue2);background:rgba(63,169,255,.12)}
-.info{font-size:12.5px;color:var(--dim);background:#10141b;border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin-bottom:14px}
-.info b{color:var(--txt)}
-.song{display:flex;align-items:center;gap:8px;margin-bottom:14px;font-size:12.5px;color:var(--dim)}
-.song .lcd{font:700 22px ui-monospace,Menlo,monospace;color:var(--blue2);background:#0a1018;border-radius:8px;padding:4px 10px}
-.h{font-size:11.5px;letter-spacing:.14em;color:var(--dim);margin:16px 0 8px;text-transform:uppercase}
-.seg{display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{flex:1;min-height:46px;background:none;border:0;color:var(--dim);font-weight:700;font-size:13px;cursor:pointer}
-.seg button.on{background:var(--goldbg);color:var(--gold)}
-.note{font-size:12px;color:var(--dim);margin:6px 2px 10px}
-.row{display:flex;align-items:center;gap:10px;min-height:56px}
-.row .lbl{flex:1;display:flex;align-items:center;gap:8px;color:var(--txt)}
-.row .lbl svg{width:18px;height:18px;stroke:var(--blue2);fill:none;stroke-width:2}
-.ib{width:46px;height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-size:24px;cursor:pointer}
+:root{--bg:#050507;--chassis:#0e0e13;--chassis-2:#08080b;--panel:#16161c;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;
+  --gold:#ffc247;--goldbg:rgba(255,194,71,.2);--neu:#8be86a;--chg:#c792ff;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--white);font:500 15px/1.35 'Rajdhani',system-ui,sans-serif}
+body{padding:12px 16px 48px;max-width:520px;margin:0 auto}
+button{font-family:inherit}
+h1{font-size:19px;margin:0 0 2px}.sub{color:var(--dim);font-size:13.5px;margin:0 0 10px}
+/* Mockup-Leiste (gehört nicht zur App) */
+.mk{background:#0b0f15;border:1px solid #1d2733;border-radius:12px;padding:10px;margin-bottom:12px}
+.mk h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-2);display:flex;align-items:center;gap:8px}
+.mk h2 small{color:var(--dim);text-transform:none;letter-spacing:0;font-weight:500;font-size:12px}
+.vt{display:flex;gap:6px;margin-bottom:8px}
+.vt button{flex:1;min-height:42px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13.5px;cursor:pointer}
+.vt button.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.mkrow{display:flex;align-items:center;gap:8px;margin-top:8px}
+.mkrow>span{font-size:13px;color:var(--metal);min-width:76px}
+.ib{width:42px;height:42px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .ib:disabled{opacity:.35}
-.val{width:92px;text-align:center;font:700 16px ui-monospace,Menlo,monospace;color:var(--txt)}
-.val.sync{color:var(--blue2)}
-.sw{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 12px;border-radius:12px;background:var(--panel);border:1px solid var(--line);margin-top:4px}
-.sw span.t{flex:1}.sw small{display:block;color:var(--dim);font-size:11.5px}
-.tg{width:44px;height:24px;border-radius:12px;background:#2a313c;position:relative;cursor:pointer;flex:none}
-.tg i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#8a96a6;transition:.15s}
-.tg.on{background:rgba(63,169,255,.45)}.tg.on i{left:23px;background:#fff}
-.btn{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.1);color:var(--blue2);font-weight:700;font-size:14px;cursor:pointer;margin-top:4px;display:flex;align-items:center;justify-content:center;gap:8px}
-.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2}
-.card{margin-top:8px;border-radius:12px;background:#0f141c;border:1px solid rgba(63,169,255,.3);padding:10px 12px}
+.lcd{font:30px 'VT323',monospace;color:#5fc2ff;background:#04070a;border-radius:8px;padding:0 12px;min-width:92px;text-align:center;line-height:42px}
+.lcd small{font-size:16px;color:#3c7aa6;margin-left:3px}
+input[type=range]{flex:1;accent-color:var(--blue)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:0 11px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.mkrow .chips{flex:1}
+.chip.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.chip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.play{display:flex;gap:8px;margin-top:10px}
+.play button{flex:1;min-height:52px;border-radius:10px;border:1px solid #1f4058;background:#10202b;color:var(--blue-2);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.play button svg{width:18px;height:18px;fill:currentColor}
+.play button.on{background:var(--blue);color:#001;border-color:var(--blue)}
+.lamps{display:flex;gap:5px;align-items:center;margin-top:10px}
+.lamps b{font-size:11.5px;color:var(--dim);font-weight:600;width:52px}
+.lamps i{flex:1;height:8px;border-radius:4px;background:#1b2028;transition:background .05s}
+.lamps i.on{background:var(--blue)} .lamps i.one.on{background:#ff5a5a}
+.lamps.lp i.on{background:var(--gold)}
+.stat{font:12px var(--mono);color:var(--dim);margin-top:8px;line-height:1.5}
+.stat b{color:var(--white);font-weight:600}.stat .bad{color:#ff8a6a}.stat .ok{color:var(--neu)}
+/* App-Ausschnitt */
+.app{background:linear-gradient(180deg,var(--chassis),var(--chassis-2));border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;border:1px solid #1a1e26}
+.head{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+.head b{font-size:19px}.head .x{width:36px;height:36px;border-radius:8px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--blue-2);display:flex;align-items:center;justify-content:center}
+.wave{height:64px;border-radius:8px;background:#0a0a0d;position:relative;overflow:hidden}
+.wave canvas{width:100%;height:100%;display:block}
+.se-lb{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-top:4px}
+.se-seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.se-seg button{flex:1;min-height:40px;border:0;background:var(--panel);color:var(--dim);font-weight:700;font-size:12px;cursor:pointer}
+.se-seg button.on{background:var(--goldbg);color:var(--gold)}
+.row{display:flex;align-items:center;gap:6px}
+.row .lbl{font-size:12px;color:var(--metal);flex:1;display:flex;align-items:center;gap:6px}
+.row .lbl svg{width:18px;height:18px;fill:none;stroke:var(--blue-2);stroke-width:2;stroke-linecap:round}
+.row .ib{width:40px;height:40px}
+.val{min-width:76px;text-align:center;font:700 13px var(--mono);color:var(--white)}
+.val.def{color:var(--dim)} .val.sync{color:var(--gold)}
+.note{font-size:11.5px;color:var(--dim);line-height:1.35}
+.sw{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border-radius:8px;padding:9px 12px;color:var(--metal);font-size:13px;cursor:pointer;gap:10px}
+.sw small{display:block;color:var(--dim);font-size:11.5px}
+.tg{width:38px;height:22px;border-radius:11px;background:#2a2d34;position:relative;flex-shrink:0}
+.tg span{position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#7d818c;transition:left .15s}
+.sw.on .tg{background:var(--gold)} .sw.on .tg span{left:19px;background:#2a1a00}
+.abtn{min-height:44px;border-radius:8px;background:var(--panel);border:1px solid rgba(255,255,255,.12);color:var(--blue-2);font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.abtn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.card{background:#101015;border:1px solid rgba(255,255,255,.08);border-radius:10px;padding:10px}
 .card .big{display:flex;align-items:baseline;gap:8px}
-.card .big b{font:700 26px ui-monospace,Menlo,monospace;color:var(--blue2)}
+.card .big b{font:30px 'VT323',monospace;color:#5fc2ff}
 .card .big span{color:var(--dim);font-size:12.5px}
-.card .r{display:flex;gap:6px;margin-top:8px;align-items:center}
-.card .r>span{font-size:12px;color:var(--dim);width:64px}
-.chip{min-height:38px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--txt);font-weight:700;cursor:pointer}
-.chip.on{border-color:var(--blue);color:var(--blue2);background:rgba(63,169,255,.12)}
+.card .r{display:flex;gap:6px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.card .r>span{font-size:12px;color:var(--dim);width:58px}
+.card .chip{min-height:34px;font-size:12px;padding:0 9px}
+.card .chip.on{border-color:var(--gold);color:var(--gold);background:var(--goldbg)}
 .card .why{font-size:11.5px;color:var(--dim);margin-top:8px}
+.warn{color:#ff8a6a}
 .hide{display:none!important}
-.dec{margin-top:22px;font-size:12.5px;color:var(--dim);border-top:1px solid var(--line);padding-top:12px}
-.dec b{color:var(--txt)}
-</style></head><body><div class="ph">
-<div class="var"><button data-v="A">A · Einmal anpassen</button><button data-v="B" class="on">B · Folgt dem Song</button></div>
-<div class="info" id="info"></div>
-<div class="song">Song-Tempo (zum Ausprobieren):<button class="ib" data-bpm="-5">−</button><span class="lcd" id="bpm">120</span><button class="ib" data-bpm="5">+</button></div>
+/* Markierung neu / geändert */
+.mark .neu,.mark .chg{position:relative;outline:2px dashed var(--neu);outline-offset:3px;border-radius:8px}
+.mark .chg{outline-color:var(--chg)}
+.mark .neu::after,.mark .chg::after{content:'NEU';position:absolute;top:-11px;right:6px;font:700 10px var(--mono);letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:var(--neu);color:#0b1a05;z-index:2}
+.mark .chg::after{content:'GEÄNDERT';background:var(--chg);color:#1a0b2a}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;color:var(--metal);margin:4px 0 0}
+.legend i{display:inline-block;width:14px;height:10px;border:2px dashed var(--neu);border-radius:3px;margin-right:5px;vertical-align:-1px}
+.legend i.c{border-color:var(--chg)}
+.diff{margin-top:12px;background:#0b0f15;border:1px solid #1d2733;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#b9c2cf}
+.diff b{color:var(--white)} .diff ul{margin:6px 0 0;padding-left:18px} .diff li{margin:3px 0}
+.diff .n{color:var(--neu);font-weight:700}.diff .c{color:var(--chg);font-weight:700}
+.dec{margin-top:12px;font-size:13.5px;color:#b9c2cf}.dec b{color:var(--white)}
+</style></head><body>
+<h1>#75 · Loop ans Song-Tempo</h1>
+<p class="sub">Sample-Editor, Bereich „4 · Wiedergabe“. Oben die Hörprobe (nur im Mockup), darunter der App-Ausschnitt.</p>
 
-<div class="h">4 · Wiedergabe</div>
-<div class="seg"><button>Einmal</button><button>Halten</button><button class="on">Schleife</button></div>
-<div class="note">Spielt in Schleife, solange die Taste gehalten wird.</div>
-<div class="row"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Tonhöhe</span><button class="ib">−</button><span class="val">0 HT</span><button class="ib">+</button></div>
-<div class="row"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-7"/></svg>Tempo</span><button class="ib" id="tm">−</button><span class="val" id="tv">100 %</span><button class="ib" id="tp">+</button></div>
-
-<!-- A: Knopf -->
-<button class="btn" id="aBtn"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span id="aTxt">An Song-Tempo anpassen (120 BPM)</span></button>
-<!-- B: Schalter -->
-<div class="sw" id="bSw"><span class="t">Im Song-Tempo spielen<small id="bSub">Loop wird beim Abspielen aufs aktuelle Song-Tempo gestreckt</small></span><div class="tg" id="tg"><i></i></div></div>
-
-<div class="card hide" id="card">
-  <div class="big"><b id="lb">92</b><span>BPM erkannt im Loop</span></div>
-  <div class="r"><span>Korrektur</span><button class="chip" data-k="0.5">½</button><button class="chip on" data-k="1">passt</button><button class="chip" data-k="2">×2</button></div>
-  <div class="r"><span>Länge</span><button class="chip" data-b="2">2 Schläge</button><button class="chip on" data-b="4">1 Takt</button><button class="chip" data-b="8">2 Takte</button><button class="chip" data-b="16">4 Takte</button></div>
-  <div class="why" id="why"></div>
+<div class="mk">
+  <h2>Ansicht</h2>
+  <div class="vt" id="vt"><button data-v="cur">Aktuell</button><button data-v="A">Neu A · Einmal</button><button data-v="B" class="on">Neu B · Folgt</button></div>
+  <div class="mkrow"><div class="chip on" id="markBtn" role="switch"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg>Neues markieren</div>
+    <div class="legend"><span><i></i>neu</span><span><i class="c"></i>geändert</span></div></div>
 </div>
 
-<div class="seg" style="margin-top:12px" id="art"><button data-a="rate">Plattenspieler</button><button data-a="beats" class="on">Beats</button><button data-a="tones">Töne</button></div>
-<div class="note" id="artn">Beats: zerlegt an den Schlägen, Tonhöhe bleibt. Für Drum-Loops.</div>
+<div class="mk">
+  <h2>Hörprobe <small>echte Studio-Kit-Samples, gleiche Rechnung wie in der App</small></h2>
+  <div class="mkrow"><span>Loop</span><div class="chips" id="loops"></div></div>
+  <div class="mkrow"><span></span><label class="chip" style="cursor:pointer"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Eigene Datei<input type="file" accept="audio/*" id="file" hidden></label></div>
+  <div class="mkrow"><span>Song-Tempo</span><button class="ib" data-bpm="-1"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><div class="lcd" id="bpm">120</div><button class="ib" data-bpm="1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="mkrow"><span></span><input type="range" id="bpmR" min="60" max="200" value="120"></div>
+  <div class="mkrow"><span>Dazu</span><div class="chips" id="ref"><button class="chip on" data-r="click">Klick</button><button class="chip" data-r="beat">Kick + Hi-Hat</button><button class="chip" data-r="none">Nichts</button></div></div>
+  <div class="play"><button id="playBtn"><svg viewBox="0 0 16 16"><path d="M4 2l10 6-10 6z"/></svg><span>Abspielen</span></button></div>
+  <div class="lamps" id="lpSong"><b>Song</b><i class="one"></i><i></i><i></i><i></i></div>
+  <div class="lamps lp" id="lpLoop"><b>Loop</b><i></i><i></i><i></i><i></i></div>
+  <div class="stat" id="stat">Lädt Samples …</div>
+</div>
 
-<div class="dec"><b>Zu entscheiden:</b><br>
-1. <b>A</b> = einmal umrechnen (Tempo-% steht danach fest, ändert sich das Song-Tempo, passt der Loop nicht mehr) · <b>B</b> = Schalter, der Loop folgt dem Song-Tempo immer (auch nach späterem Ändern). Empfehlung: <b>B</b>.<br>
-2. Erkennung: aus Loop-Länge + Schlägen (Takte wählbar, ½/×2 als Korrektur). Bei „Plattenspieler“ ändert sich dabei die Tonhöhe mit – Standard beim Einschalten daher „Beats“.<br>
-3. Gilt für Pads, Sampler und Drum-Sets (überall, wo das Sample benutzt wird).
+<div class="app mark" id="app">
+  <div class="head"><b>Sample bearbeiten</b><span class="x">✕</span></div>
+  <div class="wave"><canvas id="wv" width="900" height="128"></canvas></div>
+  <div class="se-lb">4 · Wiedergabe</div>
+  <div class="se-seg"><button>Einmal</button><button>Halten</button><button class="on">Schleife</button></div>
+  <div class="note">Spielt in Schleife, solange die Taste gehalten wird.</div>
+  <div class="row"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>Tonhöhe</span><button class="ib" data-pt="semi" data-d="-1"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span class="val" id="semiV">0 HT</span><button class="ib" data-pt="semi" data-d="1"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+  <div class="row" id="tempoRow"><span class="lbl"><svg viewBox="0 0 24 24"><path d="M8 21h8l-2-17h-4z"/><path d="M12 15l5-7"/></svg>Tempo</span><button class="ib" data-pt="tempo" data-d="-5" id="tm"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><span class="val" id="tempoV">100 %</span><button class="ib" data-pt="tempo" data-d="5" id="tp"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>
+
+  <!-- NEU A -->
+  <button class="abtn neu" id="aBtn"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg><span id="aTxt">An Song-Tempo anpassen</span></button>
+  <!-- NEU B -->
+  <div class="sw neu" id="bSw"><span>Im Song-Tempo spielen<small id="bSub">Loop wird aufs aktuelle Song-Tempo gestreckt</small></span><span class="tg"><span></span></span></div>
+  <!-- NEU Karte -->
+  <div class="card neu" id="card">
+    <div class="big"><b id="lb">92</b><span>BPM im Loop erkannt</span></div>
+    <div class="r"><span>Korrektur</span><button class="chip" data-k="0.5">½</button><button class="chip on" data-k="1">passt</button><button class="chip" data-k="2">×2</button></div>
+    <div class="r"><span>Länge</span><div class="chips" id="lens"></div></div>
+    <div class="why" id="why"></div>
+  </div>
+
+  <div class="se-seg" id="art"><button data-a="rate">Plattenspieler</button><button data-a="beats">Beats</button><button data-a="tones">Töne</button></div>
+  <div class="note" id="artn"></div>
 </div>
-</div>
+
+<div class="diff" id="diff"></div>
+
+<div class="dec"><b>Zum Ausprobieren:</b> In „Aktuell“ das Tempo-% von Hand stellen und hören, wie der Loop gegen den Klick wegläuft. In B den Schalter an und das Song-Tempo ändern. Bei „Beats“ und „Töne“ bleibt die Tonhöhe gleich, beim Plattenspieler nicht.<br><br>
+<b>Zu entscheiden:</b> 1. A oder B (Empfehlung B). 2. Song-Tempo weiter als 50–200 % vom Loop weg: automatisch ½/×2 oder nur Hinweis? 3. Reicht ½ s Verzögerung, bis der Loop nach dem Drehen am Tempo nachzieht? Die Hörprobe macht das genau so (Rechenzeit steht oben).</div>
+
 <script>
-const S={v:'B', bpm:120, loopLen:2.61, beats:4, k:1, on:false, done:false, art:'beats'};
-const $=id=>document.getElementById(id);
-function loopBpm(){ return 60*S.beats/S.loopLen*S.k; }
-function r(){
-  document.querySelectorAll('.var button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
-  $('info').innerHTML=S.v==='A'
-    ? '<b>Variante A:</b> Knopf „An Song-Tempo anpassen“. Rechnet einmal das Tempo-% aus. Ändert sich danach das Song-Tempo, muss man erneut tippen.'
-    : '<b>Variante B:</b> Schalter „Im Song-Tempo spielen“. Der Loop folgt immer dem aktuellen Song-Tempo; Tempo-% wird angezeigt, aber nicht mehr von Hand gestellt.';
-  $('bpm').textContent=S.bpm;
-  $('aBtn').classList.toggle('hide',S.v!=='A'); $('bSw').classList.toggle('hide',S.v!=='B');
-  $('aTxt').textContent=(S.done?'Erneut anpassen':'An Song-Tempo anpassen')+' ('+S.bpm+' BPM)';
-  $('tg').classList.toggle('on',S.on);
-  const show=S.v==='A'?S.done:S.on; $('card').classList.toggle('hide',!show);
-  const lb=loopBpm(); $('lb').textContent=Math.round(lb);
-  const pctLive=Math.round(S.bpm/lb*100);
-  let pct=100;
-  if(S.v==='B' && S.on) pct=pctLive; else if(S.v==='A' && S.done) pct=S.fixed;
-  $('tv').textContent=pct+' %'; $('tv').classList.toggle('sync',S.v==='B'&&S.on);
-  const lock=S.v==='B'&&S.on; $('tm').disabled=lock; $('tp').disabled=lock;
-  $('bSub').textContent=S.on?('folgt: '+Math.round(lb)+' → '+S.bpm+' BPM = '+pctLive+' %'):'Loop wird beim Abspielen aufs aktuelle Song-Tempo gestreckt';
-  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on',+b.dataset.k===S.k));
-  document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===S.beats));
-  $('why').textContent='Loop ist '+S.loopLen.toFixed(2)+' s lang = '+S.beats+' Schläge → '+Math.round(lb)+' BPM'+(S.v==='A'&&S.done&&Math.round(S.bpm/lb*100)!==S.fixed?' · Achtung: Song-Tempo hat sich geändert, Loop passt nicht mehr':'');
-  document.querySelectorAll('#art button').forEach(b=>b.classList.toggle('on',b.dataset.a===S.art));
-  $('artn').textContent={rate:'Plattenspieler: Tonhöhe ändert sich mit dem Tempo.',beats:'Beats: zerlegt an den Schlägen, Tonhöhe bleibt. Für Drum-Loops.',tones:'Töne: gestreckt in kleinen Stücken, Tonhöhe bleibt. Für Melodie/Flächen.'}[S.art];
+/* ===== Rechnung 1:1 aus js/wav-export.js (v153) ===== */
+// ---- Tonhöhe / Tempo (v118, #11 Stufe 2, Variante B): nicht zerstörend, der Eintrag speichert nur `semi` (±12 HT),
+// `tempo` (50–200 %) und `art`: 'rate' = wie Plattenspieler (Tempo folgt der Tonhöhe, sauberster Klang),
+// 'beats' = Anschläge bleiben unverändert, nur die Lücken werden kürzer/länger (wie Ableton „Beats“; für Drums),
+// 'tones' = WSOLA-Zeitdehnung (für Flächen/Gesang). Gerechnet beim Laden bzw. Vorhören. Zeitfaktor g = neue/alte Länge.
+const PT_ARTS=['rate','beats','tones'];
+const ptOf=e=>({semi:Math.max(-12,Math.min(12,Math.round(+(e && e.semi)||0))), tempo:Math.max(50,Math.min(200,Math.round(+(e && e.tempo)||100))), art:PT_ARTS.includes(e && e.art) ? e.art : 'rate'});
+const ptIsOn=pt=>pt.semi!==0 || (pt.art!=='rate' && pt.tempo!==100);
+const ptG=pt=>pt.art==='rate' ? Math.pow(2,-pt.semi/12) : 100/pt.tempo;
+// Anschläge (gleiche Logik wie der Modus Schneiden): Pegelsprung > 4 dB gegen die letzten ~23 ms, über der Grenze
+// top − (6 + s·34) dB, mind. 90 ms Abstand, 6 ms vor dem Anschlag; snap = Funktion zum Einrasten (oder keine)
+function smpOnsets(buf, a, b, s, snap){
+  const x=buf.getChannelData(0), sr=buf.sampleRate, H=256, i0=Math.floor(a*sr), i1=Math.floor(b*sr), D=[];
+  for(let i=i0;i+H<=i1;i+=H){ let e=0; for(let k=0;k<H;k++) e+=x[i+k]*x[i+k]; D.push(10*Math.log10(1e-12+e/H)); }
+  let top=-240; for(const v of D) if(v>top) top=v;
+  const floor=top-(6+s*34), gap=Math.round(0.09*sr/H), out=[]; let last=-gap;
+  for(let k=4;k<D.length;k++){ const pm=Math.max(D[k-1],D[k-2],D[k-3],D[k-4]);
+    if(D[k]>floor && D[k]-pm>4 && k-last>=gap){ const t=a+(k*H)/sr-0.006; if(t>a+0.03 && t<b-0.03) out.push(snap ? snap(t) : t); last=k; } }
+  return out;
 }
-document.querySelectorAll('.var button').forEach(b=>b.onclick=()=>{ S.v=b.dataset.v; S.on=false; S.done=false; r(); });
-document.querySelectorAll('[data-bpm]').forEach(b=>b.onclick=()=>{ S.bpm=Math.max(60,Math.min(200,S.bpm+(+b.dataset.bpm))); r(); });
-$('aBtn').onclick=()=>{ S.done=true; S.fixed=Math.round(S.bpm/loopBpm()*100); if(S.art==='rate') S.art='beats'; r(); };
-$('tg').onclick=()=>{ S.on=!S.on; if(S.on&&S.art==='rate') S.art='beats'; r(); };
-document.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ S.k=+b.dataset.k; if(S.v==='A') S.fixed=Math.round(S.bpm/loopBpm()*100); r(); });
-document.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ S.beats=+b.dataset.b; S.k=1; if(S.v==='A') S.fixed=Math.round(S.bpm/loopBpm()*100); r(); });
-document.querySelectorAll('#art button').forEach(b=>b.onclick=()=>{ S.art=b.dataset.a; r(); });
-r();
+function ptResample(x, r){ const n=Math.max(1,Math.floor((x.length-1)/r)), y=new Float32Array(n);
+  for(let i=0;i<n;i++){ const t=i*r, j=t|0, f=t-j; y[i]=x[j]*(1-f)+(x[j+1]||0)*f; } return y; }
+// WSOLA: Fenster 4096 (~93 ms, gemessen am wenigsten „phasig“ bei Flächen; Transienten macht der Modus Beats), 50 % Überlappung, normierte Korrelation,
+// Suche grob (Schritt 8) dann fein (±8, Schritt 1); Ausgabe durch die aufsummierte Fensterkurve geteilt.
+function ptWsola(X, f){
+  const L=X[0].length, N=Math.min(4096, 1<<Math.floor(Math.log2(Math.max(64,L>>1)))), Hs=N>>1, Ha=Hs/f, T=N>>2, outL=Math.max(1,Math.round(L*f));
+  if(L<N*2) return X.map(x=>ptResample(x,1/f)); // zu kurz zum Dehnen: wie Plattenspieler
+  const Y=X.map(()=>new Float32Array(outL+N)), W=new Float32Array(outL+N), w=new Float32Array(N);
+  for(let i=0;i<N;i++) w[i]=0.5-0.5*Math.cos(2*Math.PI*i/N);
+  const x0=X.length>1 ? X[0].map((v,i)=>v+X[1][i]) : X[0], M=N>>1;
+  const corr=(p,ref,st)=>{ let c=0,e=1e-9; for(let i=0;i<M;i+=st){ const v=x0[p+i]; c+=v*x0[ref+i]; e+=v*v; } return c/Math.sqrt(e); };
+  let prev=0;
+  for(let k=0;k*Hs<outL;k++){
+    const nom=Math.round(k*Ha); let pos=Math.max(0,Math.min(L-N,nom));
+    if(k>0){ const ref=Math.min(L-N, prev+Hs), lo=Math.max(0,nom-T), hi=Math.min(L-N,nom+T); let best=pos, bc=-Infinity;
+      for(let p=lo;p<=hi;p+=8){ const c=corr(p,ref,4); if(c>bc){ bc=c; best=p; } }
+      const c0=best; for(let p=Math.max(lo,c0-8);p<=Math.min(hi,c0+8);p++){ const c=corr(p,ref,2); if(c>bc){ bc=c; best=p; } }
+      pos=best; }
+    prev=pos; const o=k*Hs;
+    for(let i=0;i<N;i++) W[o+i]+=w[i];
+    for(let c=0;c<X.length;c++){ const x=X[c], y=Y[c]; for(let i=0;i<N;i++) y[o+i]+=x[pos+i]*w[i]; }
+  }
+  return Y.map(y=>{ const r=y.subarray(0,outL); for(let i=0;i<outL;i++) r[i]/=Math.max(W[i],0.1); return r; });
+}
+// Beats: jedes Stück zwischen zwei Anschlägen beginnt an seiner neuen Stelle (·g), wird nur in der Tonhöhe
+// umgerechnet und am neuen Abstand abgeschnitten (4 ms Ausblenden) bzw. endet natürlich (Lücke bleibt still).
+function ptBeats(X, sr, p, g, onsets){
+  const L=X[0].length, outL=Math.max(1,Math.round(L*g)), B=[0, ...onsets.map(t=>Math.round(t*sr)).filter(i=>i>0 && i<L), L];
+  const Y=X.map(()=>new Float32Array(outL)), fi=Math.round(sr*0.0005), fo=Math.round(sr*0.004);
+  const P=Math.round(sr*0.006), at=k=>k===0 ? 0 : k>=B.length-1 ? outL : Math.round((B[k]+P)*g)-P; // Schnitt liegt 6 ms vor dem Anschlag: Anschlag landet genau bei ·g
+  for(let k=0;k<B.length-1;k++){
+    const o=at(k), room=at(k+1)-o; if(room<=0) continue;
+    X.forEach((x,c)=>{ let seg=x.subarray(B[k], B[k+1]); if(p!==1) seg=ptResample(seg,p);
+      const n=Math.min(seg.length, room), y=Y[c], cut=seg.length>room;
+      for(let i=0;i<n;i++){ let v=seg[i]; if(k>0 && i<fi) v*=i/fi; if(cut && i>n-fo) v*=Math.max(0,(n-i)/fo); y[o+i]+=v; } });
+  }
+  return Y;
+}
+// Rechnet einen Puffer mit Tonhöhe/Tempo des Eintrags (pt = ptOf(entry)); onsets nur für 'beats' (Sekunden).
+function ptRender(buf, pt, onsets){
+  if(!ptIsOn(pt)) return buf;
+  const sr=buf.sampleRate, p=Math.pow(2,pt.semi/12), g=ptG(pt), X=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c));
+  let Y;
+  if(pt.art==='rate') Y=X.map(x=>ptResample(x,p));
+  else if(pt.art==='beats') Y=ptBeats(X, sr, p, g, onsets || smpOnsets(buf, 0, buf.duration, 0.15));
+  else { Y=Math.abs(p*g-1)>1e-6 ? ptWsola(X, p*g) : X; if(p!==1) Y=Y.map(y=>ptResample(y,p)); }
+  const out=new AudioBuffer({length:Y[0].length, numberOfChannels:Y.length, sampleRate:sr}); Y.forEach((y,c)=>out.getChannelData(c).set(y)); return out;
+}
+
+/* ===== Mockup ===== */
+const $=id=>document.getElementById(id);
+const SR=44100, KIT='../../samples/studio/';
+const SMP_LEN={bd:0.9,sd:0.7,ch:0.5,oh:2.5};
+const ac=new (window.AudioContext||window.webkitAudioContext)({sampleRate:SR});
+const S={v:'B', mark:true, bpm:120, ref:'click', loop:0, semi:0, tempo:100, art:'beats', sync:true, aBpm:null, k:1, beats:null, playing:false};
+const SMP={};
+async function loadVoice(id){
+  const r=await fetch(KIT+id+'.mp3'); const b=await ac.decodeAudioData(await r.arrayBuffer());
+  const d=b.getChannelData(0), sr=b.sampleRate, L=SMP_LEN[id]; let c=0; while(c<d.length && c<sr*0.3 && Math.abs(d[c])<0.4) c++;
+  const t0=c/sr+0.1, set=[[],[],[],[]];
+  for(let l=0;l<4;l++) for(let q=0;q<3;q++){ const s=t0+(l*3+q)*L, a=Math.floor(s*sr), e=Math.min(d.length,Math.floor((s+L)*sr));
+    let pk=0; for(let i=a;i<e;i++){ const v=Math.abs(d[i]); if(v>pk) pk=v; } let i=a; while(i<e && Math.abs(d[i])<pk*0.02) i++;
+    set[l][q]={b, off:Math.max(s,i/sr-0.0015), dur:L-0.02}; }
+  SMP[id]=set;
+}
+// Loops: Muster je 16tel, Ziffer = Lautstärke-Stufe 1–4
+const LOOPS=[
+  {name:'Groove', bpm:92, bars:1, swing:0.12, p:{bd:'4..2..3...3..2..', sd:'....4..1.1..4..1', ch:'3232323232323232'}},
+  {name:'Breakbeat', bpm:100, bars:2, swing:0, p:{bd:'4.3.......3.....4.3.....2..3....', sd:'....4..2.1..4..2....4..2.1..4.2.', ch:'32323232323232.23232323232323232', oh:'..............3...............3.'}},
+  {name:'Akkorde', bpm:84, bars:2, tonal:true},
+];
+async function renderLoop(L){
+  const beat=60/L.bpm, len=L.bars*4*beat, n=Math.ceil((len+2.6)*SR);
+  const oc=new OfflineAudioContext(1,n,SR), out=oc.createGain(); out.connect(oc.destination);
+  if(L.tonal){ // Akkord-Stabs + Bass, synthetisch
+    const ch=[[57,60,64],[53,57,60],[48,52,55,60],[55,59,62]], pat='x.xx.x.x', f=m=>440*Math.pow(2,(m-69)/12);
+    for(let c=0;c<4;c++) for(let s=0;s<8;s++){ if(pat[s]!=='x') continue; const t=(c*8+s)*beat/2;
+      const lp=oc.createBiquadFilter(); lp.type='lowpass'; lp.Q.value=4; lp.frequency.setValueAtTime(3200,t); lp.frequency.exponentialRampToValueAtTime(500,t+0.3);
+      const g=oc.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.16,t+0.005); g.gain.exponentialRampToValueAtTime(0.001,t+0.55);
+      lp.connect(g).connect(out);
+      for(const m of ch[c]) for(const dt of [-7,7]){ const o=oc.createOscillator(); o.type='sawtooth'; o.frequency.value=f(m); o.detune.value=dt; o.connect(lp); o.start(t); o.stop(t+0.6); } }
+    for(let c=0;c<4;c++) for(const s of [0,3,6]){ const t=(c*8+s)*beat/2, o=oc.createOscillator(), g=oc.createGain(); o.type='triangle'; o.frequency.value=440*Math.pow(2,(ch[c][0]-12-69)/12);
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(0.5,t+0.01); g.gain.exponentialRampToValueAtTime(0.001,t+0.4); o.connect(g).connect(out); o.start(t); o.stop(t+0.45); }
+  } else {
+    const G={bd:1,sd:0.9,ch:0.55,oh:0.5}, rr={};
+    for(const id in L.p){ const p=L.p[id];
+      for(let s=0;s<p.length;s++){ const lv=+p[s]; if(!lv) continue; const sw=(s%2) ? L.swing*beat/2 : 0, t=s*beat/4+sw;
+        rr[id]=((rr[id]||0)+1)%3; const z=SMP[id][lv-1][rr[id]], src=oc.createBufferSource(), g=oc.createGain();
+        src.buffer=z.b; g.gain.value=G[id]*1.6; src.connect(g).connect(out); src.start(t, z.off, id==='oh' ? 0.9 : z.dur); } }
+  }
+  const b=await oc.startRendering(), x=b.getChannelData(0), m=Math.round(len*SR);
+  const res=new AudioBuffer({length:m, numberOfChannels:1, sampleRate:SR}), y=res.getChannelData(0);
+  for(let i=0;i<x.length;i++) y[i%m]+=x[i]; // Ausklang auf den Anfang falten = nahtlose Schleife
+  return res;
+}
+let srcBuf=null, srcName='', playBuf=null, renderMs=0, gFactor=1;
+function loopLen(){ return srcBuf.duration; }
+function autoBeats(len){ let best=4, bd=1e9; for(const b of [2,4,8,16]){ const t=60*b/len; if(t<70||t>180) continue; const d=Math.abs(t-120); if(d<bd){ bd=d; best=b; } } return best; }
+function loopBpm(){ return 60*S.beats/loopLen()*S.k; }
+function follows(){ return S.v==='B' ? S.sync : S.v==='A' ? S.aBpm!=null : false; }
+function target(){ return S.v==='B' ? S.bpm : S.aBpm; }
+function curPT(){ // Was die App rechnen würde
+  if(follows()){ const g=loopBpm()/target(); return {pt:{semi:S.semi, tempo:Math.round(100/g), art:S.art}, g}; }
+  const pt=ptOf({semi:S.semi, tempo:S.tempo, art:S.art}); return {pt, g:ptG(pt)};
+}
+let rTimer=0;
+function rerender(now){
+  clearTimeout(rTimer);
+  const go=()=>{ if(!srcBuf) return; const {pt,g}=curPT(), t0=performance.now();
+    if(follows()) playBuf=ptRenderG(srcBuf, pt, g); else playBuf=ptRender(srcBuf, pt, null);
+    renderMs=performance.now()-t0; gFactor=playBuf.duration/srcBuf.duration; resync=true; drawWave(); ui(); };
+  if(now) go(); else rTimer=setTimeout(go, 400);
+}
+// wie ptRender, aber mit genauem Faktor g (nicht über das auf ganze % gerundete Tempo) – so wäre es mit „Folgt“ geplant
+function ptRenderG(buf, pt, g){
+  const sr=buf.sampleRate, p=Math.pow(2,pt.semi/12), X=[...Array(buf.numberOfChannels)].map((_,c)=>buf.getChannelData(c)); let Y;
+  if(pt.art==='rate') Y=X.map(x=>ptResample(x,1/g));
+  else if(pt.art==='beats') Y=ptBeats(X, sr, p, g, smpOnsets(buf, 0, buf.duration, 0.15));
+  else { Y=Math.abs(p*g-1)>1e-6 ? ptWsola(X, p*g) : X; if(p!==1) Y=Y.map(y=>ptResample(y,p)); }
+  const L=Math.round(buf.length*g), out=new AudioBuffer({length:L, numberOfChannels:Y.length, sampleRate:sr});
+  Y.forEach((y,c)=>out.getChannelData(c).set(y.subarray(0,L))); return out;
+}
+/* Abspielen: Song-Takt + Loop, beide mit eigenem Zeitplan */
+let tm=0, nextBeat=0, beatN=0, nextLoop=0, loopSrc=null, resync=false, refBuf={}, Q=[];
+function hit(id,t,lv,gain){ const z=SMP[id][lv][0], s=ac.createBufferSource(), g=ac.createGain(); s.buffer=z.b; g.gain.value=gain; s.connect(g).connect(ac.destination); s.start(t, z.off, z.dur); }
+function click(t,one){ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=one?1760:1180; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.35,t+0.002); g.gain.exponentialRampToValueAtTime(0.0001,t+0.05); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+0.06); }
+function sched(){
+  const ahead=ac.currentTime+0.15;
+  while(nextBeat<ahead){ const one=beatN%4===0;
+    if(S.ref==='click') click(nextBeat,one); else if(S.ref==='beat'){ hit('bd',nextBeat,2,1.1); hit('ch',nextBeat+30/S.bpm,1,0.5); }
+    Q.push({t:nextBeat, k:'s', i:beatN%4});
+    if(resync && one){ resync=false; if(loopSrc) try{ loopSrc.stop(nextBeat); }catch(e){} nextLoop=nextBeat; }
+    beatN++; nextBeat+=60/S.bpm; }
+  while(playBuf && nextLoop<ahead){ const s=ac.createBufferSource(), g=ac.createGain(); s.buffer=playBuf; g.gain.value=0.9; s.connect(g).connect(ac.destination); s.start(nextLoop); loopSrc=s;
+    const d=playBuf.duration, nb=S.beats||4; for(let i=0;i<nb;i++) Q.push({t:nextLoop+i*d/nb, k:'l', i:i%4});
+    nextLoop+=d; }
+}
+function lampLoop(){
+  const now=ac.currentTime;
+  while(Q.length && Q[0].t<=now){ const e=Q.shift(); const el=$(e.k==='s'?'lpSong':'lpLoop').querySelectorAll('i');
+    el.forEach((x,j)=>x.classList.toggle('on', j===e.i)); }
+  if(S.playing) requestAnimationFrame(lampLoop);
+}
+async function play(){
+  if(S.playing){ stop(); return; }
+  if(ac.state!=='running') await ac.resume();
+  S.playing=true; Q=[]; nextBeat=ac.currentTime+0.1; beatN=0; nextLoop=nextBeat; resync=false;
+  tm=setInterval(sched,25); sched(); lampLoop(); ui();
+}
+function stop(){ S.playing=false; clearInterval(tm); if(loopSrc) try{ loopSrc.stop(); }catch(e){} loopSrc=null; Q=[]; document.querySelectorAll('.lamps i').forEach(x=>x.classList.remove('on')); ui(); }
+/* Welle */
+function drawWave(){
+  const c=$('wv'), x=c.getContext('2d'); x.clearRect(0,0,c.width,c.height); if(!playBuf) return;
+  const d=playBuf.getChannelData(0), W=c.width, H=c.height, st=Math.max(1,Math.floor(d.length/W));
+  x.fillStyle='rgba(255,194,71,.10)'; x.fillRect(0,0,W,H); x.fillStyle='#ffc247';
+  for(let i=0;i<W;i++){ let mx=0; for(let j=i*st;j<(i+1)*st && j<d.length;j++){ const v=Math.abs(d[j]); if(v>mx) mx=v; } const h=Math.max(1,mx*H*0.9); x.fillRect(i,(H-h)/2,1,h); }
+  const nb=S.beats||4; x.fillStyle='rgba(255,255,255,.18)'; for(let i=1;i<nb;i++) x.fillRect(Math.round(i*W/nb),0,1,H);
+}
+/* Oberfläche */
+const ARTN={rate:'Wie Plattenspieler: höher = schneller. Sauberster Klang.', beats:'Anschläge bleiben unverändert, nur die Abstände ändern sich. Für Drums und Loops.', tones:'Tonhöhe bleibt, gestreckt in kleinen Stücken. Für Flächen und Gesang.'};
+function ui(){
+  const app=$('app'); app.classList.toggle('mark', S.mark); $('markBtn').classList.toggle('on', S.mark);
+  document.querySelectorAll('#vt button').forEach(b=>b.classList.toggle('on', b.dataset.v===S.v));
+  document.querySelectorAll('#loops .chip').forEach((b,i)=>b.classList.toggle('on', i===S.loop));
+  document.querySelectorAll('#ref .chip').forEach(b=>b.classList.toggle('on', b.dataset.r===S.ref));
+  $('bpm').textContent=S.bpm; $('bpmR').value=S.bpm;
+  $('playBtn').classList.toggle('on', S.playing); $('playBtn').querySelector('span').textContent=S.playing?'Stopp':'Abspielen';
+  $('playBtn').querySelector('svg').innerHTML=S.playing?'<rect x="3" y="3" width="10" height="10" rx="1"/>':'<path d="M4 2l10 6-10 6z"/>';
+  $('aBtn').classList.toggle('hide', S.v!=='A'); $('bSw').classList.toggle('hide', S.v!=='B'); $('bSw').classList.toggle('on', S.sync);
+  const on=follows(); $('card').classList.toggle('hide', !on);
+  if(!srcBuf) return;
+  const lb=loopBpm(), {pt,g}=curPT(), pct=Math.round(100/g);
+  $('semiV').textContent=(S.semi>0?'+':'')+S.semi+' HT'; $('semiV').classList.toggle('def', !S.semi);
+  const eff=(!on && S.art==='rate') ? Math.round(100*Math.pow(2,S.semi/12)) : (on ? pct : S.tempo);
+  $('tempoV').textContent=eff+' %'; $('tempoV').classList.toggle('def', eff===100); $('tempoV').classList.toggle('sync', on);
+  $('tempoRow').classList.toggle('chg', S.v!=='cur');
+  const lock=on || S.art==='rate'; $('tm').disabled=lock; $('tp').disabled=lock;
+  $('lb').textContent=Math.round(lb);
+  document.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('on', +b.dataset.k===S.k));
+  $('lens').innerHTML=[[2,'2 Schläge'],[4,'1 Takt'],[8,'2 Takte'],[16,'4 Takte']].map(([b,t])=>`<button class="chip${b===S.beats?' on':''}" data-b="${b}">${t}</button>`).join('');
+  const out=pct<50||pct>200;
+  $('why').innerHTML=`Loop ${loopLen().toFixed(2)} s = ${S.beats} Schläge → ${lb.toFixed(1)} BPM`+(out?` · <span class="warn">${pct} % liegt außerhalb 50–200 %</span>`:'');
+  $('bSub').textContent=S.sync ? `folgt: ${Math.round(lb)} → ${S.bpm} BPM = ${pct} %` : 'Loop wird aufs aktuelle Song-Tempo gestreckt';
+  $('aTxt').textContent=(S.aBpm!=null ? 'Erneut anpassen' : 'An Song-Tempo anpassen')+` (${S.bpm} BPM)`;
+  document.querySelectorAll('#art button').forEach(b=>b.classList.toggle('on', b.dataset.a===S.art));
+  $('artn').textContent=ARTN[S.art];
+  // Status Hörprobe
+  const bar=60*(S.beats)/S.bpm, d=playBuf ? playBuf.duration : 0, drift=(d-bar)*1000;
+  const ok=Math.abs(drift)<1;
+  $('stat').innerHTML=`Loop „${srcName}“: <b>${lb.toFixed(1)} BPM</b> · Song <b>${S.bpm} BPM</b><br>`+
+    `Loop-Länge jetzt <b>${d.toFixed(3)} s</b>, Song braucht <b>${bar.toFixed(3)} s</b> → `+(ok?'<span class="ok">passt</span>':`<span class="bad">${drift>0?'+':''}${drift.toFixed(0)} ms je Durchlauf (läuft weg)</span>`)+
+    `<br>gerechnet in <b>${renderMs.toFixed(0)} ms</b> (dieser Rechner)`+(S.v==='A'&&S.aBpm!=null&&S.aBpm!==S.bpm?`<br><span class="bad">A: auf ${S.aBpm} BPM angepasst – Song-Tempo hat sich seitdem geändert</span>`:'');
+}
+async function pickLoop(i){
+  S.loop=i; const L=LOOPS[i]; srcName=L.name+' '+L.bpm+' BPM'; srcBuf=await renderLoop(L);
+  S.beats=autoBeats(srcBuf.duration); S.k=1; S.aBpm=null; S.art=L.tonal?'tones':'beats'; rerender(true);
+}
+$('loops').innerHTML=LOOPS.map((L,i)=>`<button class="chip" data-i="${i}">${L.name} <small style="color:var(--dim)">${L.bpm}</small></button>`).join('');
+$('loops').onclick=e=>{ const b=e.target.closest('[data-i]'); if(b) pickLoop(+b.dataset.i); };
+$('file').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; const b=await ac.decodeAudioData(await f.arrayBuffer());
+  const m=new AudioBuffer({length:b.length, numberOfChannels:1, sampleRate:b.sampleRate}), y=m.getChannelData(0);
+  for(let c=0;c<b.numberOfChannels;c++){ const x=b.getChannelData(c); for(let i=0;i<x.length;i++) y[i]+=x[i]/b.numberOfChannels; }
+  srcBuf=m; srcName=f.name; S.loop=-1; S.beats=autoBeats(m.duration); S.k=1; S.aBpm=null; rerender(true); };
+const setBpm=v=>{ S.bpm=Math.max(60,Math.min(200,Math.round(v))); ui(); if(S.v==='B'&&S.sync) rerender(false); else if(S.playing) resync=true; };
+document.querySelectorAll('[data-bpm]').forEach(b=>b.onclick=()=>setBpm(S.bpm+(+b.dataset.bpm)));
+$('bpmR').oninput=e=>setBpm(+e.target.value);
+$('ref').onclick=e=>{ const b=e.target.closest('[data-r]'); if(b){ S.ref=b.dataset.r; ui(); } };
+$('playBtn').onclick=play;
+$('markBtn').onclick=()=>{ S.mark=!S.mark; ui(); };
+$('vt').onclick=e=>{ const b=e.target.closest('[data-v]'); if(!b) return; S.v=b.dataset.v; S.aBpm=null; if(S.v==='B') S.sync=true; rerender(true); };
+$('bSw').onclick=()=>{ S.sync=!S.sync; if(S.sync && S.art==='rate') S.art='beats'; rerender(true); };
+$('aBtn').onclick=()=>{ S.aBpm=S.bpm; if(S.art==='rate') S.art='beats'; rerender(true); };
+document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{ const d=+b.dataset.d;
+  if(b.dataset.pt==='semi') S.semi=Math.max(-12,Math.min(12,S.semi+d)); else S.tempo=Math.max(50,Math.min(200,S.tempo+d)); rerender(true); });
+$('art').onclick=e=>{ const b=e.target.closest('[data-a]'); if(b){ S.art=b.dataset.a; rerender(true); } };
+$('card').onclick=e=>{ const k=e.target.closest('[data-k]'), b=e.target.closest('[data-b]');
+  if(k){ S.k=+k.dataset.k; rerender(true); } if(b){ S.beats=+b.dataset.b; S.k=1; rerender(true); } };
+$('diff').innerHTML='<b>Neu gegenüber dem aktuellen Stand</b><ul>'+
+  '<li><span class="n">NEU (B)</span> Schalter „Im Song-Tempo spielen“ unter Tempo – bzw. <span class="n">NEU (A)</span> Knopf „An Song-Tempo anpassen“</li>'+
+  '<li><span class="n">NEU</span> Karte „BPM im Loop erkannt“ mit Korrektur ½ · passt · ×2 und Länge 2 Schläge … 4 Takte (nur sichtbar, wenn angepasst wird)</li>'+
+  '<li><span class="c">GEÄNDERT</span> Tempo-Zeile: zeigt bei „angepasst“ das errechnete % in Gold, ± ist dann gesperrt</li>'+
+  '<li>Unverändert: Einmal/Halten/Schleife, Tonhöhe, Plattenspieler/Beats/Töne (beim Einschalten springt Plattenspieler auf Beats)</li></ul>';
+(async()=>{ try{ await Promise.all(Object.keys(SMP_LEN).map(loadVoice)); await pickLoop(0); }catch(e){ $('stat').textContent='Samples nicht ladbar: '+e.message; } })();
+ui();
 </script></body></html>
