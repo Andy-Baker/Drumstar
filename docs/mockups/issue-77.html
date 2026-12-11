@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pads aufnehmen (#77)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #77: Pads zeigen die gewählte Spur und nehmen auf. Die echte App läuft im Rahmen,
+   das Neue wird zur Laufzeit in den Pads-Reiter eingehängt. Klang und Aufnahme laufen über die echten Spuren. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#77</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">A</button><button data-var="B">B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Die Idee</h3>
+  <p>Der Reiter <b>Pads</b> spielt nicht mehr nur die 12 eigenen Samples, sondern auf Wunsch die <b>gewählte Spur</b>. Oben steht jetzt, was die Pads spielen. Mit <b>●</b> wird mitgeschrieben, solange der Beat läuft: eingerastet aufs 16tel-Raster, jeder Durchgang legt sich über den vorigen.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen auf <b>Pads</b> tippen. Oben „PADS · DRUMS“ = die Pads spielen die Drum-Spur (eine Zeile je Pad, Farbe wie im Pattern).</li>
+    <li>Auf <b>●</b> tippen: der Beat startet, die Aufnahme-Leiste zeigt Takt und Anzahl. Auf den Pads mitspielen. Unten im Pad = laut (Akzent), Mitte = normal, oben = leise (Ghost).</li>
+    <li>Nochmal ● (oder Stopp): Meldung „n Schläge aufgenommen · Rückgängig“. Auf <b>Pattern</b> wechseln, dort stehen die Schläge.</li>
+    <li>Oben eine Melodiespur wählen (ACID, COSMIC, KEYS): 12 Pads = 12 Töne der Tonart ab dem Grundton. Halten = lange Note.</li>
+    <li>„Eigene Pads“ = wie bisher (Delay-Regler, leeres Pad = Sample aufnehmen).</li>
+  </ol>
+  <h3>Varianten</h3>
+  <p><b>A</b> Eigene Pads bleiben nur zum Live-Spielen, ● geht dort nicht (Hinweis „Spur wählen“).<br>
+  <b>B</b> Wie A, aber auch die eigenen Pads lassen sich aufnehmen: beim ersten Schlag entsteht eine Sampler-Spur „PADS“ mit Tastenbelegung (Pad 1–12 = 12 Tasten, wie #76), dort landen die Noten. (Im Mockup sind die eigenen Pads leer, darum nur als Hinweis zu sehen.)</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Auswahl „PADS · …“ oben: Eigene Pads oder eine Spur (dieselbe Liste wie auf der Pattern-Seite; Wahl gilt auch dort)</li>
+    <li><span class="n">NEU</span> Aufnahme-Taste ● (rot, wie in der Piano Roll) und Aufnahme-Leiste mit Takt-Lampen und Anzahl</li>
+    <li><span class="n">NEU</span> Pads einer Spur: Drum-Zeilen bzw. 12 Skalentöne bzw. belegte Tasten (Sampler mit Tastenbelegung), in Spurfarbe</li>
+    <li><span class="n">NEU</span> Meldung mit Rückgängig nach der Aufnahme (ein Schritt, wie Würfeln)</li>
+    <li><span class="c">GEÄNDERT</span> Quantize-Taste sitzt in der neuen oberen Leiste; Delay-Regler nur noch bei „Eigene Pads“ (gilt nur für die)</li>
+    <li><span class="c">GEÄNDERT</span> Hinweiszeile je nach Auswahl</li>
+    <li>Unverändert: eigene Pads, Sample-Editor, Quantize-Wirkung auf den Klang</li>
+  </ul>
+  <h3>Zu entscheiden</h3>
+  <ol>
+    <li>A oder B?</li>
+    <li>Lautstärke: Tipp-Höhe im Pad (wie Mockup) oder fest = gewählter Anschlag der Pattern-Seite?</li>
+    <li>● im Stillstand: sofort starten (wie Mockup) oder 1 Takt Vorzähler (wie Einpfeifen)?</li>
+    <li>Melodie-Pads: 12 Skalentöne ab Grundton reichen, oder Oktave ‹ › dazu?</li>
+    <li>Folgt der Pads-Reiter immer der Spur der Pattern-Seite (wie Mockup) oder merkt er sich eine eigene Wahl?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A';
+  const css=document.createElement('style'); css.textContent=`
+    .mk-hide{display:none!important}
+    #mkBar{display:flex;align-items:center;gap:10px;flex-shrink:0}
+    #mkBar .lcdsel{flex:1;min-width:0}
+    #mkBar .lcdbtn{min-height:48px}
+    #mkBar .lcdbtn i{width:10px;height:10px;border-radius:50%;flex:none}
+    #mkBar .lcdbtn .nm{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+    #mkSrcMenu button .rw{display:flex;align-items:center;gap:8px}
+    #mkSrcMenu button .rw i{width:10px;height:10px;border-radius:50%}
+    #mkRec{width:48px;height:48px;color:#ff7a8a;border-color:rgba(255,122,138,.4);background:rgba(255,122,138,.08)}
+    #mkRec svg{width:22px;height:22px;fill:currentColor;stroke:none}
+    #mkRec.on{background:#ff4d5e;border-color:#ff4d5e;color:#fff;animation:mkpulse 1s infinite}
+    #mkRec.off{opacity:.35}
+    @keyframes mkpulse{50%{box-shadow:0 0 14px rgba(255,77,94,.75)}}
+    #mkRecBar{display:flex;align-items:center;gap:10px;background:rgba(255,77,94,.08);border:1px solid rgba(255,77,94,.35);border-radius:10px;padding:8px 12px;font:11px 'JetBrains Mono',monospace;color:#ffb3bc;flex-shrink:0}
+    #mkRecBar b{font:400 20px 'VT323',monospace;color:#ff8a96;min-width:58px}
+    #mkRecBar .lm{display:flex;gap:4px;flex:1}
+    #mkRecBar .lm i{flex:1;height:8px;border-radius:4px;background:#2a1b20}
+    #mkRecBar .lm i.on{background:#ff4d5e}
+    #mkRecBar .ct{min-width:56px;text-align:right;color:#fff}
+    #mkB{font:11px 'JetBrains Mono',monospace;color:#ffb3bc;text-align:center}
+    #mkGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;min-height:300px;grid-template-rows:repeat(4,1fr);touch-action:none}
+    #mkGrid .pad{position:relative;overflow:hidden;cursor:pointer;user-select:none;-webkit-user-select:none}
+    #mkGrid .pad .plabel{font-size:16px}
+    #mkGrid .pad.dn{filter:brightness(1.7)}
+    #mkGrid .pad.empty{opacity:.25;pointer-events:none}
+    #mkGrid .pad .z{position:absolute;left:10px;right:10px;height:0;border-top:1px dashed rgba(255,255,255,.08);pointer-events:none}
+    #mkGrid .pad.rt::before{content:'';position:absolute;left:8px;top:8px;width:6px;height:6px;border-radius:50%;background:currentColor}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:3px;border-radius:10px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:6px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none;animation:none;box-shadow:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark #mkRec.mk-n{outline-offset:2px}
+    body.mkmark #mkRec.mk-n::after{right:auto;left:-6px}
+    body.mkmark #mkQslot.mk-c::after{top:auto;bottom:-11px;right:-4px}
+    body.mkmark #padHint.mk-c::after{right:auto;left:6px;top:auto;bottom:-11px}
+    #padHint{white-space:nowrap}
+    body.mkmark #padDelayRow.mk-c::after{right:auto;left:6px}
+    body.mkmark #mkRecBar.mk-n::after{right:auto;left:40px}
+  `; document.head.appendChild(css);
+  const IC={rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/></svg>',chev:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'};
+  const po=$id('padOverlay'), hdr=$id('padHeader'), hint=$id('padHint'), grid=$id('padGrid'), q=$id('padQuantizeBtn'), dly=$id('padDelayRow');
+  const HINT0=hint.textContent;
+  // ---- neue Leiste: Quelle ▾ · ● · Quantize ----
+  const bar=document.createElement('div'); bar.id='mkBar';
+  bar.innerHTML='<div class="lcdsel mk-n" id="mkSrcSel"><button class="lcdbtn" id="mkSrcBtn" aria-haspopup="listbox"><span class="lbl">PADS</span><i id="mkDot"></i><span class="nm" id="mkSrcName"></span><span class="cnt" id="mkSrcCnt"></span>'+IC.chev+'</button><div class="menu" id="mkSrcMenu" role="listbox"></div></div>'
+    +'<button class="ib mk-n" id="mkRec" aria-label="Aufnahme">'+IC.rec+'</button><span id="mkQslot" class="mk-c" style="display:flex;border-radius:10px"></span>';
+  const recBar=document.createElement('div'); recBar.id='mkRecBar'; recBar.className='mk-n';
+  recBar.innerHTML='<span>●</span><b id="mkPos">1.1</b><span class="lm" id="mkLm"></span><span class="ct" id="mkCt">+0</span>';
+  const bHint=document.createElement('div'); bHint.id='mkB';
+  const mg=document.createElement('div'); mg.id='mkGrid'; mg.className='mk-n';
+  po.insertBefore(bar,hdr); po.insertBefore(recBar,hdr); po.insertBefore(bHint,hdr); po.insertBefore(mg,grid);
+  // ---- Zustand ----
+  const R={on:false, snap:false, n:0, src:null, live:new Map()};
+  const srcId=()=>R.src==='own' ? 'own' : patternGroup;
+  const grpOf=id=>ARR_GROUPS.find(g=>g.id===id);
+  function melTr(g){ return TRACKS.find(t=>t.id===g.ids[0]); }
+  function isDrumGrp(g){ return !!dtById(g.id); }
+  function padsOf(g){
+    if(isDrumGrp(g)) return g.ids.map(id=>TRACKS.find(t=>t.id===id)).filter(Boolean).slice(0,12).map(tr=>({tr, lab:trShort(tr), st:trLabel(tr).toLowerCase(), col:tr.color, drum:true}));
+    const tr=melTr(g); if(!tr) return []; const km=trKeyMap(tr);
+    let ns=[]; if(km) ns=Object.keys(km).map(Number).sort((a,b)=>a-b).slice(0,12);
+    else for(let n=0;ns.length<12 && n<48;n++) if(pitchInScale(n,tr)) ns.push(n);
+    return ns.map(n=>({tr, n, lab:pitchNoteName(tr,n), st:km ? ((trKeyInfo(tr,n)||{}).name||'') : (n%12===0?'Grundton':''), col:tr.color, rt:!km && n%12===0}));
+  }
+  // ---- Menü ----
+  function menuRender(){
+    const m=$id('mkSrcMenu'); m.innerHTML=''; const cur=srcId();
+    const own=document.createElement('button'); own.className=cur==='own'?'cur':''; own.innerHTML='<span class="rw"><i style="background:#7cffb2"></i>Eigene Pads</span><small>12 Samples, nur live</small>';
+    own.onclick=()=>{ closeMk(); R.src='own'; render(); }; m.appendChild(own);
+    ARR_GROUPS.forEach(g=>{ const b=document.createElement('button'); if(g.id===cur) b.className='cur';
+      const col=isDrumGrp(g) ? (TRACKS.find(t=>t.id===g.ids[0])||{}).color : (melTr(g)||{}).color;
+      b.innerHTML='<span class="rw"><i style="background:'+(col||'#3fa9ff')+'"></i>'+g.label+'</span><small>'+(isDrumGrp(g)?g.ids.length+' Zeilen':'12 Töne der Tonart')+'</small>';
+      b.onclick=()=>{ closeMk(); R.src=null; setPatternGroup(g.id,true); render(); }; m.appendChild(b); });
+  }
+  function closeMk(){ $id('mkSrcMenu').classList.remove('open'); }
+  $id('mkSrcBtn').onclick=e=>{ e.stopPropagation(); const o=!$id('mkSrcMenu').classList.contains('open'); closeMenus(); if(o){ menuRender(); $id('mkSrcMenu').classList.add('open'); } };
+  document.addEventListener('click',e=>{ if(!e.target.closest('#mkSrcSel')) closeMk(); });
+  // ---- Pads der Spur ----
+  function audioOk(){ if(!audioCtx) initAudio(); if(audioCtx && audioCtx.state!=='running') audioCtx.resume(); return !!audioCtx; }
+  function gridRender(){
+    mg.innerHTML=''; const g=grpOf(srcId()); if(!g) return; const P=padsOf(g);
+    for(let i=0;i<12;i++){ const p=P[i], el=document.createElement('div'); el.className='pad'+(p?' filled':' empty')+(p&&p.rt?' rt':'');
+      if(p){ el.style.borderColor=p.col+'88'; el.style.background='linear-gradient(180deg,'+p.col+'22,'+p.col+'0a)'; el.style.color=p.col;
+        el.innerHTML='<div class="plabel" style="color:'+p.col+'">'+p.lab+'</div><div class="pstat">'+(p.st||'&nbsp;')+'</div>'+(p.drum?'<span class="z" style="top:33%"></span><span class="z" style="top:66%"></span>':'');
+        el.addEventListener('pointerdown',e=>{ try{ el.setPointerCapture(e.pointerId); }catch(_){} press(e.pointerId,el,p,e.clientY); });
+        el.addEventListener('pointerup',e=>release(e.pointerId)); el.addEventListener('pointercancel',e=>release(e.pointerId));
+      } else el.innerHTML='<div class="plabel">—</div>';
+      mg.appendChild(el); }
+  }
+  function velOf(el,y,drum){ const r=el.getBoundingClientRect(), f=Math.max(0,Math.min(1,(y-r.top)/r.height)); // unten = laut
+    if(drum) return f>0.66 ? VEL_ACCENT : f>0.33 ? VEL_NORMAL : VEL_GHOST; return Math.max(0.3,Math.min(1,0.3+0.7*f)); }
+  function press(id,el,p,y){
+    if(!audioOk()) return; el.classList.add('dn'); const tr=p.tr, vel=velOf(el,y,p.drum);
+    if(p.drum){ triggerTrack(tr, quantizeTiming(audioCtx.currentTime+0.006), vel, 0); R.live.set(id,{el}); recDrum(tr,vel); return; }
+    const h=trInst(tr).live(tr,p.n,vel,false); R.live.set(id,{el,p,h,rc:recNote(tr,p.n,vel)});
+  }
+  function release(id){
+    const c=R.live.get(id); if(!c) return; R.live.delete(id); c.el.classList.remove('dn'); if(!c.p) return;
+    recEnd(c.rc); if(isPoly(c.p.tr)){ if(c.h) c.h.rel(); } else if(![...R.live.values()].some(x=>x.p && x.p.tr===c.p.tr)) liveAcidOff(c.p.tr);
+  }
+  // ---- Aufnahme (wie ● in der Piano Roll: eingerastet, Durchgänge übereinander, ein Rückgängig) ----
+  function canRec(){ return R.on && isPlaying && !arrOn(); }
+  function snap(){ if(!R.snap){ taSnapshot(); R.snap=true; } }
+  function stepNow(){ return Math.round(prStepPos())%PATTERN_LENGTH; }
+  function recDrum(tr,vel){ if(!canRec()) return; snap(); const s=stepNow(); tr.steps[s]=Math.max(tr.steps[s]||0,vel); if(tr.notes && !(tr.steps[s]>vel)) tr.notes[s]=0; R.n++; refreshTrackStepVisuals(tr); }
+  function recNote(tr,n,vel){ if(!canRec()) return null; if(hmConvert(tr)) R.snap=true; snap(); const s=stepNow();
+    tr.events = isPoly(tr) ? tr.events.filter(e=>!(e.s===s && e.n===n)) : tr.events.filter(e=>!(e.s<=s && s<e.s+e.l));
+    const ev={s,n,l:1,v:Math.max(0.1,Math.min(1,vel)),a:false,sl:false}; tr.events.push(ev); evTouch(tr); refreshTrackStepVisuals(tr); R.n++; return {ev,t0:prStepPos(),tr}; }
+  function recEnd(rc){ if(!rc) return; const L=seqLength(); let d=prStepPos()-rc.t0; if(d<0) d+=L; rc.ev.l=Math.max(1,Math.min(PATTERN_LENGTH-rc.ev.s,Math.round(d))); evTouch(rc.tr); refreshTrackStepVisuals(rc.tr); }
+  function recStop(){ if(!R.on) return; R.on=false; const n=R.n; R.n=0; R.snap=false;
+    if(n>0) hmToast(n+(n===1?' Schlag':' Schläge')+' aufgenommen',true); render(); }
+  $id('mkRec').onclick=()=>{
+    if(R.on){ recStop(); return; }
+    if(srcId()==='own' && VAR()==='A'){ hmToast('Zum Aufnehmen oben eine Spur wählen'); return; }
+    if(arrOn()){ hmToast('Im Song wird nicht aufgenommen'); return; }
+    R.on=true; R.n=0; R.snap=false; if(!isPlaying) $id('playBtn').click(); render(); tick();
+  };
+  if(typeof transportOn==='function') transportOn('stop',()=>recStop());
+  function tick(){ if(!R.on) return;
+    const L=PATTERN_LENGTH, bars=Math.max(1,Math.round(L/16)), p=isPlaying ? prStepPos() : 0, bar=Math.floor(p/16), beat=Math.floor((p%16)/4);
+    $id('mkPos').textContent=(bar+1)+'.'+(beat+1); $id('mkCt').textContent='+'+R.n;
+    const lm=$id('mkLm'); if(lm.children.length!==bars) lm.innerHTML='<i></i>'.repeat(bars);
+    [...lm.children].forEach((x,i)=>x.classList.toggle('on',i===bar));
+    requestAnimationFrame(tick); }
+  // ---- Darstellung ----
+  function render(){
+    const v=VAR(), cur=v==='cur';
+    document.body.classList.toggle('mkmark', !!window.__mkMark && !cur);
+    [bar,mg,bHint].forEach(x=>x.classList.toggle('mk-hide',cur));
+    if(cur){ if(R.on) recStop(); recBar.classList.add('mk-hide'); hdr.classList.remove('mk-hide'); hdr.appendChild(q); dly.classList.remove('mk-c'); grid.classList.remove('mk-hide'); hint.textContent=HINT0; hint.classList.remove('mk-c'); return; }
+    $id('mkQslot').appendChild(q);
+    const sid=srcId(), own=sid==='own', g=own?null:grpOf(sid);
+    const col=own ? '#7cffb2' : (isDrumGrp(g) ? (TRACKS.find(t=>t.id===g.ids[0])||{}).color : (melTr(g)||{}).color);
+    $id('mkDot').style.background=col||'#3fa9ff'; $id('mkSrcName').textContent=own?'EIGENE':g.label;
+    $id('mkSrcCnt').textContent=own?'':(isDrumGrp(g)?g.ids.length+' Zeilen':'Töne');
+    hdr.classList.toggle('mk-hide',!own); dly.classList.add('mk-c');
+    grid.classList.toggle('mk-hide',!own); mg.classList.toggle('mk-hide',own);
+    $id('mkRec').classList.toggle('on',R.on); $id('mkRec').classList.toggle('off',own && v==='A');
+    recBar.classList.toggle('mk-hide',!R.on);
+    bHint.classList.toggle('mk-hide',!(own && v==='B' && R.on)); bHint.className=bHint.className.replace(/\bmk-n\b/,'')+' mk-n';
+    bHint.textContent='Aufnahme geht auf Sampler-Spur „PADS“ (wird beim ersten Schlag angelegt · Pad 1–12 = 12 Tasten)';
+    hint.classList.add('mk-c');
+    hint.textContent=own ? (v==='B' ? 'Tippen = spielen · ● nimmt auf Spur „PADS“ auf' : 'Tippen = spielen · leeres Pad = Sample aufnehmen')
+      : (isDrumGrp(g) ? 'unten laut · Mitte normal · oben leise' : 'unten laut · halten = lange Note');
+    if(!own) gridRender();
+  }
+  window.__mkRender=render;
+  const oTab=switchTab; switchTab=function(name){ const r=oTab.apply(this,arguments); if(name==='pads'){ R.src=R.src==='own'?'own':null; render(); } else if(R.on && name!=='pattern'){} return r; };
+  const oSPG=setPatternGroup; setPatternGroup=function(){ const r=oSPG.apply(this,arguments); if(po.classList.contains('open')) render(); return r; };
+  render();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('padOverlay') || typeof w.switchTab!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); if(w.__mkRender) w.__mkRender(); }catch(e){ setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,600));
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>{ VAR=b.dataset.var; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x===b));
+  const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } });
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
