@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pads: Sample aufnehmen (#78)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #78: Neues Sample direkt im Pads-Reiter aufnehmen. Die echte App läuft im Rahmen,
+   das Neue wird zur Laufzeit in den Pads-Reiter eingehängt. Klang und Aufnahme laufen über die echten Spuren. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#78</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">A</button><button data-var="B">B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Die Idee</h3>
+  <p>Ein neues Sample aufnehmen, ohne vorher ein leeres Pad, eine Sampler-Spur oder den Set-Editor zu suchen. Der feste Einstieg sitzt im Reiter <b>Pads</b>, oben links neben dem Delay-Regler.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen auf <b>Pads</b> tippen.</li>
+    <li><b>A:</b> rote Taste <b>Mikro</b> oben links → der echte Sample-Editor öffnet sich leer. Unten bei „5 · Verwenden als“ ist das <b>nächste freie Pad</b> vorgewählt; dazu kommen „Nur Bibliothek“ und „Neue Sampler-Spur“.</li>
+    <li><b>B:</b> Taste <b>Samples</b> oben links → Fach mit allen eigenen Samples (deine echte Bibliothek, nur gelesen): ▶ anhören, ⋯ = auf ein Pad legen, als Sampler-Spur, bearbeiten. Oben „Aufnehmen“ und „Datei laden“. Nach dem Übernehmen im Editor geht es zurück ins Fach, das neue Sample steht oben und fragt „Wohin?“.</li>
+  </ol>
+  <p>Im Mockup: „Übernehmen“ im Editor speichert wirklich in deine Bibliothek (wie heute beim leeren Pad). Pad belegen und Sampler-Spur anlegen sind nur angedeutet (Meldung), es ändert sich nichts an deinen Pads und Spuren.</p>
+  <h3>Varianten</h3>
+  <p><b>A</b> Nur ein Knopf. Ziel wird im Editor gewählt (wie heute, plus Vorauswahl und zwei neue Ziele). Kleinster Umbau.<br>
+  <b>B</b> Fach „Samples“ im Pads-Reiter = Übersicht der Sample-Bibliothek. Aufnehmen und Laden von dort, Ziel nach dem Aufnehmen. Gibt der Bibliothek zum ersten Mal einen eigenen Ort (später auch Umbenennen/Löschen).</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> A: Taste Mikro im Pads-Kopf → Sample-Editor leer</li>
+    <li><span class="n">NEU</span> A: Ziele „Nur Bibliothek“ und „Neue Sampler-Spur“ im Editor</li>
+    <li><span class="c">GEÄNDERT</span> A: nächstes freies Pad ist vorgewählt (heute: kein Ziel, wenn nicht über ein Pad geöffnet)</li>
+    <li><span class="n">NEU</span> B: Taste Samples im Pads-Kopf → Fach mit Bibliothek (Aufnehmen · Datei laden · Liste mit ▶ und ⋯)</li>
+    <li><span class="n">NEU</span> B: nach dem Übernehmen zurück ins Fach, Zeile „Wohin?“ (freies Pad · Sampler-Spur · nur behalten)</li>
+    <li><span class="c">GEÄNDERT</span> Delay-Regler etwas schmaler, Hinweiszeile</li>
+    <li>Unverändert: leeres Pad antippen, Sampler „Aufnehmen / Laden“, Set-Editor „+“, Tempo erkennen → „Als Sample“ (alle führen weiter in denselben Editor)</li>
+  </ul>
+  <h3>Zu entscheiden</h3>
+  <ol>
+    <li>A oder B?</li>
+    <li>Vorauswahl beim Aufnehmen: nächstes freies Pad oder „Nur Bibliothek“?</li>
+    <li>„Neue Sampler-Spur“ als Ziel gewünscht? (zählt zu den höchstens 7 Melodiespuren)</li>
+    <li>Aufnahme gleich beim Öffnen starten (ein Tipp weniger) oder erst ● im Editor?</li>
+    <li>B: Umbenennen/Löschen im Fach gleich mit oder später?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A';
+  const css=document.createElement('style'); css.textContent=`
+    .mk-hide{display:none!important}
+    #mkMic,#mkLib{width:48px;height:48px;flex:none;font-size:0;padding:0;box-shadow:none;display:flex;align-items:center;justify-content:center}
+    #mkMic{color:#ff7a8a;border-color:rgba(255,122,138,.45);background:rgba(255,122,138,.1)}
+    #mkLib{color:#7cffb2;border-color:rgba(124,255,178,.4);background:rgba(124,255,178,.08)}
+    #mkMic svg,#mkLib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #mkSheet{max-height:82vh;overflow:auto;z-index:80}
+    #mkSheet .acts .act.rec{color:#ff8a96;border-color:rgba(255,122,138,.45);background:rgba(255,122,138,.1)}
+    #mkSheet .act.rec svg circle{fill:currentColor;stroke:none}
+    .mk-row{display:flex;align-items:center;gap:8px;min-height:52px;border-radius:10px;background:var(--panel);border:1px solid rgba(255,255,255,.06);padding:0 6px 0 6px;margin-top:6px}
+    .mk-row.new{border-color:#7cffb2;box-shadow:0 0 0 1px rgba(124,255,178,.3)}
+    .mk-row .pl,.mk-row .mo{width:40px;height:40px;flex:none;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:#0b0c0f;color:var(--blue-2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .mk-row .pl svg,.mk-row .mo svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .mk-row .pl svg polygon{fill:currentColor;stroke:none}
+    .mk-row .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+    .mk-row .tx b{font:700 15px 'Rajdhani',sans-serif;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .mk-row .tx small{font:11px 'JetBrains Mono',monospace;color:var(--dim)}
+    .mk-row .tg{font:700 10px 'JetBrains Mono',monospace;color:#7cffb2;border:1px solid rgba(124,255,178,.4);border-radius:5px;padding:1px 5px;flex:none}
+    .mk-more{display:flex;flex-direction:column;gap:6px;padding:8px 2px 4px}
+    .mk-more .q{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#7cffb2}
+    .mk-pads{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+    .mk-pads button{height:36px;border-radius:7px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--dim);font:700 12px 'JetBrains Mono',monospace;cursor:pointer}
+    .mk-pads button.free{border-color:rgba(124,255,178,.45);color:#7cffb2}
+    .mk-pads button.used{opacity:.55}
+    .mk-more .acts{margin:0}
+    .mk-empty{font:12px 'JetBrains Mono',monospace;color:var(--dim);text-align:center;padding:10px}
+    .mk-chipx{border-style:dashed}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:3px;border-radius:10px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:4px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark #mkMic.mk-n::after,body.mkmark #mkLib.mk-n::after{right:auto;left:-4px}
+    body.mkmark #padHint.mk-c::after{right:auto;left:6px;top:auto;bottom:-11px}
+    body.mkmark #padDelayRow.mk-c::after{right:6px}
+    body.mkmark .se-pad-chip.mk-c::after{content:'FREI';top:-12px;right:-2px}
+    body.mkmark .mk-row.mk-n::after{right:56px}
+  `; document.head.appendChild(css);
+  const IC={
+    mic:'<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    lib:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><path d="M18 15v6M15.5 18.5L18 21l2.5-2.5" opacity=".0"/></svg>',
+    wave:'<svg viewBox="0 0 24 24"><path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/></svg>',
+    play:'<svg viewBox="0 0 24 24"><polygon points="7,5 19,12 7,19"/></svg>',
+    stop:'<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" fill="currentColor" stroke="none"/></svg>',
+    more:'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>',
+    rec:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/></svg>',
+    file:'<svg viewBox="0 0 24 24"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
+    pads:'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>',
+    edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    keep:'<svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>'
+  };
+  const hdr=$id('padHeader'), hint=$id('padHint'), dly=$id('padDelayRow'), HINT0=hint.textContent;
+  const mic=document.createElement('button'); mic.id='mkMic'; mic.className='ib mk-n'; mic.setAttribute('aria-label','Neues Sample aufnehmen'); mic.innerHTML=IC.mic;
+  const lib=document.createElement('button'); lib.id='mkLib'; lib.className='ib mk-n'; lib.setAttribute('aria-label','Samples'); lib.innerHTML=IC.wave;
+  hdr.insertBefore(lib, hdr.firstChild); hdr.insertBefore(mic, hdr.firstChild);
+  // ---- Fach (Variante B) ----
+  const sh=document.createElement('div'); sh.className='sheet'; sh.id='mkSheet'; document.body.appendChild(sh);
+  const freePad=()=>{ for(let i=0;i<PAD_COUNT;i++) if(!padSampleId[i]) return i; return -1; };
+  let FROM=null, SAVED=false, NEWID=null, OPEN=null, PLAY=null;
+  function shClose(){ sh.classList.remove('open'); $id('sheetVeil').style.display='none'; stopPlay(); }
+  function shOpen(){ closeSheets(); $id('sheetVeil').style.display='block'; sh.classList.add('open'); shRender(); }
+  $id('sheetVeil').addEventListener('click', ()=>{ if(sh.classList.contains('open')) shClose(); });
+  function stopPlay(){ if(PLAY){ try{ PLAY.src.stop(); }catch(_){} PLAY=null; shRender(); } }
+  async function play(e){
+    const was=PLAY && PLAY.id===e.id; stopPlay(); if(was) return;
+    try{ if(!audioCtx) initAudio(); if(audioCtx.state!=='running') await audioCtx.resume();
+      const buf=await audioCtx.decodeAudioData(await e.blob.arrayBuffer()); const src=audioCtx.createBufferSource(); src.buffer=buf; src.connect(master); src.start();
+      PLAY={id:e.id, src}; src.onended=()=>{ if(PLAY && PLAY.src===src){ PLAY=null; shRender(); } }; shRender(); }catch(err){ hmToast('Anhören geht hier nicht'); }
+  }
+  const kind=e=>(e.playMode==='loop' ? 'Schleife' : e.playMode==='hold' ? 'Halten' : 'Einmal');
+  const when=e=>{ const d=new Date(e.savedAt||0); return d.toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}); };
+  const usedOn=e=>{ const p=padSampleId.map((id,i)=>id===e.id ? 'Pad '+(i+1) : null).filter(Boolean); const s=TRACKS.filter(t=>t.smp==='lib:'+e.id).map(t=>trTitle(t)); return p.concat(s); };
+  async function shRender(){
+    let items=[]; try{ items=await listSampleLibrary(); }catch(_){}
+    const G=smpLibGroup(items), fp=freePad();
+    sh.innerHTML='<div class="sh"><span>Samples</span><button class="shx" aria-label="Schließen">✕</button></div>'
+      +'<div class="acts"><button class="act rec" data-x="rec">'+IC.rec+'Aufnehmen</button><button class="act" data-x="file">'+IC.file+'Datei laden</button></div>'
+      +'<div class="grp">Bibliothek · '+items.length+'</div><div id="mkList"></div>';
+    sh.querySelector('.shx').onclick=shClose;
+    sh.querySelector('[data-x=rec]').onclick=()=>{ shClose(); FROM='B'; SAVED=false; openSampleEditor({sampleId:null}); };
+    sh.querySelector('[data-x=file]').onclick=()=>{ shClose(); FROM='B'; SAVED=false; openSampleEditor({sampleId:null}); setTimeout(()=>hmToast('Im Editor: „Datei laden“ (öffnet dort direkt die Dateiauswahl)'),300); };
+    const L=sh.querySelector('#mkList');
+    if(!G.length){ L.innerHTML='<div class="mk-empty">Noch keine eigenen Samples – oben aufnehmen oder laden.</div>'; return; }
+    G.forEach(({e,kids})=>{
+      const isNew=e.id===NEWID, u=usedOn(e);
+      const r=document.createElement('div'); r.className='mk-row'+(isNew?' new mk-n':'');
+      r.innerHTML='<button class="pl" aria-label="Anhören">'+(PLAY && PLAY.id===e.id ? IC.stop : IC.play)+'</button><div class="tx"><b></b><small></small></div>'+(isNew?'<span class="tg">NEU</span>':'')+'<button class="mo" aria-label="Mehr">'+IC.more+'</button>';
+      r.querySelector('b').textContent=e.name||'Sample';
+      r.querySelector('small').textContent=kind(e)+(kids.length ? ' · '+kids.length+' Stücke' : '')+' · '+(u.length ? u.join(', ') : 'nicht benutzt');
+      r.querySelector('.pl').onclick=()=>play(e);
+      r.querySelector('.mo').onclick=()=>{ OPEN=OPEN===e.id ? null : e.id; shRender(); };
+      L.appendChild(r);
+      if(OPEN===e.id || isNew){
+        const m=document.createElement('div'); m.className='mk-more'+(isNew?' mk-n':'');
+        let pads=''; for(let i=0;i<PAD_COUNT;i++) pads+='<button data-p="'+i+'" class="'+(padSampleId[i] ? 'used' : 'free')+'">'+(i+1)+'</button>';
+        m.innerHTML=(isNew ? '<div class="q">Wohin?</div>' : '')+'<div class="mk-pads">'+pads+'</div>'
+          +'<div class="acts"><button class="act" data-x="smp">'+IC.wave+'Sampler-Spur</button>'+(isNew ? '<button class="act" data-x="keep">'+IC.keep+'Nur behalten</button>' : '<button class="act" data-x="edit">'+IC.edit+'Bearbeiten</button>')+'</div>';
+        m.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{ const i=+b.dataset.p; hmToast('Mockup: Pad '+(i+1)+' bekäme „'+(e.name||'Sample')+'“'+(padSampleId[i] ? ' (ersetzt)' : '')); NEWID=null; OPEN=null; shRender(); });
+        m.querySelector('[data-x=smp]').onclick=()=>{ hmToast('Mockup: neue Sampler-Spur „'+(e.name||'Sample')+'“'); NEWID=null; OPEN=null; shRender(); };
+        const k=m.querySelector('[data-x=keep]'); if(k) k.onclick=()=>{ NEWID=null; shRender(); };
+        const ed=m.querySelector('[data-x=edit]'); if(ed) ed.onclick=()=>{ shClose(); FROM='B'; SAVED=false; openSampleEditor({sampleId:e.id}); };
+        L.appendChild(m);
+        if(isNew && fp>=0) m.querySelector('[data-p="'+fp+'"]').style.boxShadow='0 0 0 2px rgba(124,255,178,.6)';
+      }
+    });
+  }
+  // ---- Editor-Ergänzungen (Variante A) ----
+  const row=$id('seAssignRow');
+  const cLib=document.createElement('div'); cLib.className='se-assign-chip mk-n mk-x'; cLib.innerHTML=IC.keep.replace('<svg','<svg class="uic"')+'Nur Bibliothek';
+  const cSmp=document.createElement('div'); cSmp.className='se-assign-chip mk-n mk-x'; cSmp.innerHTML=IC.wave.replace('<svg','<svg class="uic"')+'Neue Sampler-Spur';
+  let wantSmp=false;
+  function chipSync(){ if(FROM!=='A') return; const none=!seAssignPads.size && !seAssignTrack && !wantSmp; cLib.classList.toggle('on',none); cSmp.classList.toggle('on',wantSmp);
+    sePadChips.forEach((c,i)=>c.classList.toggle('mk-c', i===freePad() && !!window.__mkMark)); }
+  cLib.onclick=()=>{ seAssignPads.clear(); seAssignTrack=false; wantSmp=false; renderSEAssignUI(); chipSync(); };
+  cSmp.onclick=()=>{ wantSmp=!wantSmp; chipSync(); };
+  row.addEventListener('click', ()=>setTimeout(chipSync,0)); $id('sePadGrid').addEventListener('click', ()=>setTimeout(chipSync,0));
+  $id('seSaveBtn').addEventListener('click', ()=>{ SAVED=true; if(FROM==='A' && wantSmp) setTimeout(()=>hmToast('Mockup: hier entstünde die Sampler-Spur mit dem neuen Sample'),600); }, true);
+  const oClose=closeSampleEditor;
+  closeSampleEditor=function(){ const r=oClose.apply(this,arguments); const f=FROM, s=SAVED; FROM=null; SAVED=false; wantSmp=false; cLib.remove(); cSmp.remove(); sePadChips.forEach(c=>c.classList.remove('mk-c'));
+    if(f==='B' && s){ setTimeout(async()=>{ try{ const it=await listSampleLibrary(); NEWID=it.length ? it[0].id : null; }catch(_){} OPEN=null; shOpen(); },250); }
+    return r; };
+  // Übernehmen ruft die interne Referenz – der Listener oben merkt sich das Speichern, Schließen läuft über das Fenster-Ende:
+  const seOv=$id('sampleEditorOverlay'); new MutationObserver(()=>{ if(!seOv.classList.contains('open') && FROM) closeSampleEditor(); }).observe(seOv,{attributes:true,attributeFilter:['class']});
+  mic.onclick=async()=>{ FROM='A'; SAVED=false; wantSmp=false; const fp=freePad();
+    await openSampleEditor(fp>=0 ? {sampleId:null, forPad:fp} : {sampleId:null});
+    row.appendChild(cLib); row.appendChild(cSmp); chipSync(); };
+  lib.onclick=()=>shOpen();
+  // ---- Darstellung ----
+  function render(){
+    const v=VAR(), cur=v==='cur';
+    document.body.classList.toggle('mkmark', !!window.__mkMark && !cur);
+    mic.classList.toggle('mk-hide', v!=='A'); lib.classList.toggle('mk-hide', v!=='B');
+    if(cur){ hint.textContent=HINT0; hint.classList.remove('mk-c'); dly.classList.remove('mk-c'); if(sh.classList.contains('open')) shClose(); return; }
+    hint.classList.add('mk-c'); dly.classList.add('mk-c');
+    hint.textContent=v==='A' ? 'Mikro = neues Sample · Tippen = spielen' : 'Samples = Bibliothek, Aufnehmen · Tippen = spielen';
+  }
+  window.__mkRender=render; render();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('padOverlay') || typeof w.switchTab!=='function' || typeof w.openSampleEditor!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); if(w.__mkRender) w.__mkRender(); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,600));
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>{ VAR=b.dataset.var; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x===b));
+  const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } });
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
