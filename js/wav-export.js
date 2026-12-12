@@ -307,6 +307,12 @@ async function applySampleToPad(i, entry){
   }catch(e){}
   updatePadUI(i);
 }
+// Pad leeren (Verweis weg, Sample bleibt in der Bibliothek)
+function padClear(i){
+  padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null;
+  try{ const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); }catch(e){}
+  updatePadUI(i);
+}
 // Lädt beim Start: erst die einmalige Migration, dann die zuletzt gespeicherten Zuordnungen
 // der Pads (mrm44_sampleTrackId bleibt nur für die Umwandlung alter SAMPLE-Spuren, #8) (ersetzt die alten loadSampleFromIndexedDB()/loadPadsFromIndexedDB()).
 async function restoreSampleAssignments(){

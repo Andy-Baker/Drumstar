@@ -191,16 +191,15 @@ for(let i=0;i<PAD_COUNT;i++){
   const el=document.createElement('div'); el.className='pad';
   const label=document.createElement('div'); label.className='plabel'; label.textContent='PAD '+(i+1);
   const stat=document.createElement('div'); stat.className='pstat'; stat.textContent='leer';
-  const trimBtnEl=document.createElement('button'); trimBtnEl.className='pad-trim-btn'; trimBtnEl.innerHTML=UI_IC.trim; trimBtnEl.setAttribute('aria-label','Sample bearbeiten');
-  trimBtnEl.title='Sample bearbeiten';
+  const trimBtnEl=document.createElement('button'); trimBtnEl.className='pad-trim-btn'; trimBtnEl.innerHTML=UI_IC.more; trimBtnEl.setAttribute('aria-label','Pad '+(i+1)+': mehr');
+  trimBtnEl.title='Pad '+(i+1);
   el.appendChild(label); el.appendChild(stat); el.appendChild(trimBtnEl);
-  trimBtnEl.addEventListener('click', (e)=>{ e.stopPropagation(); openSampleEditor({sampleId:padSampleId[i], forPad:i}); });
+  trimBtnEl.addEventListener('click', (e)=>{ e.stopPropagation(); padSheetOpen(i); }); // #78: Anhören · Anderes Sample · Bearbeiten · Pad leeren
 
-  // Aufnahme läuft jetzt ausschließlich über den zentralen Sample-Editor (kein Long-Press
-  // direkt auf dem Pad mehr, s. Roadmap-Entscheidung). Tap auf ein leeres Pad öffnet den
-  // Editor direkt (schnellster Weg zur ersten Zuweisung), ein gefülltes Pad spielt sofort ab.
+  // Erst der Platz, dann die Quelle (#78): Tap auf ein leeres Pad öffnet die Auswahl (Aufnehmen · Datei laden ·
+  // Meine Samples, js/meine-samples.js), ein gefülltes Pad spielt sofort ab.
   // Gefüllte Pads lösen schon beim Antippen aus (pointerdown) und merken sich das Loslassen;
-  // setPointerCapture hält das Pad fest, auch wenn der Finger wegrutscht. Leere Pads öffnen per click den Editor.
+  // setPointerCapture hält das Pad fest, auch wenn der Finger wegrutscht. Leere Pads öffnen per click die Auswahl.
   el.addEventListener('pointerdown', (e)=>{
     if(e.target.closest('.pad-trim-btn') || !padSamples[i].buffer) return;
     try{ el.setPointerCapture(e.pointerId); }catch(err){}
@@ -208,7 +207,7 @@ for(let i=0;i<PAD_COUNT;i++){
   });
   el.addEventListener('pointerup', ()=>releasePad(i));
   el.addEventListener('pointercancel', ()=>releasePad(i));
-  el.addEventListener('click', ()=>{ if(!padSamples[i].buffer) openSampleEditor({sampleId:null, forPad:i}); });
+  el.addEventListener('click', ()=>{ if(!padSamples[i].buffer) smpPickOpenPad(i); });
 
   padGrid.appendChild(el);
   padEls.push({el, label, stat});

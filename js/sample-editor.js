@@ -161,7 +161,8 @@ let seOriginalBuffer=null;   // unveränderte Fassung, für "Zurücksetzen"
 let seWorkingBuffer=null;    // aktuelle Arbeitskopie, auf die Tools angewendet werden
 let seTrimStart=0, seTrimEnd=0;
 let seZoomFactor=1; // 1..8 — horizontaler Zoom der Wellenform, echte Breite (nicht nur optisch)
-let seAssignTrack=false, seAssignPads=new Set(), seSmpTr=null, seKeyN=null; // seKeyN = Taste der Tastenbelegung (#76), sonst null // seAssignTrack = Sampler-Spur seSmpTr bekommt das Sample (#8)
+let seAssignTrack=false, seAssignPads=new Set(), seSmpTr=null, seKeyN=null, seDrumId=null, seSaved=false; // seDrumId = Drum-Zeile, für die geöffnet wurde (#78)
+ // seKeyN = Taste der Tastenbelegung (#76), sonst null // seAssignTrack = Sampler-Spur seSmpTr bekommt das Sample (#8)
 let seIsRecording=false, seRecStartTime=0, seRecTimerId=null;
 let seMicSourceNode=null, seMicRecorderNode=null, seMicSilentGain=null;
 let seMediaRecorder=null, seMediaChunks=[], seRecChunksFloat=[];
@@ -575,25 +576,19 @@ seSaveBtn.addEventListener('click', async ()=>{
   if(seAssignTrack && seSmpTr && TRACKS.indexOf(seSmpTr)>=0){
     if(seKeyN!=null && smpIsKeys(seSmpTr)){ smpKeySet(seSmpTr, seKeyN, 'lib:'+entryId); smpKeysChanged(seSmpTr); } // Tastenbelegung: nur diese Taste
     else await samplerPick(seSmpTr, 'lib:'+entryId, true); }
+  if(seDrumId && TRACKS.some(t=>t.id===seDrumId)) await dsPickSmp(seDrumId, entryId); // #78: Drum-Zeile, für die aufgenommen wurde
   for(let i=0;i<PAD_COUNT;i++){
     if(seAssignPads.has(i)) await applySampleToPad(i, entry);
-    else if(padSampleId[i]===entryId){
-      padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null;
-      try{
-        const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]');
-        ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids));
-      }catch(e){}
-      updatePadUI(i);
-    }
+    else if(padSampleId[i]===entryId) padClear(i);
   }
-  closeSampleEditor();
+  seSaved=true; closeSampleEditor();
 });
 
 // ---- Öffnen/Schließen — öffnet mit dem übergebenen Bibliothekseintrag (oder leer für ein
 // neues Sample) und erkennt bestehende Zuweisungen automatisch (Spur/Pads, die diesen
 // Eintrag bereits nutzen, sind beim Öffnen schon als Chip markiert). ----
-async function openSampleEditor({sampleId=null, forSampler=null, forPad=null, forKey=null, buffer=null, label=''}={}){
-  closeAllOverlays();
+async function openSampleEditor({sampleId=null, forSampler=null, forPad=null, forKey=null, forDrum=null, buffer=null, label=''}={}){
+  closeAllOverlays(); seDrumId=forDrum; seSaved=false;
   seEditingId=sampleId;
   if(sampleId){
     const entry=await loadSampleLibraryEntry(sampleId);
@@ -631,7 +626,7 @@ async function openSampleEditor({sampleId=null, forSampler=null, forPad=null, fo
   seCutToKeys = seKeyN!=null || (!!forSampler && smpIsKeys(forSampler)); // Stücke → Tasten: an, wenn aus einer Tastenbelegung geöffnet
   seAssignPads = new Set(sampleId!=null ? padSampleId.map((id,idx)=> id===sampleId ? idx : null).filter(x=>x!=null) : []);
   if(forPad!=null) seAssignPads.add(forPad);
-  renderSEAssignUI();
+  renderSEAssignUI(); seForSync(forPad, forSampler, forKey, forDrum);
   sampleEditorOverlay.classList.add('open');
   if(!sampleId){ seCutRestore(null); sePTSet(ptOf(null)); }
   seSetMode('trim'); seUpdatePlayModeUI(); seHistReset(); seFxClose(); // Effekte (js/sample-fx.js, #16)
@@ -639,11 +634,23 @@ async function openSampleEditor({sampleId=null, forSampler=null, forPad=null, fo
   seZoomFactor=1; seZoomEl.value=1; seZoomValEl.textContent='1.0×';
   requestAnimationFrame(()=>{ seWaveScroll.scrollLeft=0; drawSEWave(); updateSETrimUI(); });
 }
+// Ziel oben im Kopf (#78, Mockup issue-78.html A): „für Pad 3“ / „für SAMPLER“ / „für Snare“; ohne Ziel leer (nur Meine Samples)
+function seForSync(pad, smp, key, drum){
+  let t='';
+  if(drum){ const tr=TRACKS.find(x=>x.id===drum); t=tr ? trLabel(tr) : ''; }
+  else if(smp) t=trTitle(smp)+(seKeyN!=null ? ' · '+smpKeyName(smp,seKeyN) : '');
+  else if(pad!=null) t='Pad '+(pad+1);
+  const el=$id('seFor'); el.textContent=t ? 'für '+t : ''; el.hidden=!t;
+}
 function closeSampleEditor(){
+  const back=seDrumId && sampleEditorOverlay.classList.contains('open');
+  if(seDrumId && !seSaved && typeof dxPending!=='undefined' && dxPending===seDrumId) dxCancel(); // neue Drum-Zeile ohne Sound wieder weg
+  seDrumId=null;
   if(seIsRecording) seStopRecording();
   seStopPreview(); seCutStop(); seFxClose();
   sampleEditorOverlay.classList.remove('open');
   syncBottomBarVisibility();
+  if(back) openSetEditor(); // aus dem Set-Editor gekommen (#78): dorthin zurück
 }
 sampleEditorCloseBtn.addEventListener('click', closeSampleEditor);
 
@@ -777,11 +784,6 @@ function seCutPiece(buf, a, b){
     for(let i=0;i<fo;i++) d[L-1-i]*=i/fo; }
   return out;
 }
-function sePadClear(i){
-  padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null;
-  try{ const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); }catch(e){}
-  updatePadUI(i);
-}
 async function seSaveSlices(){
   const B=seCutBounds(), n=B.length-1, a0=seTrimStart, now=Date.now();
   const srcId=seEditingId || genId();
@@ -809,7 +811,7 @@ async function seSaveSlices(){
     if(i<m) await applySampleToPad(i, kids[i]);
     else if(!id) continue;
     else if(kidIds.has(id)) await applySampleToPad(i, kids.find(e=>e.id===id));
-    else if(goneIds.has(id)) sePadClear(i);
+    else if(goneIds.has(id)) padClear(i);
     else if(id===srcId) await applySampleToPad(i, src);
   }
   const ds=Object.values(drumSet.voices).some(v=>v && v.t==='smp' && (kidIds.has(v.sampleId) || goneIds.has(v.sampleId) || v.sampleId===srcId));

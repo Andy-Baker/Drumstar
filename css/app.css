@@ -1831,3 +1831,31 @@ html,body{min-height:100%;height:100%;}
 .met-go{width:100%;height:56px;margin-top:10px;border-radius:28px;border:2px solid rgba(63,214,122,.5);background:radial-gradient(circle at 35% 30%,#1d3a26,#0c1a11);color:#8fe0ad;font:700 17px 'Rajdhani',sans-serif;letter-spacing:.1em;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
 .met-go.on{border-color:#ff5a5a;background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10);color:#ff9a9a;box-shadow:0 0 20px rgba(255,90,90,.35)}
 .met-go svg{width:20px;height:20px;fill:currentColor}
+/* Meine Samples (#78, Mockup issue-78.html A): eine Auswahl für Pad, Sampler, Taste, Drum-Zeile */
+.ms-src{display:flex;gap:8px;flex:none}
+.ms-src[hidden]{display:none}
+.ms-src button{flex:1;min-height:48px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 14px 'Rajdhani',sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.ms-src button.rec{color:#ff8a96;border-color:rgba(255,122,138,.45);background:rgba(255,122,138,.1)}
+.ms-src .uic{width:20px;height:20px}
+#dsList .ms-src{margin-bottom:4px}
+.sp-row{display:flex;align-items:stretch;border-bottom:1px solid rgba(63,169,255,.08)}
+.sp-lcd .sp-row>button{border-bottom:0}
+.sp-lcd .sp-row>button:first-child{flex:1;min-width:0;width:auto}
+.sp-lcd .sp-row .sp-ic{width:48px;flex:none;justify-content:center;padding:0;color:#5b8db5}
+.sp-lcd .sp-row .sp-ic .uic{width:18px;height:18px}
+.sp-lcd .sp-row.cur{background:var(--lcd-fg)}
+.sp-lcd .sp-row.cur .sp-ic{color:#04070a}
+.sp-lcd .sp-e{padding:14px;font:17px 'VT323',monospace;color:#5b8db5;text-align:center}
+.ms-acts{display:flex;flex-direction:column;gap:8px;padding:8px 10px 10px;border-bottom:1px solid rgba(63,169,255,.12);background:rgba(63,169,255,.05);flex:none}
+#dsList .ms-acts{border:1px solid rgba(63,169,255,.2);border-radius:8px}
+.ms-u{font:12px 'JetBrains Mono',monospace;color:#5b8db5}
+.ms-ab{display:flex;gap:6px}
+.ms-ab button{flex:1;min-height:40px;width:auto;border-radius:8px;border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.08);color:var(--blue-2);font:700 13px 'Rajdhani',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 6px;cursor:pointer}
+.ms-ab button.del{color:#ff9d7a;border-color:rgba(255,157,122,.4);background:rgba(255,157,122,.08)}
+.ms-ab button.ok{flex:none;width:64px}
+.ms-ab .uic{width:16px;height:16px}
+.ms-in{flex:1;min-width:0;min-height:40px;border-radius:8px;border:1px solid rgba(63,169,255,.45);background:#06090c;color:var(--white);font:600 15px 'Rajdhani',sans-serif;padding:0 10px}
+#dsList .ds-it button{border-color:rgba(63,169,255,.35);background:rgba(63,169,255,.08);color:var(--blue-2)}
+#seFor{font:700 12px 'JetBrains Mono',monospace;color:#7cffb2;border:1px solid rgba(124,255,178,.4);background:rgba(124,255,178,.08);border-radius:6px;padding:3px 7px;margin-left:8px;white-space:nowrap;vertical-align:3px;letter-spacing:0}
+#seFor[hidden]{display:none}
+#sampleEditorOverlay:not(.mode-slice) #seAssignLabel,#sampleEditorOverlay:not(.mode-slice) #seAssignRow,#sampleEditorOverlay:not(.mode-slice) #sePadGrid{display:none!important}

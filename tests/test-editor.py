@@ -338,7 +338,7 @@ async def main():
     ok('#61 Instrument ohne Spur wird freigegeben', r['freed']==[False,True], r['freed'])
     ok('#8 Klang-Sheet: Attack/Release, kein Grundton bei Werk-Instrument', r['sheet'][0] and r['sheet'][2]=='Attack,Release' and not r['sheet'][3], r['sheet'])
     ok('#71 neue Instrumente laden (Harfe, E-Piano, Vibraphon, Marimba, Glockenspiel, Kalimba)', all(':ok:' in x for x in r['sheet'][11].split('|')) and ':hold:' in r['sheet'][11].split('|')[1] and 'Tasten & Mallets:oneshot' in r['sheet'][11].split('|')[3] and r['sheet'][11].split('|')[0].split(':')[2]=='Orchester', r['sheet'][11])
-    ok('#71 Sound-Auswahl: LCD-Feld → Fenster mit Gruppen, aktuelles markiert, Wahl schließt', r['sheet'][4]=='STREICHER' and r['sheet'][5] and r['sheet'][1]>=13 and r['sheet'][6].startswith('Belegung,Orchester,Tasten & Mallets,Synth,Eigene') and r['sheet'][7]=='str' and r['sheet'][8] is False and r['sheet'][9]=='piz' and r['sheet'][10]=='PIZZICATO', r['sheet'])
+    ok('#71 Sound-Auswahl: LCD-Feld → Fenster mit Gruppen, aktuelles markiert, Wahl schließt', r['sheet'][4]=='STREICHER' and r['sheet'][5] and r['sheet'][1]>=13 and r['sheet'][6].startswith('Belegung,Orchester,Tasten & Mallets,Synth,Meine Samples') and r['sheet'][7]=='str' and r['sheet'][8] is False and r['sheet'][9]=='piz' and r['sheet'][10]=='PIZZICATO', r['sheet'])
     ok('#8 Speichern: mel + eigene Felder, kein Keys-Klang', r['saved']==['arp,cosmic,piano,sampler','glas',.5,4,False], r['saved'])
     ok('#8 Laden: Standard ohne Sampler, Beat mit Sampler stellt ihn her', r['gone']=='arp:ACID cosmic:COSMIC piano:KEYS' and r['back']==['arp:ACID cosmic:COSMIC piano:KEYS sampler:SAMPLER','glas',.5,4], [r['gone'],r['back']])
     ok('#8 ungültiges Sample → Standard STREICHER', r['fix']=='str', r['fix'])
@@ -517,7 +517,7 @@ async def main():
       const L=await listSampleLibrary(), kids=L.filter(e=>e.src===id);
       const r={back, kids:kids.length, pads:padSampleId.slice(0,4).map(x=>x? x.slice(id.length):'-').join()};
       for(const e of L.filter(e=>e.id===id||e.src===id)) await deleteSampleLibraryEntry(e.id);
-      for(let i=0;i<4;i++) sePadClear(i); return r; })()""")
+      for(let i=0;i<4;i++) padClear(i); return r; })()""")
     ok('#11 Wieder öffnen: Schnitte zurück; neu schneiden ersetzt Stücke, Überzählige weg, deren Pads leer', rs['back']==4 and rs['kids']==2 and rs['pads']=='.s1,.s2,-,-', rs)
     # #11 Stufe 2 (v118): Tonhöhe/Tempo – Rechnen (Plattenspieler, Töne, Beats) und Speichern/Laden
     dsp=await pg.evaluate("""(()=>{ const sr=44100, L=sr*2, mk=fn=>{ const b=new AudioBuffer({length:L,numberOfChannels:1,sampleRate:sr}); const d=b.getChannelData(0); for(let i=0;i<L;i++) d[i]=fn(i/sr); return b; };
@@ -548,7 +548,7 @@ async def main():
       seAssignPads=new Set([7]); seSaveBtn.click(); for(let i=0;i<100 && sampleEditorOverlay.classList.contains('open');i++) await new Promise(r=>setTimeout(r,50));
       const id=padSampleId[7], e=await loadSampleLibraryEntry(id), padLen=padSamples[7].buffer.duration;
       await openSampleEditor({sampleId:id}); await new Promise(r=>setTimeout(r,200)); const back=[sePT.semi,sePT.tempo,sePT.art].join(); closeSampleEditor();
-      await deleteSampleLibraryEntry(id); sePadClear(7);
+      await deleteSampleLibraryEntry(id); padClear(7);
       return {dis, tv1, tv2, reg:+reg.toFixed(3), e:[e.semi,e.tempo,e.art].join(), padLen:+padLen.toFixed(3), back}; })()""")
     ok('#11 Editor: Plattenspieler sperrt Tempo (zeigt 119 %), Töne 120 %, Vorhör-Ausschnitt 1/1,2 s', pt['dis'] and pt['tv1']=='119 %' and pt['tv2']=='120 %' and abs(pt['reg']-0.833)<0.01, pt)
     ok('#11 Speichern: semi/tempo/art im Eintrag, Pad spielt gerechnet, beim Öffnen wieder da', pt['e']=='3,120,tones' and abs(pt['padLen']-0.833)<0.01 and pt['back']=='3,120,tones', pt)

@@ -406,12 +406,14 @@ async function dsRenderList(){
     if(dsList.children.length===(rowIsX(id)?0:1)){ const e=document.createElement('div'); e.className='ds-it'; e.textContent='Keine Sounds mit dieser Rolle'; dsList.appendChild(e); }
   } else {
     const items=await listSampleLibrary(), selId=v && v.t==='smp' ? v.sampleId : null;
+    dsList.appendChild(msSrcRow({drum:id})); // #78: Aufnehmen · Datei laden oben, landet direkt auf dieser Zeile
     const row=(e,sub)=>{
       const it=document.createElement('div'); it.className='ds-it'+(sub?' sub':'')+(selId===e.id?' on':'');
       const nm=document.createElement('span'); nm.className='grow'; nm.textContent=e.name||'Sample'; it.appendChild(nm);
-      const del=document.createElement('button'); del.innerHTML=UI_IC.del; del.title='Sample löschen'; del.setAttribute('aria-label','Sample löschen');
-      del.onclick=ev=>{ ev.stopPropagation(); smpLibDelete(e); }; it.appendChild(del);
-      it.onclick=async()=>{ drumSet.voices[id]={t:'smp',sampleId:e.id}; dsMarkDirty(id); await drumSetLoadBuffers(); dsPreview(id); if(dxPicked(id)) return; dsRender(); dsRenderList(); }; dsList.appendChild(it);
+      const mo=document.createElement('button'); mo.innerHTML=UI_IC.more; mo.title='Mehr'; mo.setAttribute('aria-label','Mehr zu '+(e.name||'Sample'));
+      mo.onclick=ev=>{ ev.stopPropagation(); DS_LIB_MORE=DS_LIB_MORE===e.id ? null : e.id; dsRenderList(); }; it.appendChild(mo);
+      it.onclick=()=>dsPickSmp(id, e.id); dsList.appendChild(it);
+      if(DS_LIB_MORE===e.id) dsList.appendChild(msActs(e.id, e.name||'Sample', ()=>{ DS_LIB_MORE=null; dsRenderList(); }));
     };
     smpLibGroup(items).forEach(({e,kids})=>{
       row(e, false); if(!kids.length) return;
@@ -419,25 +421,14 @@ async function dsRenderList(){
       t.textContent=(open?'▾ ':'▸ ')+kids.length+' Stücke'; t.onclick=()=>{ if(open) SMP_LIB_OPEN.delete(e.id); else SMP_LIB_OPEN.add(e.id); dsRenderList(); }; dsList.appendChild(t);
       if(open) kids.forEach(k=>row(k, true));
     });
-    if(!items.length){ const e=document.createElement('div'); e.className='ds-it'; e.textContent='Noch keine Samples in der Bibliothek'; dsList.appendChild(e); }
-    const add=document.createElement('div'); add.className='ds-it add'; add.textContent='＋ Aufnehmen / Datei laden (Sample-Editor)';
-    add.onclick=()=>{ dsSheet.classList.remove('open'); openSampleEditor({sampleId:null}); }; dsList.appendChild(add);
+    if(!items.length){ const e=document.createElement('div'); e.className='ds-it'; e.textContent='Noch keine – oben aufnehmen oder laden'; dsList.appendChild(e); }
   }
 }
-// Sample aus der Bibliothek löschen (#6): Stimmen des aktuellen Sets, die es nutzen, folgen wieder dem Basis-Kit.
-// Kein Rückfrage-Dialog, stattdessen Rückgängig im Toast (Eintrag inkl. Audio wird neu gespeichert).
-async function smpLibDelete(e){
-  const used=Object.keys(drumSet.voices).filter(k=>{ const v=drumSet.voices[k]; return v && v.t==='smp' && v.sampleId===e.id; });
-  const prev=used.map(k=>[k, drumSet.voices[k], drumSet.buffers[k]]), wasDirty=new Map(DRUM_TRACKS.map(d=>[d,d.set.dirty]));
-  await deleteSampleLibraryEntry(e.id);
-  used.forEach(k=>{ delete drumSet.voices[k]; delete drumSet.buffers[k]; dsMarkDirty(k); });
-  dsRender(); dsRenderList();
-  hmToast('„'+(e.name||'Sample')+'“ gelöscht', true, async()=>{
-    await saveSampleLibraryEntry(e);
-    prev.forEach(([k,v,b])=>{ drumSet.voices[k]=v; if(b) drumSet.buffers[k]=b; });
-    if(used.length){ wasDirty.forEach((w,d)=>{ d.set.dirty=w; }); updateKitLabel(); if(!dtActive().set.dirty) dsDirty.textContent=''; }
-    dsRender(); dsRenderList();
-  });
+let DS_LIB_MORE=null; // aufgeklapptes ⋯ in „Meine Samples“
+// Eigenes Sample auf eine Drum-Zeile (Liste oder Übernehmen im Sample-Editor, #78)
+async function dsPickSmp(id, sid){
+  drumSet.voices[id]={t:'smp',sampleId:sid}; dsMarkDirty(id); await drumSetLoadBuffers(); dsPreview(id); if(dxPicked(id)) return;
+  trNamesRefresh(); if(drumSetOverlay.classList.contains('open')){ dsRender(); if(dsSheet.classList.contains('open')) dsRenderList(); }
 }
 function dsOpenSheet(id){
   dsCur=id; const v=drumSet.voices[id], tr=TRACKS.find(t=>t.id===id); dsMode=(v && v.t==='smp')?'smp':'syn';

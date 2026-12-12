@@ -240,45 +240,69 @@ async function samplerLibRefresh(){ try{ SMP_LIB=(await listSampleLibrary()).map
 // Einträge der Sound-Auswahl: h = Gruppe, k = Sample, t = Stücke auf-/zuklappen, r = Aufnehmen / Laden
 // smpPickKey = Taste, für die gewählt wird (Tastenbelegung #76), sonst null = Sound der Spur
 let smpPickKey=null;
-function smpPickCur(tr){ return smpPickKey!=null ? (tr.smpKeys||{})[smpPickKey] : smpIsKeys(tr) ? 'keys:' : tr.smp; }
+// smpPickPad = Pad, für das gewählt wird (#78: gleiches Fenster, nur „Meine Samples“), sonst null
+let smpPickPad=null, smpPickMore=null; // smpPickMore = Sample mit aufgeklapptem ⋯
+function smpPickCur(tr){ if(smpPickPad!=null) return padSampleId[smpPickPad] ? 'lib:'+padSampleId[smpPickPad] : ''; return smpPickKey!=null ? (tr.smpKeys||{})[smpPickKey] : smpIsKeys(tr) ? 'keys:' : tr.smp; }
 function smpPickItems(tr){
-  const L=[], grps=new Map(), forKey=smpPickKey!=null, cur=smpPickCur(tr)||'';
+  const L=[], grps=new Map(), forPad=smpPickPad!=null, forKey=smpPickKey!=null, cur=smpPickCur(tr)||'';
+  if(forPad){ L.push({h:'Meine Samples'}); smpLibGroup(SMP_LIB).forEach(({e,kids})=>{ L.push({k:'lib:'+e.id, lid:e.id, name:e.name}); if(!kids.length) return;
+      const open=SMP_LIB_OPEN.has(e.id) || kids.some(k=>cur==='lib:'+k.id); L.push({t:e.id, open, name:(open?'▾ ':'▸ ')+kids.length+' Stücke'});
+      if(open) kids.forEach(k=>L.push({k:'lib:'+k.id, lid:k.id, name:k.name, ind:1})); });
+    if(!SMP_LIB.length) L.push({e:1, name:'Noch keine – oben aufnehmen oder laden'});
+    return L; }
   if(!forKey){ const n=smpKeyList(tr).length;
     L.push({h:'Belegung'},{k:'keys:', name:'Jede Taste eigenes Sample', sub:smpIsKeys(tr) ? n+' Tasten belegt' : 'z. B. Stücke eines Loops'}); }
   if(!forKey && typeof SMP_INSTR!=='undefined') Object.keys(SMP_INSTR).forEach(k=>{ const g=SMP_INSTR[k].grp||'Orchester'; if(!grps.has(g)) grps.set(g,[]); grps.get(g).push({k, name:SMP_INSTR[k].name, sub:SMP_INSTR[k].desc}); });
   grps.forEach((v,g)=>{ L.push({h:g}); L.push(...v); });
   L.push({h:'Synth'}); Object.keys(SMP_WERK).forEach(k=>L.push({k, name:SMP_WERK[k].name, sub:SMP_WERK[k].desc}));
-  L.push({h:'Eigene'});
-  smpLibGroup(SMP_LIB).forEach(({e,kids})=>{ L.push({k:'lib:'+e.id, name:e.name}); if(!kids.length) return; // Stücke (#11) eingeklappt unter dem Original
+  L.push({h:'Meine Samples'});
+  smpLibGroup(SMP_LIB).forEach(({e,kids})=>{ L.push({k:'lib:'+e.id, lid:e.id, name:e.name}); if(!kids.length) return; // Stücke (#11) eingeklappt unter dem Original
     const open=SMP_LIB_OPEN.has(e.id) || kids.some(k=>cur==='lib:'+k.id);
     L.push({t:e.id, open, name:(open?'▾ ':'▸ ')+kids.length+' Stücke'});
     if(open && forKey) L.push({k:'all:'+e.id, name:'Alle '+kids.length+' Stücke', sub:'ab '+smpKeyName(tr,smpPickKey), ind:1});
-    if(open) kids.forEach(k=>L.push({k:'lib:'+k.id, name:k.name, ind:1})); });
+    if(open) kids.forEach(k=>L.push({k:'lib:'+k.id, lid:k.id, name:k.name, ind:1})); });
+  if(!SMP_LIB.length) L.push({e:1, name:'Noch keine – oben aufnehmen oder laden'});
   if(cur.startsWith('lib:') && !SMP_LIB.some(e=>'lib:'+e.id===cur)) L.push({k:cur, name:samplerGet(cur).name}); // fehlt in der Bibliothek
-  L.push({r:1, name:'Aufnehmen / Laden'});
   return L;
 }
 let smpPickTr=null;
-function smpPickOpen(tr, key){ smpPickTr=tr; smpPickKey=key!=null ? key : null;
-  $id('smpPick').querySelector('.sh span').textContent=smpPickKey!=null ? 'Sample für Taste '+smpKeyName(tr,smpPickKey) : 'Sound wählen';
+function smpPickShow(title){
+  $id('smpPick').querySelector('.sh span').textContent=title; smpPickMore=null;
   smpPickRender(); $id('smpPick').classList.add('open');
-  const ls=$id('smpPickList'), c=ls.querySelector('.cur'); if(c) ls.scrollTop=c.offsetTop-ls.clientHeight/2+c.offsetHeight/2; }
-function smpPickClose(){ const o=$id('smpPick'); if(o) o.classList.remove('open'); smpPickTr=null; smpPickKey=null; }
+  const ls=$id('smpPickList'), c=ls.querySelector('.cur'); ls.scrollTop=c ? c.offsetTop-ls.clientHeight/2+c.offsetHeight/2 : 0; }
+function smpPickOpen(tr, key){ smpPickTr=tr; smpPickPad=null; smpPickKey=key!=null ? key : null;
+  smpPickShow(smpPickKey!=null ? 'Sample für Taste '+smpKeyName(tr,smpPickKey) : 'Sound wählen'); }
+// Pad (#78): gleiches Fenster, Wahl = sofort aufs Pad (Rückgängig im Toast)
+async function smpPickOpenPad(i){ await samplerLibRefresh(); smpPickTr=null; smpPickKey=null; smpPickPad=i; smpPickShow('Sample für Pad '+(i+1)); }
+function smpPickClose(){ const o=$id('smpPick'); if(o) o.classList.remove('open'); smpPickTr=null; smpPickKey=null; smpPickPad=null; smpPickMore=null; msHearStop();
+  const sr=$id('smpPickSrc'); if(sr) sr.hidden=true; }
+function smpPickTarget(){ return smpPickPad!=null ? {pad:smpPickPad} : {sampler:smpPickTr, key:smpPickKey}; }
+async function smpPickRefresh(){ smpPickMore=null; await samplerLibRefresh(); if(smpPickTr || smpPickPad!=null) smpPickRender(); }
 function smpPickRender(){
-  const tr=smpPickTr, ls=$id('smpPickList'); if(!tr) return; ls.innerHTML=''; const cur=smpPickCur(tr);
+  const tr=smpPickTr, ls=$id('smpPickList'); if(!tr && smpPickPad==null) return; ls.innerHTML=''; const cur=smpPickCur(tr);
+  $id('smpPickSrc').hidden=false; // Aufnehmen · Datei laden (#78) — nicht bei den SYNTH-Presets
   smpPickItems(tr).forEach(it=>{
     if(it.h){ const h=document.createElement('div'); h.className='sp-h'; h.textContent=it.h; ls.appendChild(h); return; }
+    if(it.e){ const d=document.createElement('div'); d.className='sp-e'; d.textContent=it.name; ls.appendChild(d); return; }
     const b=document.createElement('button'); b.setAttribute('role','option');
-    b.className=(it.t?'sp-t':it.r?'sp-r':'')+(it.ind?' sp-ind':'')+(it.k&&it.k===cur?' cur':'');
+    b.className=(it.t?'sp-t':'')+(it.ind?' sp-ind':'')+(it.k&&it.k===cur?' cur':'');
     if(it.k) b.setAttribute('aria-selected', it.k===cur ? 'true':'false');
-    b.innerHTML=(it.r?TR_IC.plus:'')+'<span></span>'+(it.sub?'<small></small>':''); b.querySelector('span').textContent=it.name; if(it.sub) b.querySelector('small').textContent=it.sub;
+    b.innerHTML='<span></span>'+(it.sub?'<small></small>':''); b.querySelector('span').textContent=it.name; if(it.sub) b.querySelector('small').textContent=it.sub;
     if(it.k) b.dataset.k=it.k;
     b.onclick=()=>{ if(it.t){ if(it.open) SMP_LIB_OPEN.delete(it.t); else SMP_LIB_OPEN.add(it.t); smpPickRender(); return; }
-      const key=smpPickKey;
-      if(it.r){ smpPickClose(); closeSheets(); openSampleEditor({forSampler:tr, forKey:key}); return; }
-      smpPickClose(); if(key!=null) smpKeyPick(tr, key, it.k); else samplerPick(tr, it.k); };
-    ls.appendChild(b); });
+      const key=smpPickKey, pad=smpPickPad;
+      smpPickClose(); if(pad!=null) padPick(pad, it.k.slice(4)); else if(key!=null) smpKeyPick(tr, key, it.k); else samplerPick(tr, it.k); };
+    if(!it.lid){ ls.appendChild(b); return; }
+    // Eigenes Sample: Zeile mit ▶ (anhören) und ⋯ (Bearbeiten · Umbenennen · Löschen), #78
+    const r=document.createElement('div'); r.className='sp-row'+(it.k===cur?' cur':''); r.appendChild(b);
+    const pl=document.createElement('button'); pl.className='sp-ic'; pl.innerHTML=msHearing(it.lid) ? MS_IC.stop : UI_IC.play; pl.setAttribute('aria-label','Anhören');
+    pl.onclick=()=>msHear(it.lid, smpPickRender);
+    const mo=document.createElement('button'); mo.className='sp-ic'; mo.innerHTML=UI_IC.more; mo.setAttribute('aria-label','Mehr zu '+it.name);
+    mo.onclick=()=>{ smpPickMore=smpPickMore===it.lid ? null : it.lid; smpPickRender(); };
+    r.appendChild(pl); r.appendChild(mo); ls.appendChild(r);
+    if(smpPickMore===it.lid) ls.appendChild(msActs(it.lid, it.name, smpPickRefresh)); });
 }
+$id('smpPickSrc').querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click', ()=>msEdit(smpPickTarget(), b.dataset.s==='file')));
 $id('smpPick').querySelector('.sp-bd').addEventListener('click', smpPickClose);
 $id('smpPickX').addEventListener('click', smpPickClose);
 function samplerKlang(tr, box, grp){
