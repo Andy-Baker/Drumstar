@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song-Editor – Mockup</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup Song-Editor: lange Songs (100+ Takte) auf dem Handy. Statische Beispieldaten, kein Audio.
+   A = Zeitleiste (scrollen/zoomen, Clips als Blöcke), B = Abschnitte (Liste), C = Kombi (Abschnitte + Zeitleiste). */
+:root{color-scheme:dark;--bg:#050507;--panel:#16161c;--inset:#0a0a0d;--blue:#3fa9ff;--blue-2:#8fd4ff;--blue-dim:#1c4666;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--lcd-bg:#04070a;--lcd-fg:#5fc2ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif;user-select:none}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 8px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar .sp{flex:1}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:28px;overflow:auto}
+#phone{width:100%;height:100%;display:flex;flex-direction:column;background:#0e0e13;overflow:hidden;position:relative}
+#side{display:none;width:340px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  #phone{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);flex:none}
+  #side{display:block} #infoBtn{display:none}
+}
+/* ---- App-Chrome ---- */
+.top{display:flex;align-items:center;gap:8px;padding:10px 10px 6px}
+.lcd{flex:1;min-width:0;background:var(--lcd-bg);border:1px solid #1b2733;border-radius:6px;padding:4px 8px;font-family:'VT323','JetBrains Mono',monospace;color:var(--lcd-fg);font-size:20px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lcd small{display:block;font-size:14px;color:#3d86bf}
+.ib{width:38px;height:38px;border-radius:8px;border:1px solid #262a33;background:linear-gradient(#1c1d24,#121318);color:var(--metal);display:grid;place-items:center;cursor:pointer;flex:none}
+.ib.on{color:#042c53;background:var(--blue);border-color:var(--blue)}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs{display:flex;border-top:1px solid #1d2028;background:#0b0b0f;flex:none}
+.tabs div{flex:1;text-align:center;padding:9px 0 12px;font:700 11px 'Rajdhani';letter-spacing:.12em;color:var(--dim)}
+.tabs div.cur{color:var(--blue-2);box-shadow:inset 0 2px 0 var(--blue)}
+.body{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);margin:0 8px;border-radius:8px;overflow:hidden}
+/* ---- Zeitleiste ---- */
+.tlwrap{flex:1;min-height:0;overflow:auto;position:relative;overscroll-behavior:contain}
+.tl{position:relative}
+.lab{position:sticky;left:0;z-index:5;width:58px;background:var(--panel);display:flex;flex-direction:column;justify-content:center;padding-left:8px;border-right:1px solid #22252d}
+.lab b{font-size:12px;letter-spacing:.04em}
+.lab i{font-style:normal;font:600 9px 'JetBrains Mono';color:var(--dim);display:flex;gap:4px}
+.lab i span.on{color:var(--blue-2)}
+.row{display:flex;height:46px;border-bottom:1px solid #1b1d23}
+.lane{position:relative;flex:none}
+.ruler{display:flex;height:22px;position:sticky;top:0;z-index:6;background:var(--panel);border-bottom:1px solid #22252d}
+.ruler .lab{height:22px;font:700 9px 'JetBrains Mono';color:var(--dim);justify-content:center}
+.ruler .lane span{position:absolute;top:5px;font:600 10px 'JetBrains Mono';color:var(--dim);transform:translateX(3px)}
+.ruler .lane i{position:absolute;top:14px;width:1px;height:8px;background:#2a2e38}
+.seclane{display:flex;height:24px;position:sticky;top:22px;z-index:6;background:var(--panel);border-bottom:1px solid #22252d}
+.seclane .lab{height:24px;font:700 9px 'Rajdhani';letter-spacing:.12em;color:var(--dim)}
+.sec{position:absolute;top:3px;bottom:3px;border-radius:4px;background:#1d2733;border:1px solid #2c3d52;font:700 11px 'Rajdhani';letter-spacing:.06em;color:var(--blue-2);padding:2px 5px;white-space:nowrap;overflow:hidden;cursor:pointer}
+.sec.sel{background:var(--blue);color:#042c53;border-color:var(--blue)}
+.grid{position:absolute;top:0;bottom:0;width:1px;background:#1d2027}
+.grid.q{background:#262a33}
+.clip{--c:63,169,255;position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(var(--c),.18);box-shadow:inset 0 0 0 1px rgba(var(--c),.5);overflow:hidden;cursor:pointer}
+.clip.sel{background:rgba(var(--c),.4);box-shadow:inset 0 0 0 2px #fff}
+.clip.inSec{box-shadow:inset 0 0 0 2px rgba(143,212,255,.7)}
+.clip em{position:absolute;left:4px;top:2px;font:700 11px 'JetBrains Mono';font-style:normal;color:rgb(var(--c));z-index:1;text-shadow:0 0 3px #000}
+.clip .rep{position:absolute;top:0;bottom:0;width:1px;background:rgba(143,212,255,.25)}
+.clip svg{position:absolute;left:2px;right:2px;bottom:3px;height:16px;width:calc(100% - 4px)}
+.ph{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.8);z-index:4;pointer-events:none}
+.loop{position:absolute;top:0;height:22px;background:rgba(63,169,255,.16);border-left:2px solid var(--blue);border-right:2px solid var(--blue);pointer-events:none;z-index:1}
+.endadd{position:absolute;top:8px;bottom:8px;width:30px;border:1px dashed #333a46;border-radius:5px;display:grid;place-items:center;color:var(--dim);font-size:18px}
+/* ---- Aktionsleiste ---- */
+.act{flex:none;display:flex;gap:6px;align-items:center;padding:8px;background:#101116;border-top:1px solid #22252d;min-height:56px}
+.act .nm{flex:1;min-width:0;font:700 12px 'Rajdhani';letter-spacing:.04em;color:var(--metal);line-height:1.15}
+.act .nm small{display:block;font:500 10px 'JetBrains Mono';color:var(--dim)}
+.act button{height:40px;min-width:40px;border-radius:8px;border:1px solid #262a33;background:linear-gradient(#1c1d24,#121318);color:var(--metal);font:700 10px 'Rajdhani';letter-spacing:.06em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 6px;cursor:pointer}
+.act button svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.act .pat{display:flex;gap:3px}
+.act .pat button{min-width:30px;font:700 12px 'JetBrains Mono'}
+.act .pat button.on{background:var(--blue);color:#042c53;border-color:var(--blue)}
+.act .hint{font:500 12px 'Rajdhani';color:var(--dim)}
+/* ---- Minimap (C) ---- */
+.mini{flex:none;display:flex;gap:2px;margin:8px 8px 0;height:30px}
+.mini div{border-radius:4px;background:#1d2733;border:1px solid #2c3d52;font:700 10px 'Rajdhani';color:var(--blue-2);display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;cursor:pointer;min-width:0}
+.mini div.sel{background:var(--blue);color:#042c53}
+/* ---- Abschnitte (B) ---- */
+.slist{flex:1;min-height:0;overflow:auto;padding:8px}
+.shead{display:grid;grid-template-columns:1fr repeat(5,40px);gap:4px;padding:0 6px 6px 6px;font:700 9px 'JetBrains Mono';color:var(--dim);text-align:center}
+.shead span:first-child{text-align:left}
+.scard{display:grid;grid-template-columns:1fr repeat(5,40px);gap:4px;align-items:center;background:#111217;border:1px solid #22252d;border-radius:8px;padding:6px;margin-bottom:6px}
+.scard.sel{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.scard .sn{min-width:0;cursor:pointer}
+.scard .sn b{display:block;font-size:15px;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scard .sn small{font:500 10px 'JetBrains Mono';color:var(--dim)}
+.chip{--c:63,169,255;height:36px;border-radius:6px;display:grid;place-items:center;font:700 13px 'JetBrains Mono';cursor:pointer;background:rgba(var(--c),.2);box-shadow:inset 0 0 0 1px rgba(var(--c),.5);color:rgb(var(--c))}
+.chip.off{background:#0b0c0f;box-shadow:inset 0 0 0 1px #22252d;color:#3a3f4a}
+.addrow{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 10px}
+.addrow button{height:34px;padding:0 10px;border-radius:17px;border:1px dashed #3a4250;background:transparent;color:var(--metal);font:700 12px 'Rajdhani';letter-spacing:.06em;cursor:pointer}
+.sum{flex:none;display:flex;justify-content:space-between;padding:8px 12px;font:600 11px 'JetBrains Mono';color:var(--dim);border-top:1px solid #22252d;background:#101116}
+.sum b{color:var(--blue-2)}
+.bpmline{padding:0 10px 6px;font:600 11px 'JetBrains Mono';color:var(--dim);display:flex;gap:10px}
+.bpmline b{color:var(--blue-2)}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>SONG</span>
+  <button data-v="a">A Zeitleiste</button><button data-v="b">B Abschnitte</button><button data-v="c" class="on">C Kombi</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div id="phone"></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+
+<template id="notes">
+  <h3>Problem heute</h3>
+  <ul>
+    <li>Länge fest 4/8/16 Takte, alle Takte werden auf Bildschirmbreite gequetscht. Bei 96 Takten wären es 3 px pro Takt.</li>
+    <li>Jeder Takt ist eine eigene Zelle. Ein 8-Takt-Clip erscheint als 8 Kästchen, nicht als ein Block.</li>
+    <li>Clips sind Kopien. Wer die Strophe ändert, muss jede Wiederholung einzeln ändern.</li>
+    <li>Viel Platz geht an M/S/Würfel pro Zeile, Namensfeld und die Songliste unten.</li>
+  </ul>
+  <h3>Varianten</h3>
+  <ul>
+    <li><b>A · Zeitleiste</b>: Cubase-artig. Waagerecht scrollen, Zoom (−/+), Clips als Blöcke mit Muster-Buchstaben (A/B/C). Die Länge wächst mit dem letzten Clip mit (+ am Ende). Antippen eines Clips → Leiste unten: Muster wählen, Bearbeiten, Duplizieren, Löschen.</li>
+    <li><b>B · Abschnitte</b>: Song = Liste aus Intro, Strophe, Refrain … Pro Abschnitt und Spur ein Feld; antippen schaltet A → B → C → aus. Keine Zeitleiste und kein Scrollen zur Seite. Gut zum Strukturieren, aber ungeeignet, wenn PERC erst ab Takt 5 einer Strophe einsetzen soll.</li>
+    <li><b>C · Kombi</b>: Abschnitte als Leiste oben (ganzer Song auf einen Blick, antippen = hinspringen + Loop) und darunter die Zeitleiste aus A. Abschnitt antippen → duplizieren, verlängern, loopen. Feinarbeit geht trotzdem pro Clip.</li>
+  </ul>
+  <h3>Für alle Varianten</h3>
+  <ul>
+    <li><b>Muster statt Kopien</b>: Jede Spur hat Muster A, B, C …; ein Clip zeigt darauf. A ändern = alle A-Clips ändern sich. „Eigenständig machen“ für Ausnahmen.</li>
+    <li><b>Loop-Bereich</b> (⟲): nur den gewählten Abschnitt/Clip wiederholen, während man daran arbeitet.</li>
+    <li><b>Länge automatisch</b>, Obergrenze 256 Takte; Anzeige „110 BPM · 96 Takte · 3:29“.</li>
+    <li>Kein AN/AUS mehr: Im Song-Tab spielt Play den Song, im Pattern-Tab das Muster.</li>
+    <li>Songliste und Speichern wandern ins Beats-Fenster (Ordner-Icon oben); M/S kommen in das Spurmenü (Name antippen), der Würfel verschwindet aus dem Song.</li>
+  </ul>
+  <h3>Meine Empfehlung</h3>
+  <p><b>C</b>. Die Abschnitte bringen den schnellen Einstieg („erst mal Struktur hinlegen“), die Zeitleiste bleibt für Feinheiten. Sie lässt sich in zwei Stufen bauen: erst A (Zeitleiste, Zoom, Blöcke, Auto-Länge), dann die Abschnitte-Leiste obendrauf.</p>
+</template>
+
+<script>
+const BPM=110, SEC_PER_BAR=4*60/BPM;
+const TR=[{id:'DR',n:'DRUMS',c:'63,169,255'},{id:'PC',n:'PERC',c:'45,212,191'},{id:'AC',n:'ACID',c:'255,138,61'},{id:'CO',n:'COSMIC',c:'184,140,255'},{id:'KE',n:'KEYS',c:'255,209,102'}];
+let SECS=[
+ {n:'Intro',b:8,p:{DR:0,PC:0,AC:'A',CO:'A',KE:0}},
+ {n:'Strophe',b:16,p:{DR:'A',PC:0,AC:'A',CO:0,KE:'A'}},
+ {n:'Refrain',b:8,p:{DR:'B',PC:'A',AC:'B',CO:'B',KE:'B'}},
+ {n:'Strophe',b:16,p:{DR:'A',PC:'A',AC:'A',CO:0,KE:'A'}},
+ {n:'Refrain',b:8,p:{DR:'B',PC:'A',AC:'B',CO:'B',KE:'B'}},
+ {n:'Break',b:8,p:{DR:0,PC:'B',AC:0,CO:'A',KE:'C'}},
+ {n:'Bridge',b:8,p:{DR:'C',PC:'A',AC:'C',CO:0,KE:'C'}},
+ {n:'Refrain',b:16,p:{DR:'B',PC:'A',AC:'B',CO:'B',KE:'B'}},
+ {n:'Outro',b:8,p:{DR:'A',PC:0,AC:'A',CO:'A',KE:0}},
+];
+const PATLEN={DR:2,PC:2,AC:4,CO:4,KE:4};
+let V='c', zoom=1, ZOOMS=[6,10,16,26], sel=null, selSec=null, loop=null;
+const IC={
+ loop:'<svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v3a3 3 0 0 1-3 3H4"/></svg>',
+ zin:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5M10 7.5v5"/></svg>',
+ zout:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5"/></svg>',
+ folder:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+ edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ dup:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>',
+ del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ len:'<svg viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg>',
+ up:'<svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>',
+};
+function total(){ return SECS.reduce((a,s)=>a+s.b,0); }
+function tfmt(bars){ const s=Math.round(bars*SEC_PER_BAR); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function secStart(i){ let b=0; for(let k=0;k<i;k++) b+=SECS[k].b; return b; }
+// Clips aus Abschnitten ableiten (gleiche Muster nebeneinander zu einem Block zusammenfassen)
+function clips(){
+  const out={}; TR.forEach(t=>out[t.id]=[]);
+  let b=0; SECS.forEach(s=>{ TR.forEach(t=>{ const p=s.p[t.id]; if(!p) return; const L=out[t.id], last=L[L.length-1];
+    if(last && last.p===p && last.s+last.b===b && V==='a') last.b+=s.b; else L.push({p,s:b,b:s.b}); }); b+=s.b; });
+  return out;
+}
+function prev(tid,p){ // kleine Step-Vorschau je Muster (deterministisch)
+  let h=0; for(const c of tid+p) h=(h*31+c.charCodeAt(0))>>>0;
+  let svg='<svg viewBox="0 0 16 10" preserveAspectRatio="none">';
+  for(let s=0;s<16;s++){ h=(h*1103515245+12345)>>>0; const on=tid==='DR'?(s%4===0||(h>>16)%5===0):((h>>16)%3===0); if(on){ const hh=3+((h>>8)%7); svg+='<rect x="'+s+'" y="'+(10-hh)+'" width=".7" height="'+hh+'" fill="rgb(var(--c))" opacity=".8"/>'; } }
+  return svg+'</svg>';
+}
+function topBar(){
+  return '<div class="top"><div class="lcd">♫ NACHTFAHRT<small>'+BPM+' BPM · '+total()+' Takte · '+tfmt(total())+'</small></div>'+
+    (V!=='b'?'<button class="ib" id="zo">'+IC.zout+'</button><button class="ib" id="zi">'+IC.zin+'</button>':'')+
+    '<button class="ib'+(loop?' on':'')+'" id="lp">'+IC.loop+'</button><button class="ib">'+IC.folder+'</button></div>';
+}
+function tabs(){ return '<div class="tabs"><div>PATTERN</div><div>PADS</div><div>MIXER</div><div class="cur">SONG</div></div>'; }
+function timeline(){
+  const W=ZOOMS[zoom], T=total(), C=clips(), LW=58, full=T*W+44;
+  let h='<div class="tlwrap" id="tlw"><div class="tl" style="width:'+(LW+full)+'px">';
+  // Lineal
+  h+='<div class="ruler"><div class="lab">TAKT</div><div class="lane" style="width:'+full+'px">';
+  for(let b=0;b<T;b++){ const step=W<10?8:4; if(b%step===0) h+='<span style="left:'+b*W+'px">'+(b+1)+'</span>'; h+='<i style="left:'+b*W+'px;'+(b%4?'height:4px;top:18px':'')+'"></i>'; }
+  if(loop) h+='<div class="loop" style="left:'+loop[0]*W+'px;width:'+(loop[1]-loop[0])*W+'px"></div>';
+  h+='</div></div>';
+  if(V==='c'){
+    h+='<div class="seclane"><div class="lab">TEIL</div><div class="lane" style="width:'+full+'px">';
+    SECS.forEach((s,i)=>{ h+='<div class="sec'+(selSec===i?' sel':'')+'" data-sec="'+i+'" style="left:'+(secStart(i)*W+1)+'px;width:'+(s.b*W-2)+'px">'+(s.b*W>40?s.n:s.n[0])+'</div>'; });
+    h+='</div></div>';
+  }
+  TR.forEach(t=>{
+    h+='<div class="row"><div class="lab"><b>'+t.n+'</b><i><span>M</span><span>S</span></i></div><div class="lane" style="width:'+full+'px">';
+    for(let b=0;b<=T;b+=4) h+='<div class="grid'+(b%16===0?' q':'')+'" style="left:'+b*W+'px"></div>';
+    C[t.id].forEach((c,k)=>{
+      const inSec=selSec!==null && c.s>=secStart(selSec) && c.s<secStart(selSec)+SECS[selSec].b;
+      const isSel=sel && sel.t===t.id && sel.s===c.s;
+      h+='<div class="clip'+(isSel?' sel':'')+(inSec?' inSec':'')+'" data-t="'+t.id+'" data-s="'+c.s+'" style="--c:'+t.c+';left:'+(c.s*W+1)+'px;width:'+(c.b*W-2)+'px"><em>'+c.p+'</em>';
+      for(let r=PATLEN[t.id];r<c.b;r+=PATLEN[t.id]) h+='<div class="rep" style="left:'+r*W+'px"></div>';
+      if(c.b*W>30) h+=prev(t.id,c.p);
+      h+='</div>';
+    });
+    h+='<div class="endadd" style="left:'+(T*W+8)+'px">+</div>';
+    h+='</div></div>';
+  });
+  h+='<div class="ph" style="left:'+(LW+22*W)+'px"></div>';
+  return h+'</div></div>';
+}
+function actBar(){
+  if(sel){
+    const C=clips()[sel.t].find(c=>c.s===sel.s), tn=TR.find(t=>t.id===sel.t).n;
+    return '<div class="act"><div class="nm">'+tn+' · Muster '+C.p+'<small>Takt '+(C.s+1)+'–'+(C.s+C.b)+'</small></div>'+
+      '<div class="pat">'+['A','B','C'].map(p=>'<button data-p="'+p+'" class="'+(p===C.p?'on':'')+'">'+p+'</button>').join('')+'<button>+</button></div>'+
+      '<button>'+IC.edit+'</button><button>'+IC.dup+'</button><button>'+IC.del+'</button></div>';
+  }
+  if(selSec!==null){
+    const s=SECS[selSec], st=secStart(selSec);
+    return '<div class="act"><div class="nm">'+s.n.toUpperCase()+'<small>Takt '+(st+1)+'–'+(st+s.b)+' · '+s.b+' Takte</small></div>'+
+      '<button id="slp">'+IC.loop+'Loop</button><button id="sdup">'+IC.dup+'Kopie</button><button id="slen">'+IC.len+'+4</button><button id="sdel">'+IC.del+'</button></div>';
+  }
+  return '<div class="act"><span class="hint">'+(V==='c'?'Abschnitt oder Clip antippen':'Clip antippen · leere Stelle = Muster einsetzen')+'</span></div>';
+}
+function mini(){
+  const T=total(); return '<div class="mini">'+SECS.map((s,i)=>'<div data-sec="'+i+'" class="'+(selSec===i?'sel':'')+'" style="flex:'+s.b+'">'+(s.b/T>.1?s.n:s.n[0])+'</div>').join('')+'</div>';
+}
+function sections(){
+  let h='<div class="bpmline"><span><b>'+SECS.length+'</b> Abschnitte</span><span>Feld antippen = A → B → C → aus</span></div><div class="slist"><div class="shead"><span>ABSCHNITT</span>'+TR.map(t=>'<span>'+t.id+'</span>').join('')+'</div>';
+  SECS.forEach((s,i)=>{
+    h+='<div class="scard'+(selSec===i?' sel':'')+'"><div class="sn" data-sec="'+i+'"><b>'+s.n+'</b><small>'+s.b+' T · '+tfmt(secStart(i))+'</small></div>';
+    TR.forEach(t=>{ const p=s.p[t.id]; h+='<div style="--c:'+t.c+'" class="chip'+(p?'':' off')+'" data-i="'+i+'" data-t="'+t.id+'">'+(p||'–')+'</div>'; });
+    h+='</div>';
+  });
+  h+='<div class="addrow">'+['+ Intro','+ Strophe','+ Refrain','+ Bridge','+ Break','+ Outro'].map(x=>'<button data-add="'+x.slice(2)+'">'+x+'</button>').join('')+'</div></div>';
+  if(selSec!==null){ const s=SECS[selSec]; h+='<div class="act"><div class="nm">'+s.n.toUpperCase()+'<small>'+s.b+' Takte</small></div><button id="sup">'+IC.up+'</button><button id="slen">'+IC.len+'+4</button><button id="sdup">'+IC.dup+'</button><button id="sdel">'+IC.del+'</button></div>'; }
+  h+='<div class="sum"><span>'+BPM+' BPM</span><span><b>'+total()+'</b> Takte</span><span><b>'+tfmt(total())+'</b></span></div>';
+  return h;
+}
+function render(){
+  const ph=document.getElementById('phone'), sl=document.getElementById('tlw'), sx=sl?sl.scrollLeft:0, sy=sl?sl.scrollTop:0;
+  let h=topBar()+'<div class="body">';
+  if(V==='b') h+=sections();
+  else { if(V==='c') h+=mini(); h+=timeline(); h+=actBar(); }
+  h+='</div>'+tabs();
+  ph.innerHTML=h;
+  const nl=document.getElementById('tlw'); if(nl){ nl.scrollLeft=sx; nl.scrollTop=sy; }
+  wire();
+}
+function wire(){
+  const $=s=>document.getElementById(s);
+  if($('zi')) $('zi').onclick=()=>{ zoom=Math.min(ZOOMS.length-1,zoom+1); render(); };
+  if($('zo')) $('zo').onclick=()=>{ zoom=Math.max(0,zoom-1); render(); };
+  $('lp').onclick=()=>{ if(loop) loop=null; else if(selSec!==null){ const st=secStart(selSec); loop=[st,st+SECS[selSec].b]; } else loop=[16,24]; render(); };
+  document.querySelectorAll('.clip').forEach(c=>c.onclick=e=>{ e.stopPropagation(); const k={t:c.dataset.t,s:+c.dataset.s}; sel=(sel&&sel.t===k.t&&sel.s===k.s)?null:k; selSec=null; render(); });
+  document.querySelectorAll('[data-sec]').forEach(c=>c.onclick=()=>{ const i=+c.dataset.sec; selSec=selSec===i?null:i; sel=null;
+    const w=$('tlw'); if(w && selSec!==null) w.scrollLeft=Math.max(0,secStart(i)*ZOOMS[zoom]-20); render(); });
+  document.querySelectorAll('.act .pat button[data-p]').forEach(b=>b.onclick=()=>{ // Muster eines Clips umschalten
+    const C=clips()[sel.t].find(c=>c.s===sel.s); let st=0; SECS.forEach(s=>{ if(st>=C.s && st<C.s+C.b) s.p[sel.t]=b.dataset.p; st+=s.b; }); render(); });
+  document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{ const s=SECS[+c.dataset.i], o=['A','B','C',0], cur=s.p[c.dataset.t]||0; s.p[c.dataset.t]=o[(o.indexOf(cur)+1)%4]; render(); });
+  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const prevS=SECS.filter(s=>s.n===b.dataset.add).pop(); SECS.push(prevS?{n:prevS.n,b:prevS.b,p:Object.assign({},prevS.p)}:{n:b.dataset.add,b:8,p:{DR:'A',PC:0,AC:'A',CO:0,KE:0}}); selSec=SECS.length-1; render(); });
+  if($('sdup')) $('sdup').onclick=()=>{ const s=SECS[selSec]; SECS.splice(selSec+1,0,{n:s.n,b:s.b,p:Object.assign({},s.p)}); selSec++; render(); };
+  if($('slen')) $('slen').onclick=()=>{ SECS[selSec].b+=4; render(); };
+  if($('sdel')) $('sdel').onclick=()=>{ SECS.splice(selSec,1); selSec=null; render(); };
+  if($('sup')) $('sup').onclick=()=>{ if(selSec>0){ const s=SECS.splice(selSec,1)[0]; SECS.splice(selSec-1,0,s); selSec--; render(); } };
+  if($('slp')) $('slp').onclick=()=>{ const st=secStart(selSec); loop=[st,st+SECS[selSec].b]; render(); };
+}
+document.querySelectorAll('#mbar [data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; sel=null; selSec=null; document.querySelectorAll('#mbar [data-v]').forEach(x=>x.classList.toggle('on',x===b)); render(); });
+const notes=document.getElementById('notes').innerHTML;
+document.getElementById('side').innerHTML=notes; document.getElementById('info').innerHTML=notes;
+document.getElementById('infoBtn').onclick=()=>{ document.getElementById('info').classList.toggle('open'); };
+render();
+</script>
+</body>
+</html>
