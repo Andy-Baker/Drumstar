@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MRM-44 — Mobile Rhythm Machine</title>
 <link rel="stylesheet" href="./fonts.css">
-<link rel="stylesheet" href="./css/app.css?v=155">
+<link rel="stylesheet" href="./css/app.css?v=156">
 
 
 <!-- Drumstar PWA -->
@@ -406,22 +406,10 @@
 
       <div id="songOverlay" class="tab-panel">
         <div id="arrCard">
-          <div class="arr-head"><span id="ovTitle">SONG</span><button class="ib" id="arrHelpBtn" aria-label="Hilfe"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button><div class="am-seg" id="arrToggle"><button data-v="0">AUS</button><button data-v="1">AN</button></div></div>
-          <div class="arr-help" id="arrHelp"><ul><li><b>Leerer Takt</b> antippen: aktuelles Pattern einsetzen</li><li><b>Clip</b> antippen: bearbeiten, duplizieren, löschen</li><li><b>M · S · Würfel</b> gelten für die ganze Gruppe; Würfel erzeugt das Arbeits-Pattern neu</li><li>Fill ist im Song aus. Ein Song speichert alles außer den Audiodaten der Samples.</li></ul></div>
-          <div class="arr-seg" id="arrBars"><button data-b="4">4 Takte</button><button data-b="8" class="on">8 Takte</button><button data-b="16">16 Takte</button></div>
-          <div class="ar-save"><input type="text" id="songNameInput" placeholder="Name für den Song…" maxlength="40"><button id="songUpdateBtn" title="Geladenen Song überschreiben" aria-label="Überschreiben" style="display:none"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button><button id="songSaveBtn">Speichern</button></div>
+          <div class="sg-top"><div class="sg-lcd"><span id="ovTitle">NEUER SONG</span><small id="sgInfo"></small></div><button class="ib" id="sgZoomOut" aria-label="Verkleinern"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5"/></svg></button><button class="ib" id="sgZoomIn" aria-label="Vergrößern"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5M10 7.5v5"/></svg></button><button class="ib" id="sgLoop" aria-label="Loop"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3"/><path d="M4 12V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v3a3 3 0 0 1-3 3H4"/></svg></button><button class="ib" id="sgFiles" aria-label="Songs speichern und laden"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></button></div>
+          <div id="sgMini"></div>
           <div id="ovRows"></div>
-          <div id="ovActions" style="display:none"><span id="ovActName"></span><button id="ovEdit">Bearbeiten</button><button id="ovDup">Duplizieren</button><button id="ovDel">Löschen</button></div>
-          <div id="ovToast"></div>
-          
-          <div class="arr-head" style="margin-top:4px"><span>GESPEICHERTE SONGS</span></div>
-          <div id="songIORow">
-            <button id="songImportBtn" title="Songs aus JSON-Datei laden"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Import</button>
-            <button id="songExportAllBtn" title="Alle Songs als JSON-Datei sichern"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 13v7M15 17l3 3 3-3"/></svg>Alle sichern</button>
-            <input type="file" id="songImportInput" accept="application/json,.json" style="display:none;">
-          </div>
-          <div id="songIOStatus"></div>
-          <div id="songList"></div>
+          <div id="ovActions"></div>
         </div>
       </div>
 
@@ -467,6 +455,17 @@
 </div>
 
 <div id="sheetVeil"></div>
+<div class="sheet" id="sgSheet" role="dialog" aria-label="Songs"><div class="sh"><span>Songs</span><button class="shx" id="sgX" aria-label="Schließen">✕</button></div>
+  <div class="ar-save"><input type="text" id="songNameInput" placeholder="Name für den Song…" maxlength="40"><button id="songUpdateBtn" title="Geladenen Song überschreiben" aria-label="Überschreiben" style="display:none"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button><button id="songSaveBtn">Speichern</button></div>
+  <div id="songIORow">
+    <button id="songImportBtn" title="Songs aus JSON-Datei laden"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>Import</button>
+    <button id="songExportAllBtn" title="Alle Songs als JSON-Datei sichern"><svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h12M4 11h12M4 16h7"/><path d="M18 13v7M15 17l3 3 3-3"/></svg>Alle sichern</button>
+    <input type="file" id="songImportInput" accept="application/json,.json" style="display:none;">
+  </div>
+  <div id="songIOStatus"></div>
+  <div id="songList"></div>
+  <ul class="sg-help"><li><b>Leere Stelle</b> antippen: aktuelles Pattern einsetzen. <b>Clip</b> antippen: Muster wählen, bearbeiten, kopieren, löschen.</li><li>Gleiche Clips tragen denselben Buchstaben; Bearbeiten ändert alle gleichen mit.</li><li><b>Abschnitte</b> (Intro, Strophe …) in der Leiste TEIL: Loop, Kopie, verlängern, löschen.</li><li>Song-Tab spielt den Song, Pattern-Tab das Pattern. Fill ist im Song aus. Ein Song speichert alles außer den Audiodaten der Samples.</li></ul>
+</div>
 <div class="sheet" id="setSheet"><div class="sh"><span>Einstellungen · ganzes Pattern</span><button class="shx" id="setX" aria-label="Schließen">✕</button></div>
   <div class="srow"><label>Master</label><input type="range" min="0" max="100" data-def="85" id="sMaster"><b id="sMasterV"></b></div>
   <div class="srow"><label>Swing</label><input type="range" min="0" max="100" data-def="0" id="sSwing"><b id="sSwingV"></b></div>
@@ -580,51 +579,52 @@
       </div>
 </div>
 
-<script src="./js/base.js?v=155"></script>
-<script src="./js/audio.js?v=155"></script>
-<script src="./js/fx.js?v=155"></script>
-<script src="./js/voices.js?v=155"></script>
-<script src="./js/events.js?v=155"></script>
-<script src="./js/kits.js?v=155"></script>
-<script src="./js/tracks.js?v=155"></script>
-<script src="./js/controls.js?v=155"></script>
-<script src="./js/harmony.js?v=155"></script>
-<script src="./js/editor.js?v=155"></script>
-<script src="./js/sheets.js?v=155"></script>
-<script src="./js/sample-track.js?v=155"></script>
-<script src="./js/wav-export.js?v=155"></script>
-<script src="./js/sampler-werk.js?v=155"></script>
-<script src="./js/sampler.js?v=155"></script>
-<script src="./js/wclap.js?v=155"></script>
-<script src="./js/synth.js?v=155"></script>
-<script src="./js/synth-ui.js?v=155"></script>
-<script src="./js/mixer.js?v=155"></script>
-<script src="./js/sample-editor.js?v=155"></script>
-<script src="./js/sample-fx.js?v=155"></script>
-<script src="./js/storage.js?v=155"></script>
-<script src="./js/beats.js?v=155"></script>
-<script src="./js/spuren.js?v=155"></script>
-<script src="./js/rhythmen.js?v=155"></script>
-<script src="./js/pianoroll.js?v=155"></script>
-<script src="./js/sampler-tasten.js?v=155"></script>
-<script src="./js/meine-samples.js?v=155"></script>
-<script src="./js/scheduler.js?v=155"></script>
-<script src="./js/audio-reset.js?v=155"></script>
-<script src="./js/transport-ui.js?v=155"></script>
-<script src="./js/tempo-detect.js?v=155"></script>
-<script src="./js/pitch.js?v=155"></script>
-<script src="./js/einpfeifen.js?v=155"></script>
-<script src="./js/teilen.js?v=155"></script>
-<script src="./js/teilen-ui.js?v=155"></script>
-<script src="./js/backup.js?v=155"></script>
-<script src="./js/tuner.js?v=155"></script>
-<script src="./js/stimmgeraet.js?v=155"></script>
-<script src="./js/metro.js?v=155"></script>
-<script src="./js/metronom.js?v=155"></script>
-<script src="./js/midi.js?v=155"></script>
-<script src="./js/midi-ui.js?v=155"></script>
-<script src="./js/diag.js?v=155"></script>
-<script src="./js/main.js?v=155"></script>
+<script src="./js/base.js?v=156"></script>
+<script src="./js/audio.js?v=156"></script>
+<script src="./js/fx.js?v=156"></script>
+<script src="./js/voices.js?v=156"></script>
+<script src="./js/events.js?v=156"></script>
+<script src="./js/kits.js?v=156"></script>
+<script src="./js/tracks.js?v=156"></script>
+<script src="./js/controls.js?v=156"></script>
+<script src="./js/harmony.js?v=156"></script>
+<script src="./js/editor.js?v=156"></script>
+<script src="./js/sheets.js?v=156"></script>
+<script src="./js/sample-track.js?v=156"></script>
+<script src="./js/wav-export.js?v=156"></script>
+<script src="./js/sampler-werk.js?v=156"></script>
+<script src="./js/sampler.js?v=156"></script>
+<script src="./js/wclap.js?v=156"></script>
+<script src="./js/synth.js?v=156"></script>
+<script src="./js/synth-ui.js?v=156"></script>
+<script src="./js/mixer.js?v=156"></script>
+<script src="./js/sample-editor.js?v=156"></script>
+<script src="./js/sample-fx.js?v=156"></script>
+<script src="./js/storage.js?v=156"></script>
+<script src="./js/beats.js?v=156"></script>
+<script src="./js/spuren.js?v=156"></script>
+<script src="./js/rhythmen.js?v=156"></script>
+<script src="./js/pianoroll.js?v=156"></script>
+<script src="./js/sampler-tasten.js?v=156"></script>
+<script src="./js/meine-samples.js?v=156"></script>
+<script src="./js/scheduler.js?v=156"></script>
+<script src="./js/audio-reset.js?v=156"></script>
+<script src="./js/transport-ui.js?v=156"></script>
+<script src="./js/song.js?v=156"></script>
+<script src="./js/tempo-detect.js?v=156"></script>
+<script src="./js/pitch.js?v=156"></script>
+<script src="./js/einpfeifen.js?v=156"></script>
+<script src="./js/teilen.js?v=156"></script>
+<script src="./js/teilen-ui.js?v=156"></script>
+<script src="./js/backup.js?v=156"></script>
+<script src="./js/tuner.js?v=156"></script>
+<script src="./js/stimmgeraet.js?v=156"></script>
+<script src="./js/metro.js?v=156"></script>
+<script src="./js/metronom.js?v=156"></script>
+<script src="./js/midi.js?v=156"></script>
+<script src="./js/midi-ui.js?v=156"></script>
+<script src="./js/diag.js?v=156"></script>
+<script src="./js/main.js?v=156"></script>
 
 <script>
 // Drumstar PWA service worker

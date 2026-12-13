@@ -121,14 +121,9 @@ async def main():
     await pg.click('#mixerToggleBtn'); await pg.wait_for_timeout(300)
     # Song
     await pg.click('#songToggleBtn'); await pg.wait_for_timeout(400)
-    await pg.click('#arrHelpBtn'); ok('Hilfe klappt auf', await pg.evaluate("document.getElementById('arrHelp').classList.contains('open')"))
-    await pg.click('#arrToggle button[data-v="1"]'); await pg.wait_for_timeout(200)
-    ok('Song AN', await pg.evaluate("document.querySelector('#arrToggle button[data-v=\"1\"]').classList.contains('on')"))
-    await pg.click('#arrToggle button[data-v="1"]'); await pg.wait_for_timeout(100)
-    ok('Erneut AN tippen bleibt AN', await pg.evaluate("document.querySelector('#arrToggle button[data-v=\"1\"]').classList.contains('on')"))
+    ok('Song-Tab: Zeitleiste mit Zoom/Loop/Ordner (#103)', await pg.evaluate("!!document.querySelector('#ovRows .sg-tl') && !!$id('sgZoomIn') && !!$id('sgLoop')"))
     await pg.screenshot(path=OUT+'/song_on.png'); await fz(pg,'Song')
-    await pg.click('#arrToggle button[data-v="0"]'); await pg.wait_for_timeout(100)
-    ok('Song AUS', await pg.evaluate("document.querySelector('#arrToggle button[data-v=\"0\"]').classList.contains('on')"))
+    await pg.click('#sgFiles'); await pg.wait_for_timeout(200)
     SONGS="new Promise(res=>{const o=indexedDB.open('RM909SampleDB');o.onsuccess=()=>{const q=o.result.transaction('songs','readonly').objectStore('songs').getAll();q.onsuccess=()=>res(q.result.map(x=>({id:x.id,name:x.name,a:!!x.arrangement})));};})"
     # #41: Songs als Datei exportieren/importieren, Zeilen wie Beats (▶ + ⋯)
     await pg.fill('#songNameInput','Testsong'); await pg.click('#songSaveBtn'); await pg.wait_for_timeout(400)
@@ -158,6 +153,7 @@ async def main():
       await pg.click('#songList .pattern-row .prow-top .prow-btn:last-child'); await pg.wait_for_timeout(100)
       await pg.click('#songList .pattern-row.open .prow-del'); await pg.wait_for_timeout(300)
     ok('Löschen über ⋯', len(await pg.evaluate(SONGS))==0)
+    await pg.click('#sgX'); await pg.wait_for_timeout(150)
     await pg.click('#patternTabBtn'); await pg.wait_for_timeout(200)
     # Kit + eigene Sets
     await pg.click('#lcdKitBtn'); await pg.wait_for_timeout(300); await pg.screenshot(path=OUT+'/kit.png'); await fz(pg,'Kit'); await pg.click('#kitPickerCloseBtn')

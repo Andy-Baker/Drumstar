@@ -605,6 +605,7 @@ function switchTab(name){
     mixerFit();
     Promise.resolve(initAudio()).then(()=>{ if(!mixerMeterRAF) mixerMeterRAF=requestAnimationFrame(mixerMeterLoop); });
   }
+  if(name==='song' || name==='pattern') arrModeWant(name==='song'); // #103: Song-Tab spielt den Song, Pattern-Tab das Pattern
   if(name==='song'){
     ovRender(); songRefreshList();
   }
@@ -615,109 +616,7 @@ padsToggleBtn.addEventListener('click', ()=> switchTab('pads'));
 mixerToggleBtn.addEventListener('click', ()=> switchTab('mixer'));
 songToggleBtn.addEventListener('click', ()=> switchTab('song'));
 
-// ---- Song-Übersicht (Arrangement): Bedienung ----
-const arrToggle=document.getElementById('arrToggle'), ovRows=document.getElementById('ovRows'), ovToast=document.getElementById('ovToast');
-let ovToastTimer=null, ovSel=null;
-function ovSay(m){ ovToast.textContent=m; clearTimeout(ovToastTimer); ovToastTimer=setTimeout(()=>{ ovToast.textContent=''; },3000); }
-function ovPreview(g, b){
-  const trs=arrGroupTracks(g.id); let svg='<svg viewBox="0 0 16 10" preserveAspectRatio="none">';
-  for(let s=0;s<16;s++){ const n=trs.filter(t=>clipV(t.id,b*16+s)>0).length; if(n){ const hh=Math.max(2,Math.min(10,n/3*10)); svg+='<rect x="'+s+'" y="'+(10-hh)+'" width="0.7" height="'+hh+'" fill="#8fd4ff"/>'; } }
-  return svg+'</svg>';
-}
-function ovRender(){
-  arrToggle.querySelectorAll('button').forEach(b=>b.classList.toggle('on', (b.dataset.v==='1')===!!arr.enabled));
-  document.querySelectorAll('#arrBars button').forEach(b=>b.classList.toggle('on', +b.dataset.b===arr.bars));
-  ovRows.innerHTML='';
-  const rl=document.createElement('div'); rl.className='ar-rl'; rl.style.gridTemplateColumns='repeat('+arr.bars+',1fr)';
-  for(let b=0;b<arr.bars;b++){ const sp=document.createElement('span'); sp.textContent=(b%4===0)?(b+1):'·'; rl.appendChild(sp); }
-  ovRows.appendChild(rl);
-  ARR_GROUPS.forEach(g=>{
-    const trs=arrGroupTracks(g.id), row=document.createElement('div'); row.className='ar-row';
-    const lab=document.createElement('div'); lab.className='ar-lab';
-    lab.innerHTML='<span>'+g.label+'</span><span class="ar-ms"><button class="m'+(trs.every(t=>t.muted)?' on':'')+'">M</button><button class="s'+(trs.every(t=>t.solo)?' on':'')+'">S</button><button class="r" aria-label="Würfeln">'+UI_IC.dice+'</button></span>';
-    const [bm,bs,br]=lab.querySelectorAll('button');
-    bm.onclick=()=>{ const all=trs.every(t=>t.muted); trs.forEach(t=>{ if(!!t.muted===all) toggleTrackMute(t); }); ovRender(); };
-    bs.onclick=()=>{ const all=trs.every(t=>t.solo); trs.forEach(t=>{ if(!!t.solo===all) toggleTrackSolo(t); }); ovRender(); };
-    br.onclick=()=>{ trs.forEach(t=>randomizeTrackPattern(t)); renderAllForPage(); ovSay('Arbeits-Pattern '+g.label+' gewürfelt — Takte neu einsetzen'); };
-    row.appendChild(lab);
-    const tl=document.createElement('div'); tl.className='ar-tl'; tl.style.gridTemplateColumns='repeat('+arr.bars+',1fr)';
-    for(let b=0;b<arr.bars;b++){
-      const cell=document.createElement('div'), clip=arrClipAt(g.id,b); cell.className='ar-cell'+(clip?' f':'')+(clip && ovSel && ovSel.gid===g.id && ovSel.start===clip.start ? ' sel':''); cell.dataset.bar=b;
-      if(clip) cell.innerHTML=ovPreview(g,b);
-      cell.onclick=()=>{ if(clip){ ovSel=(ovSel && ovSel.gid===g.id && ovSel.start===clip.start) ? null : {gid:g.id,start:clip.start}; } else { arrStamp(g.id,b); ovSel=null; } ovRender(); };
-      tl.appendChild(cell);
-    }
-    row.appendChild(tl); ovRows.appendChild(row);
-  });
-  if(typeof trSongDecorate==='function') trSongDecorate(ovRows); // #13: Spurname antippen = Aktionen, „+ Spur“
-  ovActionsRender();
-}
-// ---- Clips bearbeiten: Clip ins Arbeits-Pattern laden, im Pattern-Tab bearbeiten, zurückschreiben ----
-const ovActions=document.getElementById('ovActions'), ovActName=document.getElementById('ovActName');
-const clipBanner=document.getElementById('clipBanner'), cbName=document.getElementById('cbName');
-function clipLabel(g,c){ return g.label+' · Takt '+(c.start+1)+(c.bars>1?'–'+(c.start+c.bars):''); }
-function ovActionsRender(){
-  if(ovSel && !arrClipAt(ovSel.gid, ovSel.start)) ovSel=null;
-  ovActions.style.display=ovSel?'flex':'none';
-  if(ovSel){ ovActName.textContent=clipLabel(ARR_GROUPS.find(x=>x.id===ovSel.gid), arrClipAt(ovSel.gid, ovSel.start)); }
-}
-function arrDuplicate(gid, start){
-  const first=arrGroupTracks(gid)[0], c=(arr.clips[first.id]||[]).find(x=>x.start===start); if(!c) return false;
-  const ns=start+c.bars; if(ns>=arr.bars) return false;
-  const bars=Math.min(c.bars, arr.bars-ns), n=bars*16;
-  arrGroupTracks(gid).forEach(tr=>{
-    const src=(arr.clips[tr.id]||[]).find(x=>x.start===start); if(!src) return;
-    const list=(arr.clips[tr.id]||[]).filter(x=>!(x.start<ns+bars && x.start+x.bars>ns));
-    list.push(src.events ? evClip(src.events,ns,bars,n) : {start:ns, bars, steps:src.steps.slice(0,n), notes:(src.notes||[]).slice(0,n), slides:(src.slides||[]).slice(0,n)});
-    list.sort((p,q)=>p.start-q.start); arr.clips[tr.id]=list;
-  });
-  return ns;
-}
-function clipEditStart(){
-  if(!ovSel) return;
-  const g=ARR_GROUPS.find(x=>x.id===ovSel.gid), trs=arrGroupTracks(g.id), c0=arrClipAt(g.id, ovSel.start); if(!c0) return;
-  if(isPlaying) stop();
-  const n=c0.bars*16;
-  if(n>PATTERN_LENGTH) setPatternLength(n); // erweitert nur, andere Spuren werden mit "aus" aufgefüllt
-  trs.forEach(tr=>{
-    const c=(arr.clips[tr.id]||[]).find(x=>x.start===c0.start)||{steps:[],notes:[],slides:[]};
-    if(tr.type==='arp'){ hmReset(tr); tr.events=(c.events||[]).filter(e=>e.s<n).map(e=>Object.assign({},e,{l:Math.max(1,Math.min(e.l,n-e.s))})); evTouch(tr); return; }
-    for(let i=0;i<PATTERN_LENGTH;i++){
-      tr.steps[i]= i<n ? (c.steps[i]||0) : VEL_OFF;
-      if(tr.notes) tr.notes[i]= i<n ? ((c.notes&&c.notes[i])||0) : 0;
-      if(tr.slides) tr.slides[i]= i<n ? !!(c.slides&&c.slides[i]) : false;
-    }
-  });
-  editClip={gid:g.id, start:c0.start, bars:c0.bars};
-  cbName.textContent=clipLabel(g,c0);
-  clipBanner.style.display='flex';
-  switchTab('pattern'); selectTrack(TRACKS.indexOf(trs[0])); renderAllForPage();
-}
-function clipEditEnd(){ editClip=null; if(clipBanner) clipBanner.style.display='none'; }
-document.getElementById('ovEdit').addEventListener('click', clipEditStart);
-document.getElementById('ovDup').addEventListener('click', ()=>{
-  if(!ovSel) return; const ns=arrDuplicate(ovSel.gid, ovSel.start);
-  if(ns===false) ovSay('Kein Platz hinter dem Clip'); else { ovSel={gid:ovSel.gid, start:ns}; ovSay('Clip dupliziert'); }
-  ovRender();
-});
-document.getElementById('ovDel').addEventListener('click', ()=>{ if(!ovSel) return; arrRemove(ovSel.gid, ovSel.start); ovSel=null; ovRender(); });
-document.getElementById('cbSave').addEventListener('click', ()=>{
-  if(!editClip) return; if(isPlaying) stop();
-  const e=editClip; arrStamp(e.gid, e.start, e.bars); clipEditEnd(); ovSel={gid:e.gid, start:e.start};
-  switchTab('song'); ovSay('Clip zurückgeschrieben');
-});
-document.getElementById('cbCancel').addEventListener('click', ()=>{ clipEditEnd(); switchTab('song'); });
-function ovPlayhead(bar){ ovRows.querySelectorAll('.ar-cell').forEach(c=>c.classList.toggle('ph', +c.dataset.bar===bar)); }
-document.getElementById('arrHelpBtn').addEventListener('click', ()=>{ const h=document.getElementById('arrHelp'); h.classList.toggle('open'); document.getElementById('arrHelpBtn').classList.toggle('on', h.classList.contains('open')); });
-arrToggle.addEventListener('click', (e)=>{
-  const tb=e.target.closest('button'); if(!tb || (tb.dataset.v==='1')===!!arr.enabled) return;
-  if(isPlaying) stop();
-  arr.enabled=!arr.enabled;
-  if(arr.enabled && !arrHasClips()) arrFillAll(); // Startzustand: aktuelles Pattern über alle Takte und Gruppen
-  if(!arr.enabled) ovPlayhead(-1);
-  ovRender();
-});
-document.querySelectorAll('#arrBars button').forEach(b=>b.addEventListener('click', ()=>{ arrResize(+b.dataset.b); ovRender(); }));
+// Song-Übersicht (Zeitleiste, Abschnitte, Clips bearbeiten): js/song.js (#103)
 // ---- Song speichern/laden (IndexedDB-Store "songs"): kompletter Zustand + Arrangement ----
 async function songPut(d){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); }
 async function songGet(id){ const db=await idbOpen(); return new Promise((res,rej)=>{ const r=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
@@ -733,20 +632,21 @@ const songListEl=document.getElementById('songList'), ovTitle=document.getElemen
 function songCollect(name,id){
   const d=collectPatternData(name,id);
   d.kind='song';
-  d.arrangement={enabled:arr.enabled, bars:arr.bars, clips:JSON.parse(JSON.stringify(arr.clips))};
+  d.arrangement={enabled:arr.enabled, bars:arr.bars, clips:JSON.parse(JSON.stringify(arr.clips)), secs:JSON.parse(JSON.stringify(arr.secs||[]))};
   return d;
 }
 function songApply(d){
   applyPatternData(d); // Tempo, Kit, Spur-Einstellungen, Arbeits-Pattern, Fill, Acid-Auto (stoppt die Wiedergabe)
   const a=d.arrangement||{};
-  arr.bars=[4,8,16].indexOf(a.bars)>=0 ? a.bars : 8;
   arr.clips=a.clips ? JSON.parse(JSON.stringify(a.clips)) : {};
-  arr.enabled=!!a.enabled;
+  arr.secs=Array.isArray(a.secs) ? a.secs.filter(x=>x && typeof x.n==='string' && x.b>=1).map(x=>({n:x.n.slice(0,20), b:Math.min(ARR_MAX,Math.round(x.b))})) : [];
+  arr.loop=null; arrFit(); // #103: Länge folgt dem Inhalt (früher fest 4/8/16)
+  arr.enabled=(arrWant===null ? !!a.enabled : arrWant) && arrHasClips();
   ovRender();
 }
 function songUpdateUI(){
   songUpdateBtn.style.display=currentSongId?'':'none';
-  ovTitle.textContent=currentSongName ? 'SONG · '+currentSongName : 'SONG · ÜBERSICHT';
+  ovTitle.textContent=currentSongName ? '♫ '+currentSongName : 'NEUER SONG';
 }
 function songSetCurrent(id,name){
   currentSongId=id; currentSongName=name;
@@ -839,4 +739,3 @@ async function restoreLastSong(){
   try{ const d=await songGet(id); if(d){ songApply(d); songSetCurrent(id,d.name); songRefreshList(); } }
   catch(err){ console.warn('Zuletzt geöffneter Song konnte nicht geladen werden:', err); }
 }
-ovRender(); songRefreshList();

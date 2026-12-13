@@ -5,7 +5,10 @@
 // Aus (Standard): Verhalten exakt wie bisher. An: Sequenzlänge = arr.bars*16, jede Spur liest ihre Clips.
 // stepInfo() ist die EINZIGE Stelle, die Step-Daten für Wiedergabe UND Export liefert (inkl. Nachbarn für Slide).
 // =========================================================================
-const arr={enabled:false, bars:8, clips:{}};
+const arr={enabled:false, bars:8, clips:{}, secs:[], loop:null};
+// #103: Länge automatisch (arrFit) bis ARR_MAX Takte; secs = Abschnitte [{n,b}] lückenlos ab Takt 0; loop = [von,bis) in Takten.
+// enabled folgt dem Tab (Song-Tab = Song, Pattern-Tab = Pattern), gewechselt wird nur im Stillstand (arrModeWant).
+const ARR_MAX=256;
 let editClip=null; // Clip im Editor: dann spielen/exportieren Wiedergabe und Export das Arbeits-Pattern (Vorschau)
 function arrOn(){ return arr.enabled && !editClip; }
 // =========================================================================
@@ -190,15 +193,16 @@ function arrClipAt(gid, bar){ const first=arrGroupTracks(gid)[0]; return first ?
 function clipV(trId, s){ const list=arr.clips[trId]||[], bar=Math.floor(s/16); for(let k=0;k<list.length;k++){ const c=list[k]; if(bar>=c.start && bar<c.start+c.bars) return c.steps[s-c.start*16]||0; } return 0; }
 // Stempeln: kopiert das aktuelle Arbeits-Pattern der Gruppe ab Takt b (überschreibt überlappende Clips der Gruppe)
 function arrStamp(gid, b, barsOverride){
-  const patBars=barsOverride||Math.max(1, PATTERN_LENGTH/16), bars=Math.min(patBars, arr.bars-b), n=bars*16;
+  const patBars=barsOverride||Math.max(1, PATTERN_LENGTH/16), bars=Math.min(patBars, ARR_MAX-b), n=bars*16;
   if(bars<=0) return;
   arrGroupTracks(gid).forEach(tr=>{
     const list=(arr.clips[tr.id]||[]).filter(c=>!(c.start<b+bars && c.start+c.bars>b));
     list.push(tr.type==='arp' ? evClip(tr.events,b,bars,n) : {start:b, bars, steps:tr.steps.slice(0,n), notes:tr.notes?tr.notes.slice(0,n):[], slides:tr.slides?tr.slides.slice(0,n):[]});
     list.sort((x,y)=>x.start-y.start); arr.clips[tr.id]=list;
   });
+  arrFit();
 }
-function arrRemove(gid, b){ arrGroupTracks(gid).forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(b>=c.start && b<c.start+c.bars)); }); }
+function arrRemove(gid, b){ arrGroupTracks(gid).forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(b>=c.start && b<c.start+c.bars)); }); arrFit(); }
 function arrFillAll(){ const patBars=Math.max(1, PATTERN_LENGTH/16); ARR_GROUPS.forEach(g=>{ for(let b=0;b<arr.bars;b+=patBars) arrStamp(g.id,b); }); }
 function arrHasClips(){ return Object.keys(arr.clips).some(k=>arr.clips[k].length>0); }
 function arrResize(nb){
@@ -207,6 +211,87 @@ function arrResize(nb){
   });
   arr.bars=nb;
 }
+// ---- #103: Song-Länge, Abschnitte, Loop (reines Datenmodell, ohne DOM) ----
+function arrEnd(){ let e=0; Object.keys(arr.clips).forEach(k=>(arr.clips[k]||[]).forEach(c=>{ if(c.start+c.bars>e) e=c.start+c.bars; })); return e; }
+function arrSecTotal(){ return (arr.secs||[]).reduce((a,x)=>a+x.b,0); }
+function arrSecStart(i){ let b=0; for(let k=0;k<i;k++) b+=arr.secs[k].b; return b; }
+function arrFit(){
+  Object.keys(arr.clips).forEach(k=>{ arr.clips[k]=(arr.clips[k]||[]).filter(c=>c.start<ARR_MAX).map(c=>c.start+c.bars>ARR_MAX ? clipSlice(c,c.start,ARR_MAX) : c); });
+  arr.bars=Math.max(1, Math.min(ARR_MAX, Math.max(arrEnd(), arrSecTotal())));
+  if(arr.loop && (arr.loop[0]>=arr.bars || arr.loop[1]<=arr.loop[0])) arr.loop=null;
+  else if(arr.loop && arr.loop[1]>arr.bars) arr.loop=[arr.loop[0], arr.bars];
+}
+// Teil eines Clips zwischen den Takten a..b (absolut), mit seinen Daten; null = keine Überlappung
+function clipSlice(c,a,b){
+  const s=Math.max(a,c.start), e=Math.min(b,c.start+c.bars); if(e<=s) return null;
+  const off=(s-c.start)*16, n=(e-s)*16;
+  if(c.events){ const evs=c.events.filter(x=>x.s>=off && x.s<off+n).map(x=>Object.assign({},x,{s:x.s-off})); return evClip(evs,s,e-s,n); }
+  return {start:s, bars:e-s, steps:(c.steps||[]).slice(off,off+n), notes:(c.notes||[]).slice(off,off+n), slides:(c.slides||[]).slice(off,off+n)};
+}
+function clipMoved(c,d){ const o=JSON.parse(JSON.stringify(c)); o.start+=d; return o; }
+function arrSort(k){ arr.clips[k].sort((x,y)=>x.start-y.start); }
+// n leere Takte ab Takt at einfügen (Clips dahinter rutschen, Clips über der Stelle werden geteilt)
+function arrInsertGap(at,n){
+  Object.keys(arr.clips).forEach(k=>{ const out=[];
+    (arr.clips[k]||[]).forEach(c=>{ const e=c.start+c.bars;
+      if(c.start>=at) out.push(clipMoved(c,n)); else if(e<=at) out.push(c);
+      else { out.push(clipSlice(c,c.start,at)); out.push(clipMoved(clipSlice(c,at,e),n)); } });
+    arr.clips[k]=out; arrSort(k); });
+}
+// Takte a..b entfernen, alles dahinter rückt auf
+function arrCutRange(a,b){
+  const n=b-a;
+  Object.keys(arr.clips).forEach(k=>{ const out=[];
+    (arr.clips[k]||[]).forEach(c=>{ const e=c.start+c.bars, l=clipSlice(c,c.start,a), r=clipSlice(c,b,e); if(l) out.push(l); if(r) out.push(clipMoved(r,-n)); });
+    arr.clips[k]=out; arrSort(k); });
+}
+// Inhalt der Takte a..b nach Takt to kopieren (überschreibt dort)
+function arrCopyRange(a,b,to){
+  const n=b-a;
+  Object.keys(arr.clips).forEach(k=>{ const L=arr.clips[k]||[], parts=L.map(c=>clipSlice(c,a,b)).filter(Boolean).map(c=>clipMoved(c,to-a));
+    if(!parts.length) return;
+    const keep=[]; L.forEach(c=>{ const e=c.start+c.bars, l=clipSlice(c,c.start,to), r=clipSlice(c,to+n,e); if(c.start>=to+n || e<=to) keep.push(c); else { if(l) keep.push(l); if(r) keep.push(r); } });
+    arr.clips[k]=keep.concat(parts); arrSort(k); });
+}
+const ARR_SEC_NAMES=['Intro','Strophe','Refrain','Bridge','Break','Outro'];
+function arrSecNext(){ const l=arr.secs.length ? arr.secs[arr.secs.length-1].n : null; return !l ? 'Intro' : ({Intro:'Strophe',Strophe:'Refrain',Refrain:'Strophe',Bridge:'Refrain',Break:'Refrain',Outro:'Outro'})[l]||'Strophe'; }
+function arrSecAdd(n,b){ b=b||8; if(arrSecTotal()+b>ARR_MAX) return false; arr.secs.push({n:n||arrSecNext(), b}); arrFit(); return arr.secs.length-1; }
+function arrSecDup(i){ const x=arr.secs[i], s=arrSecStart(i), e=s+x.b; if(arr.bars+x.b>ARR_MAX) return false; arrInsertGap(e,x.b); arrCopyRange(s,e,e); arr.secs.splice(i+1,0,{n:x.n,b:x.b}); arrFit(); return i+1; }
+function arrSecGrow(i,n){ const x=arr.secs[i], e=arrSecStart(i)+x.b; if(arr.bars+n>ARR_MAX) return false; arrInsertGap(e,n); x.b+=n; arrFit(); return true; }
+function arrSecDel(i){ const s=arrSecStart(i), e=s+arr.secs[i].b; arrCutRange(s,e); arr.secs.splice(i,1); arr.loop=null; arrFit(); }
+function arrSnap(){ return JSON.parse(JSON.stringify({clips:arr.clips, secs:arr.secs, loop:arr.loop})); }
+function arrRestore(sn){ arr.clips=sn.clips; arr.secs=sn.secs; arr.loop=sn.loop; arrFit(); }
+// Clips einer Gruppe mit gleichem Inhalt bekommen denselben Buchstaben (A, B, C …). Der Buchstabe bleibt am Clip
+// (Feld m am Clip der ersten Spur der Gruppe), damit er sich beim Umsortieren nicht ändert; neuer Inhalt = nächster freier.
+function arrGroupClips(gid){
+  const trs=arrGroupTracks(gid), first=trs[0]; if(!first) return [];
+  const L=arr.clips[first.id]||[], out=L.map(c=>({c, start:c.start, bars:c.bars, key:c.bars+'|'+trs.map(t=>{ const x=(arr.clips[t.id]||[]).find(y=>y.start===c.start); if(!x) return '-'; const o=Object.assign({},x); delete o.start; delete o.m; return JSON.stringify(o); }).join('#')}));
+  const byKey=new Map(), used=new Set();
+  out.forEach(o=>{ const m=o.c.m; if(m && !byKey.has(o.key) && !used.has(m)){ byKey.set(o.key,m); used.add(m); } });
+  let nx=0; const free=()=>{ while(used.has(String.fromCharCode(65+nx)) && nx<25) nx++; const l=String.fromCharCode(65+nx); used.add(l); return l; };
+  out.forEach(o=>{ if(!byKey.has(o.key)) byKey.set(o.key, free()); o.letter=byKey.get(o.key); o.c.m=o.letter; delete o.c; });
+  return out;
+}
+// Clip der Gruppe bei Takt start durch den Inhalt des Clips bei Takt src ersetzen (gleiches Muster)
+function arrSetLike(gid,start,src){
+  arrGroupTracks(gid).forEach(tr=>{ const L=arr.clips[tr.id]||[], c=L.find(x=>x.start===src); if(!c) return;
+    const keep=L.filter(x=>!(x.start<start+c.bars && x.start+x.bars>start)); keep.push(clipMoved(c,start-src)); arr.clips[tr.id]=keep; arrSort(tr.id); });
+  arrFit();
+}
+function arrDuplicate(gid, start){
+  const first=arrGroupTracks(gid)[0], c=first && (arr.clips[first.id]||[]).find(x=>x.start===start); if(!c) return false;
+  const ns=start+c.bars; if(ns>=ARR_MAX) return false;
+  arrGroupTracks(gid).forEach(tr=>{ const src=(arr.clips[tr.id]||[]).find(x=>x.start===start); if(!src) return;
+    const bars=Math.min(src.bars, ARR_MAX-ns), d=clipSlice(clipMoved(src,ns-start), ns, ns+bars);
+    const list=(arr.clips[tr.id]||[]).filter(x=>!(x.start<ns+bars && x.start+x.bars>ns)); list.push(d); arr.clips[tr.id]=list; arrSort(tr.id); });
+  arrFit(); return ns;
+}
+// Transport: Start-Step und nächster Step (Loop im Song)
+function seqStart(){ return arrOn() && arr.loop ? arr.loop[0]*16 : 0; }
+function seqNext(s){ s++; if(arrOn() && arr.loop){ const a=arr.loop[0]*16, b=arr.loop[1]*16; if(s>=b || s<a) return a; } return s%seqLength(); }
+// Modus nach Tab: im Stillstand sofort, sonst beim nächsten Stopp
+let arrWant=null;
+function arrModeWant(on){ arrWant=on; if(!isPlaying) arr.enabled=!!on && arrHasClips(); }
 // COSMIC ARP — polyphoner, schimmernder 90s-Trance-Arpeggiator:
 // detunierte Sägezähne, weicher Filter-Pick und lange, über den Spur-Bus
 // geroutete Hall-/Delay-Sends. Eigenständige Stimmen pro Step, daher keine

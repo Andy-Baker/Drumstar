@@ -160,7 +160,7 @@ function scheduler(){
     if(nextNoteTime + swingOffset >= audioCtx.currentTime) break;
     absStepCounter++;
     nextNoteTime += stepDuration();
-    currentStep=(currentStep+1)%seqLength();
+    currentStep=seqNext(currentStep);
     if(currentStep===0) onLoopRestart();
   }
   if(nextNoteTime>skip0) audHang(nextNoteTime-skip0); // Hänger merken (#88/#89): Neuaufbau beim nächsten Stopp
@@ -174,7 +174,7 @@ function scheduler(){
     scheduleStep(currentStep, nextNoteTime + swingOffset);
     absStepCounter++;
     nextNoteTime += stepDuration();
-    currentStep=(currentStep+1)%seqLength();
+    currentStep=seqNext(currentStep);
     if(currentStep===0) onLoopRestart();
   }
   if(tj) BG.js+=performance.now()-tj; // Hauptthread-Zeit im Hintergrund (ms je s im Protokoll)
@@ -185,7 +185,7 @@ function start(at){
   Promise.resolve(AUD.p ? AUD.p.then(()=>initAudio()) : initAudio()).then(()=>{ // läuft gerade ein Audio-Neuaufbau (#88): erst danach
     if(audioCtx.state!=='running') audioCtx.resume();
     if(gateEnd+0.3>audioCtx.currentTime) at=Math.max(at||0, gateEnd+0.3); // Ausgang noch zu (transportGate): danach starten
-    isPlaying=true; currentStep=0; nextNoteTime=at>audioCtx.currentTime ? at : audioCtx.currentTime+0.06;
+    isPlaying=true; currentStep=seqStart(); nextNoteTime=at>audioCtx.currentTime ? at : audioCtx.currentTime+0.06;
     TRACKS.forEach(t=>{ t._arpHeld=false; });
     absStepCounter=0;
     loopCount=0; currentLoopIsFill=false; fillOverride=null;

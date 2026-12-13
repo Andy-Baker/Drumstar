@@ -1,0 +1,109 @@
+# Drumstar-Test (Playwright, headless): Song-Editor (#103) – Zeitleiste mit Zoom, Länge automatisch, Clips als Blöcke
+# mit Buchstaben, Abschnitte (Kopie/+4/Löschen/Umbenennen, Rückgängig), Loop im Scheduler, Clip bearbeiten ändert
+# gleiche Clips mit, Song-Tab = Song / Pattern-Tab = Pattern, Speichern/Laden mit Abschnitten, alte Songs (bars 16).
+import asyncio, sys
+from playwright.async_api import async_playwright
+URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8768/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '.'; res=[]
+def ok(n,c,x=''): res.append(('PASS ' if c else 'FAIL ')+n+(' '+str(x) if x else '')); print(res[-1],flush=True)
+async def main():
+  async with async_playwright() as p:
+    b=await p.chromium.launch(args=['--autoplay-policy=no-user-gesture-required'])
+    pg=await b.new_page(viewport={'width':390,'height':844},device_scale_factor=2); errs=[]
+    pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
+    await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(1800)
+    await pg.click('#songToggleBtn'); await pg.wait_for_timeout(300)
+    r=await pg.evaluate("({rows:document.querySelectorAll('#ovRows .ar-row').length, groups:ARR_GROUPS.length, on:arr.enabled, hint:!!document.querySelector('#ovActions .sg-hint'), mini:getComputedStyle($id('sgMini')).display})")
+    ok('Leerer Song: Zeile je Gruppe, Hinweis, Song aus, keine Übersicht', r['rows']==r['groups'] and r['hint'] and not r['on'] and r['mini']=='none', r)
+    await pg.screenshot(path=f'{OUT}/song_leer.png')
+    # Leere Stelle antippen = Pattern einsetzen, Länge wächst automatisch
+    g0=await pg.evaluate("ARR_GROUPS[0].id")
+    await pg.evaluate("$id('ovRows').querySelector('.sg-tl').scrollLeft=0")
+    tl=pg.locator('.ar-tl').first; bb=await tl.bounding_box(); W=await pg.evaluate("sgW()")
+    await pg.mouse.click(bb['x']+W*4+3, bb['y']+20); await pg.wait_for_timeout(200)
+    r=await pg.evaluate(f"({{c:(arr.clips[arrGroupTracks('{g0}')[0].id]||[]).map(c=>c.start+'/'+c.bars).join(), bars:arr.bars, on:arr.enabled, sel:!!ovSel, info:$id('sgInfo').textContent}})")
+    ok('Antippen Takt 5 → Clip ab Takt 5, Länge folgt, Song an, Clip gewählt', r['c'].startswith('4/') and r['bars']==4+int(r['c'].split('/')[1]) and r['on'] and r['sel'] and 'Takte' in r['info'], r)
+    # Song über 16 Takte hinaus (früher Grenze)
+    r=await pg.evaluate("""(()=>{ arr.clips={}; arr.secs=[]; arrFit();
+      arrSecAdd('Intro',8); arrSecAdd('Strophe',16); arrSecAdd('Refrain',8);
+      ARR_GROUPS.slice(0,2).forEach(g=>{ for(let b=8;b<32;b+=PATTERN_LENGTH/16) arrStamp(g.id,b); });
+      arrStamp(ARR_GROUPS[0].id, 90); ovRender();
+      return {bars:arr.bars, sec:arrSecTotal(), let:arrGroupClips(ARR_GROUPS[0].id).map(c=>c.letter).join(''), blocks:document.querySelectorAll('.ar-tl .sg-clip').length, mini:document.querySelectorAll('#sgMini .sg-mp').length}; })()""")
+    ok('Länge bis Takt 91+ (über 16 hinaus), gleiche Clips = gleicher Buchstabe, hintereinander = ein Block', r['bars']>=91 and set(r['let'])=={'A'} and r['blocks']==3 and r['mini']==4, r)
+    await pg.screenshot(path=f'{OUT}/song_lang.png')
+    # Zoom
+    w0=await pg.evaluate("document.querySelector('.sg-w').offsetWidth"); await pg.click('#sgZoomIn'); w1=await pg.evaluate("document.querySelector('.sg-w').offsetWidth")
+    await pg.click('#sgZoomOut')
+    ok('Zoom + macht die Zeitleiste breiter, scrollt waagerecht', w1>w0 and await pg.evaluate("(s=>s.scrollWidth>s.clientWidth)(document.querySelector('.sg-tl'))"), [w0,w1])
+    ok('Spurnamen bleiben beim Scrollen stehen (sticky)', await pg.evaluate("getComputedStyle(document.querySelector('.ar-lab')).position==='sticky'"))
+    # Abschnitt: Kopie, +4, Umbenennen, Löschen mit Rückgängig
+    await pg.click('.sg-sec[data-i="1"]'); await pg.wait_for_timeout(150)
+    ok('Abschnitt gewählt → Aktionen + Namen', await pg.evaluate("!!$id('sgSecDup') && document.querySelectorAll('#ovActions .sg-names button').length===6"))
+    b0=await pg.evaluate("[arr.bars, arrGroupClips(ARR_GROUPS[0].id).length]")
+    await pg.click('#sgSecDup'); await pg.wait_for_timeout(150)
+    r=await pg.evaluate("({bars:arr.bars, secs:arr.secs.map(x=>x.n+x.b).join(), n:arrGroupClips(ARR_GROUPS[0].id).length, last:Math.max(...(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]).map(c=>c.start)), sel:ovSec})")
+    ok('Kopie: Strophe doppelt, Song +16 Takte, Clips mit kopiert, später Clip verschoben', r['secs']=='Intro8,Strophe16,Strophe16,Refrain8' and r['bars']==b0[0]+16 and r['n']>b0[1] and r['last']==106 and r['sel']==2, r)
+    await pg.click('#hmToast button'); await pg.wait_for_timeout(150)
+    ok('Rückgängig stellt her', await pg.evaluate("[arr.bars, arrGroupClips(ARR_GROUPS[0].id).length]")==b0)
+    await pg.click('.sg-sec[data-i="0"]'); await pg.click('#sgSecGrow'); await pg.wait_for_timeout(100)
+    r=await pg.evaluate("({s:arr.secs.map(x=>x.n+x.b).join(), first:Math.min(...(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]).map(c=>c.start))})")
+    ok('+4 verlängert Intro, Clips danach rücken 4 Takte', r['s']=='Intro12,Strophe16,Refrain8' and r['first']==12, r)
+    await pg.click('#ovActions .sg-names button:nth-child(6)'); await pg.wait_for_timeout(100)
+    ok('Umbenennen über Namens-Chip', await pg.evaluate("arr.secs[0].n")=='Outro')
+    await pg.click('#sgSecDel'); await pg.wait_for_timeout(100)
+    r=await pg.evaluate("({s:arr.secs.map(x=>x.n+x.b).join(), first:Math.min(...(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]).map(c=>c.start))})")
+    ok('Abschnitt löschen: Inhalt weg, Rest rückt nach vorn', r['s']=='Strophe16,Refrain8' and r['first']==0, r)
+    # Loop im Scheduler
+    await pg.click('.sg-sec[data-i="1"]'); await pg.click('#sgSecLoop'); await pg.wait_for_timeout(100)
+    r=await pg.evaluate("({loop:arr.loop, btn:$id('sgLoop').classList.contains('on'), band:!!document.querySelector('.sg-loop'), start:seqStart(), next:seqNext(16*24-1), mid:seqNext(16*16+3)})")
+    ok('Loop Refrain: Start bei Takt 17, nach Ende zurück, Band + Taste an', r['loop']==[16,24] and r['btn'] and r['band'] and r['start']==256 and r['next']==256 and r['mid']==260, r)
+    await pg.click('#sgLoop'); ok('Loop-Taste schaltet aus', await pg.evaluate("arr.loop===null"))
+    # Clip-Aktionen: Muster wählen, Clip bearbeiten → gleiche Clips mit geändert
+    r=await pg.evaluate("""(()=>{ const g=ARR_GROUPS[0], t=arrGroupTracks(g.id)[0], c=arr.clips[t.id][2]; const L=arr.clips[t.id];
+      // ein Clip bekommt anderen Inhalt (Muster B)
+      L[1].steps=L[1].steps.map((v,i)=>i%5===0?VEL_NORMAL:0); ovSel={gid:g.id,start:L[0].start}; ovSec=null; ovRender();
+      return {letters:arrGroupClips(g.id).map(c=>c.letter).join(''), pat:document.querySelectorAll('#ovActions .sg-pat button').length}; })()""")
+    ok('Anderer Inhalt → Buchstabe B, Musterwahl A/B in der Leiste, Auswahlrahmen', 'B' in r['letters'] and r['pat']==2 and await pg.evaluate("!!document.querySelector('.sg-selbox')"), r)
+    await pg.click('#ovActions .sg-pat button:nth-child(2)'); await pg.wait_for_timeout(100)
+    ok('Muster B einsetzen', await pg.evaluate("arrGroupClips(ARR_GROUPS[0].id)[0].letter")=='B', await pg.evaluate("arrGroupClips(ARR_GROUPS[0].id).slice(0,3).map(c=>c.start+c.letter).join()"))
+    ok("Buchstaben bleiben stehen (übrige A bleiben A)", (await pg.evaluate("arrGroupClips(ARR_GROUPS[0].id).slice(1).map(c=>c.letter).join('')")).startswith("BA"))
+    await pg.click('#hmToast button'); await pg.wait_for_timeout(100)
+    nA=await pg.evaluate("arrGroupClips(ARR_GROUPS[0].id).filter(c=>c.letter==='A').length")
+    await pg.click('#ovEdit'); await pg.wait_for_timeout(300)
+    r=await pg.evaluate("({tab:tabPattern.classList.contains('open'), on:arr.enabled, twins:editClip&&editClip.twins.length, banner:$id('clipBanner').style.display})")
+    ok('Bearbeiten → Pattern-Tab, Banner, gleiche Clips gemerkt', r['tab'] and r['banner']=='flex' and r['twins']==nA-1, r)
+    await pg.evaluate("(()=>{ const t=arrGroupTracks(ARR_GROUPS[0].id)[0]; t.steps[3]=VEL_ACCENT; })()")
+    await pg.click('#cbSave'); await pg.wait_for_timeout(300)
+    r=await pg.evaluate("(()=>{ const t=arrGroupTracks(ARR_GROUPS[0].id)[0]; return {song:switchTabIsSong(), ch:arr.clips[t.id].filter(c=>c.steps[3]===VEL_ACCENT).length, on:arr.enabled}; })()")
+    ok('Zurückschreiben ändert alle gleichen Clips mit, zurück im Song', r['song'] and r['ch']==nA and r['on'], r)
+    await pg.click('#hmToast button'); await pg.wait_for_timeout(100)
+    ok('Rückgängig: nur dieser Clip geändert', await pg.evaluate("(t=>arr.clips[t.id].filter(c=>c.steps[3]===VEL_ACCENT).length)(arrGroupTracks(ARR_GROUPS[0].id)[0])")==1)
+    # Tabs schalten den Modus
+    await pg.click('#patternTabBtn'); await pg.wait_for_timeout(150); pon=await pg.evaluate("arr.enabled")
+    await pg.click('#songToggleBtn'); await pg.wait_for_timeout(150); son=await pg.evaluate("arr.enabled")
+    ok('Pattern-Tab spielt Pattern, Song-Tab den Song', (not pon) and son, [pon,son])
+    # Speichern/Laden mit Abschnitten, Songs-Sheet
+    await pg.click('#sgFiles'); await pg.wait_for_timeout(200)
+    ok('Ordner öffnet Songs-Sheet', await pg.evaluate("$id('sgSheet').classList.contains('open')"))
+    await pg.fill('#songNameInput','Langer Song'); await pg.click('#songSaveBtn'); await pg.wait_for_timeout(400)
+    sv=await pg.evaluate("({bars:arr.bars, secs:JSON.stringify(arr.secs), title:$id('ovTitle').textContent})")
+    await pg.evaluate("arr.clips={}; arr.secs=[]; arrFit(); ovRender()")
+    await pg.click('#songList .pattern-row .pload'); await pg.wait_for_timeout(500)
+    r=await pg.evaluate("({bars:arr.bars, secs:JSON.stringify(arr.secs), on:arr.enabled})")
+    ok('Song speichern und laden: Länge + Abschnitte zurück', r['bars']==sv['bars'] and r['secs']==sv['secs'] and r['on'] and 'Langer Song' in sv['title'], [sv,r])
+    await pg.click('#sgX'); await pg.wait_for_timeout(150)
+    # alter Song (fest 16 Takte, Clips bis Takt 8)
+    r=await pg.evaluate("""(()=>{ const d=songCollect('alt','alt'); d.arrangement={enabled:true,bars:16,clips:{bd:[{start:0,bars:8,steps:new Array(128).fill(0).map((v,i)=>i%4?0:VEL_NORMAL)}]}}; delete d.arrangement.secs;
+      songApply(d); return {bars:arr.bars, secs:arr.secs.length, n:document.querySelectorAll('.ar-tl .sg-clip').length}; })()""")
+    ok('Alter Song lädt (ohne Abschnitte, Länge = Inhalt)', r['bars']==8 and r['secs']==0 and r['n']>=1, r)
+    # Abspielkopf
+    await pg.evaluate("ovPlayhead(16*5+8)")
+    r=await pg.evaluate("(e=>({d:e.style.display, l:parseFloat(e.style.left)}))($id('sgPh'))")
+    ok('Abspielkopf steht bei Takt 6½', r['d']=='block' and abs(r['l']-(64+5.5*await pg.evaluate('sgW()')))<1, r)
+    await pg.screenshot(path=f'{OUT}/song.png')
+    # Seite passt aufs Handy: Aktionsleiste sichtbar
+    ok('Kein waagerechter Überlauf der Seite', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    ok('Keine JS-Fehler', not errs, errs)
+    await b.close()
+  print('\n'.join(r for r in res if r.startswith('FAIL')) or 'alle OK')
+  sys.exit(1 if any(r.startswith('FAIL') for r in res) else 0)
+asyncio.run(main())

@@ -722,22 +722,12 @@
   #songOverlay{ flex-direction:column; gap:10px; }
   #arrCard{ background:var(--panel); border-radius:8px; padding:10px 12px; display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
   .arr-head{ display:flex; align-items:center; justify-content:space-between; font-size:11px; letter-spacing:.1em; color:var(--blue-2); font-weight:700; }
-  #arrToggle{ min-width:64px; min-height:36px; border-radius:8px; border:1px solid rgba(63,169,255,.45); background:var(--panel-inset); color:var(--dim); font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; }
-  #arrToggle.on{ background:var(--blue); color:#04121e; border-color:var(--blue); }
   .arr-seg{ display:flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,.12); }
   .arr-seg button{ flex:1; min-height:36px; border:0; background:var(--panel-inset); color:var(--dim); font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; }
   .arr-seg button.on{ background:rgba(63,169,255,.2); color:var(--blue-2); }
-  .ar-row{ display:grid; grid-template-columns:84px 1fr; gap:6px; align-items:center; margin-bottom:6px; }
-  .ar-lab{ display:flex; flex-direction:column; gap:3px; font-size:11px; font-weight:700; color:var(--white); }
   .ar-ms{ display:flex; gap:3px; }
   .ar-ms button{ width:24px; height:22px; border-radius:5px; border:1px solid rgba(255,255,255,.14); background:var(--panel-inset); color:var(--dim); font-size:11px; font-weight:700; padding:0; cursor:pointer; }
   .ar-ms button.on.m{ background:var(--blue); color:#04121e; border-color:var(--blue); } .ar-ms button.on.s{ background:#ffc247; color:#2a1a00; border-color:#ffc247; }
-  .ar-tl{ display:grid; gap:2px; height:44px; }
-  .ar-cell{ border-radius:3px; background:#0b0c0f; cursor:pointer; position:relative; overflow:hidden; }
-  .ar-cell.f{ background:rgba(63,169,255,.18); box-shadow:inset 0 0 0 1px rgba(63,169,255,.45); }
-  .ar-cell.ph{ outline:2px solid rgba(255,255,255,.75); outline-offset:-2px; z-index:1; }
-  .ar-cell svg{ position:absolute; inset:3px 2px; width:calc(100% - 4px); height:calc(100% - 6px); }
-  .ar-rl{ display:grid; gap:2px; margin:0 0 4px 90px; } .ar-rl span{ font:11px 'JetBrains Mono',monospace; color:var(--dim); text-align:center; }
   .ar-save{ display:flex; gap:6px; }
   #songNameInput{ flex:1; min-width:0; background:var(--panel-inset); border:1px solid rgba(255,255,255,.12); border-radius:6px; padding:8px 9px; color:var(--white); font-family:'Rajdhani',sans-serif; font-size:13px; }
   #songNameInput::placeholder{ color:var(--dim); }
@@ -748,11 +738,6 @@
   #clipBanner{ position:sticky; top:0; z-index:30; align-items:center; gap:8px; flex-wrap:wrap; background:#0c1e2e; border:1px solid rgba(63,169,255,.5); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--blue-2); }
   #clipBanner span{ flex:1; min-width:150px; } #clipBanner small{ display:block; font-size:11px; color:var(--dim); margin-top:2px; }
   #clipBanner button{ min-height:36px; padding:0 10px; border-radius:7px; border:1px solid rgba(63,169,255,.45); background:rgba(63,169,255,.14); color:var(--blue-2); font-family:inherit; font-weight:700; font-size:11px; cursor:pointer; }
-  #ovActions{ align-items:center; gap:6px; background:var(--panel-inset); border-radius:8px; padding:6px 8px; }
-  #ovActName{ flex:1; font-size:11px; font-weight:700; color:var(--blue-2); }
-  #ovActions button{ min-height:36px; padding:0 9px; border-radius:7px; border:1px solid rgba(255,255,255,.14); background:var(--panel); color:var(--blue-2); font-family:inherit; font-weight:700; font-size:11px; cursor:pointer; }
-  #ovDel{ color:#ff9d7a !important; }
-  .ar-cell.sel{ box-shadow:inset 0 0 0 2px var(--blue-2); background:rgba(63,169,255,.32); }
   #beatTabs{ display:flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,.12); flex-shrink:0; }
   #beatTabs button{ flex:1; min-height:38px; border:0; background:var(--panel); color:var(--dim); font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; }
   #beatTabs button.on{ background:rgba(63,169,255,.2); color:var(--blue-2); }
@@ -1913,3 +1898,56 @@ html,body{min-height:100%;height:100%;}
 .mi-menu button small{margin-left:auto;font:600 12px 'Rajdhani',sans-serif;color:var(--dim)}
 .toolrow[hidden]{display:none}
 .mi-wake{border-radius:8px;border:1px solid rgba(255,194,71,.4);background:rgba(255,194,71,.1);color:#ffc247;font-size:13px;padding:8px 10px}
+
+/* ---- Song-Übersicht (#103): Zeitleiste, Abschnitte, Aktionsleiste ---- */
+#arrCard{padding:8px 0 0;gap:6px;overflow:hidden}
+.sg-top{display:flex;align-items:center;gap:6px;padding:0 8px}
+.sg-top .ib{width:40px;height:40px;border-radius:9px;flex:none} .sg-top .ib:disabled{opacity:.35}
+.sg-top .ib.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
+.sg-lcd{flex:1;min-width:0;background:var(--lcd-bg);border:1px solid #1b2733;border-radius:6px;padding:3px 8px;font-family:'VT323',monospace;color:var(--lcd-fg);font-size:19px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-lcd small{display:block;font:600 11px 'JetBrains Mono',monospace;color:#3d86bf;letter-spacing:.02em}
+#sgMini{display:flex;gap:2px;margin:0 8px;height:28px}
+.sg-mp{min-width:0;border-radius:5px;border:1px solid #2c3d52;background:#1d2733;color:var(--blue-2);font:700 11px 'Rajdhani',sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;padding:0 2px;cursor:pointer}
+.sg-mp.on{background:var(--blue);color:#04121e;border-color:var(--blue)} .sg-mp.rest{background:transparent;border-style:dashed;border-color:#262a33}
+#ovRows{display:flex;flex-direction:column}
+.sg-tl{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.sg-w{position:relative}
+.sg-lab,.ar-lab{position:sticky;left:0;z-index:5;width:64px;flex:none;background:var(--panel);border-right:1px solid #22252d;display:flex;flex-direction:column;justify-content:center;padding-left:8px}
+.sg-ruler,.sg-secs{display:flex;height:22px;border-bottom:1px solid #22252d}
+.sg-secs{height:26px}
+.sg-ruler .sg-lab,.sg-secs .sg-lab{font:700 11px 'JetBrains Mono',monospace;color:var(--dim);letter-spacing:.08em}
+.sg-lane{position:relative;flex:none;background:repeating-linear-gradient(90deg,#20232b 0 1px,transparent 1px calc(var(--bw)*4))}
+.sg-ruler .sg-lane span{position:absolute;top:3px;font:600 11px 'JetBrains Mono',monospace;color:var(--dim);padding-left:3px}
+.sg-loop{position:absolute;top:0;bottom:0;background:rgba(63,169,255,.18);border-left:2px solid var(--blue);border-right:2px solid var(--blue)}
+.sg-sec{position:absolute;top:3px;bottom:3px;border-radius:4px;border:1px solid #2c3d52;background:#1d2733;color:var(--blue-2);font:700 11px 'Rajdhani',sans-serif;letter-spacing:.04em;white-space:nowrap;overflow:hidden;padding:0 4px;text-align:left;cursor:pointer}
+.sg-sec.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
+.sg-sec.add{width:auto;min-width:26px;border-style:dashed;border-color:#3a4250;background:transparent;color:var(--metal);text-align:center}
+.ar-row{display:flex;height:46px;border-bottom:1px solid #1b1d23;margin:0}
+.ar-lab{font-size:11px;font-weight:700;color:var(--white);gap:3px}
+.ar-lab>span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52px}
+.ar-ms{display:flex;gap:3px}
+.ar-ms button{width:24px;height:19px;border-radius:4px;border:1px solid rgba(255,255,255,.14);background:var(--panel-inset);color:var(--dim);font-size:11px;line-height:1;font-weight:700;padding:0;cursor:pointer}
+.ar-ms button.on.m{background:var(--blue);color:#04121e;border-color:var(--blue)} .ar-ms button.on.s{background:#ffc247;color:#2a1a00;border-color:#ffc247}
+.ar-tl{position:relative;flex:none;cursor:pointer;background:repeating-linear-gradient(90deg,#1a1c22 0 1px,transparent 1px var(--bw)),repeating-linear-gradient(90deg,#262a33 0 1px,transparent 1px calc(var(--bw)*4))}
+.sg-clip{position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(var(--c),.18);box-shadow:inset 0 0 0 1px rgba(var(--c),.5);overflow:hidden}
+.sg-selbox{position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(var(--c),.3);box-shadow:inset 0 0 0 2px #fff;pointer-events:none;z-index:2}
+.sg-clip .rep{position:absolute;top:3px;bottom:3px;width:1px;background:rgba(var(--c),.45)}
+.sg-clip.insec{box-shadow:inset 0 0 0 2px rgba(var(--c),.95)}
+.sg-clip em{position:absolute;left:4px;top:1px;font:700 11px 'JetBrains Mono',monospace;font-style:normal;color:rgb(var(--c));text-shadow:0 0 3px #000;z-index:1}
+.sg-clip svg{position:absolute;left:2px;bottom:3px;width:calc(100% - 4px);height:18px;fill:rgb(var(--c));opacity:.8}
+.sg-end{position:absolute;top:22px;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.18);pointer-events:none}
+.sg-ph{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.85);z-index:4;pointer-events:none;display:none}
+#ovRows .ov-add{margin:8px;width:auto;align-self:stretch}
+#ovActions{position:sticky;bottom:0;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;background:#101116;border-top:1px solid #22252d;min-height:58px}
+#ovActions button{height:40px;min-width:40px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:var(--panel);color:var(--blue-2);font:700 11px 'Rajdhani',sans-serif;letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 6px;cursor:pointer}
+#ovActions button .uic{width:17px;height:17px}
+#ovActions button.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
+#ovActions button.del{color:#ff9d7a}
+.sg-nm{flex:1;min-width:90px;font:700 12px 'Rajdhani',sans-serif;letter-spacing:.04em;color:var(--metal);line-height:1.15}
+.sg-nm small{display:block;font:500 11px 'JetBrains Mono',monospace;color:var(--dim)}
+.sg-pat{display:flex;gap:3px} #ovActions .sg-pat button{min-width:30px;font:700 12px 'JetBrains Mono',monospace}
+.sg-names{flex-basis:100%;display:flex;gap:4px;overflow-x:auto}
+#ovActions .sg-names button{height:30px;flex:none;padding:0 10px;border-radius:15px;font-size:12px}
+.sg-hint{font-size:12px;color:var(--dim);padding:0 4px}
+#sgSheet .ar-save{margin-bottom:8px} #sgSheet #songList{margin-top:6px}
+.sg-help{margin:12px 0 4px;padding-left:18px;font-size:12px;color:var(--dim);line-height:1.4} .sg-help b{color:var(--metal)}

@@ -40,7 +40,7 @@ function visualLoop(){
   if(due){
     const ev=scheduledSteps.shift();
     modVisAbs=ev.abs; updateAutoVisual();
-    if(arrOn() && switchTabIsSong()) ovPlayhead(Math.floor(ev.step/16));
+    if(arrOn() && switchTabIsSong()) ovPlayhead(ev.step);
     const dstep=arrOn() ? ev.step%PATTERN_LENGTH : ev.step;
     if(dstep!==lastDisplayStep){
       const page=Math.floor(dstep/16), rel=dstep%16;
