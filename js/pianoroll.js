@@ -379,19 +379,19 @@ $id('prMini').addEventListener('pointermove',e=>{
 // Klang der Live-Stimmen: über trInst(tr).live bzw. liveAcidOff in js/events.js (Engine)
 function prFlushSust(){ prSust.splice(0).forEach(h=>h.rel()); }
 function prKbReleaseAll(){ Array.from(prLive.keys()).forEach(id=>prRelease(id)); prFlushSust(); }
-// Position des Sequencers in Steps (gebrochen) für Rec
-function prStepPos(){ const L=seqLength(); const p=currentStep-(nextNoteTime-audioCtx.currentTime)/stepDuration(); return ((p%L)+L)%L; }
-function prRecStart(tr,n,vel){
+// Position des Sequencers in Steps (gebrochen) für Rec; lag = Sekunden zurück (Ausgleich beim Einspielen mit MIDI-Keyboard, #73)
+function prStepPos(lag){ const L=seqLength(); const p=currentStep-(nextNoteTime-audioCtx.currentTime+(lag||0))/stepDuration(); return ((p%L)+L)%L; }
+function prRecStart(tr,n,vel,lag){
   if(!prRec || !isPlaying || arrOn()) return null;
   if(hmConvert(tr)) prRecSnap=true;
   if(!prRecSnap){ taSnapshot(); prRecSnap=true; }
-  const s=Math.round(prStepPos())%PATTERN_LENGTH;
+  const s=Math.round(prStepPos(lag))%PATTERN_LENGTH;
   tr.events = isPoly(tr) ? tr.events.filter(e=>!(e.s===s && e.n===n)) : tr.events.filter(e=>!(e.s<=s && s<e.s+e.l));
   const ev={s,n,l:1,v:Math.max(0.1,Math.min(1,vel)),a:false,sl:false}; tr.events.push(ev); evTouch(tr); refreshTrackStepVisuals(tr);
-  return {ev,t0:prStepPos(),tr};
+  return {ev,t0:prStepPos(lag),tr};
 }
-function prRecEnd(rc){
-  if(!rc) return; const L=seqLength(); let d=prStepPos()-rc.t0; if(d<0) d+=L;
+function prRecEnd(rc,lag){
+  if(!rc) return; const L=seqLength(); let d=prStepPos(lag)-rc.t0; if(d<0) d+=L;
   rc.ev.l=Math.max(1,Math.min(PATTERN_LENGTH-rc.ev.s,Math.round(d))); evTouch(rc.tr); refreshTrackStepVisuals(rc.tr);
 }
 function prKeyAt(x,y){ const e=document.elementFromPoint(x,y); return (e && e.dataset && e.dataset.n!==undefined && e.closest('#prKb')) ? e : null; }

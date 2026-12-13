@@ -1859,3 +1859,57 @@ html,body{min-height:100%;height:100%;}
 #seFor{font:700 12px 'JetBrains Mono',monospace;color:#7cffb2;border:1px solid rgba(124,255,178,.4);background:rgba(124,255,178,.08);border-radius:6px;padding:3px 7px;margin-left:8px;white-space:nowrap;vertical-align:3px;letter-spacing:0}
 #seFor[hidden]{display:none}
 #sampleEditorOverlay:not(.mode-slice) #seAssignLabel,#sampleEditorOverlay:not(.mode-slice) #seAssignRow,#sampleEditorOverlay:not(.mode-slice) #sePadGrid{display:none!important}
+/* MIDI-Keyboard (#73, Teilung #79, Mockup docs/mockups/issue-79.html B) */
+#settingsBtn{position:relative}
+.midi-led{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:#3a4250;transition:background .25s,box-shadow .25s;pointer-events:none}
+.midi-led.on{background:#3fa9ff;box-shadow:0 0 6px rgba(63,169,255,.8)}
+.midi-led.hit{background:#d6f0ff;box-shadow:0 0 12px #8fd4ff;transition:none}
+#midiSheet{max-height:94vh;overflow:auto}
+#midiSheet .sh .tun-t{flex:1;margin-left:10px}
+#midiSheet .shx{display:flex;align-items:center;justify-content:center;padding:0} #midiSheet .shx .uic{width:20px;height:20px}
+#midiBody{display:flex;flex-direction:column;gap:8px}
+#midiBody .pr-orow{min-height:48px}
+#midiBody .am-seg{margin:0;flex:none} #midiBody .am-seg button{min-width:52px}
+#midiBody .dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.mi-dev{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+.mi-dev>i{width:9px;height:9px;border-radius:50%;background:#3a4250;flex:none}
+.mi-dev.ok>i{background:#3fa9ff;box-shadow:0 0 6px rgba(63,169,255,.8)}
+.mi-dev b{font-size:15px;display:block}.mi-dev span{font-size:12px;color:var(--dim)}
+.mi-tr{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--dim)}
+.mi-tr b{color:var(--white);font-size:15px;display:flex;align-items:center;gap:6px}
+.mi-strip{position:relative;height:58px;border-radius:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);overflow:hidden;touch-action:none;cursor:pointer;flex:none}
+.mi-strip i{position:absolute;top:0;bottom:0;opacity:.85}
+.mi-strip i.w{border-right:1px solid #05070a}
+.mi-strip i.b{bottom:42%;background:#05070a;z-index:1;border-radius:0 0 2px 2px;opacity:1}
+.mi-strip i.hit{opacity:1;filter:brightness(1.8)}
+.mi-strip .cut{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--white);z-index:3;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.mi-strip .cut b{position:absolute;bottom:2px;left:-22px;width:44px;text-align:center;font:400 17px 'VT323',monospace;color:#04070a;background:var(--white);border-radius:4px;line-height:16px}
+.mi-strip .lb{position:absolute;top:3px;font:700 11px 'JetBrains Mono',monospace;letter-spacing:.06em;z-index:2;color:#04070a;padding:0 4px;border-radius:3px}
+.mi-strip .c{position:absolute;bottom:2px;font:11px 'JetBrains Mono',monospace;color:#04070a;z-index:2;opacity:.7;pointer-events:none}
+.mi-cut{display:flex;align-items:center;gap:6px}
+#midiBody .ib{width:44px;height:44px;border-radius:8px}
+.mi-lcd{flex:1;min-width:0;min-height:44px;border-radius:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);display:flex;align-items:center;justify-content:center;gap:8px;font:400 22px 'VT323',monospace;color:var(--lcd-fg);white-space:nowrap}
+.mi-lcd small{font:600 12px 'Rajdhani',sans-serif;color:var(--dim)}
+.mi-learn{flex:1;min-width:0;min-height:44px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 13px 'Rajdhani',sans-serif;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;padding:0 6px}
+.mi-learn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mi-learn.wait{background:var(--blue);color:#04070a;animation:miPl 1s infinite} @keyframes miPl{50%{opacity:.6}}
+.mi-zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.mi-zone{min-width:0;border-radius:10px;background:#0b0b0f;border:1px solid rgba(255,255,255,.08);border-top:3px solid var(--zc,#3fa9ff);padding:8px;display:flex;flex-direction:column;gap:6px}
+.mi-zone .zh{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between;align-items:center}
+.mi-zone .led{width:8px;height:8px;border-radius:50%;background:#2a303a}
+.mi-zone .led.hit{background:var(--zc);box-shadow:0 0 8px var(--zc)}
+.mi-tsel{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);border-radius:8px;padding:4px 8px;color:var(--lcd-fg);font:400 21px 'VT323',monospace;text-align:left;cursor:pointer;line-height:1}
+.mi-tsel span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mi-tsel small{display:block;font:600 11px 'Rajdhani',sans-serif;color:var(--dim);margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+.mi-tsel svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.mi-tsel.fol{border-style:dashed;cursor:default}
+.mi-oct{display:flex;align-items:center;gap:4px}
+#midiBody .mi-oct .ib{width:40px;height:40px}
+.mi-oct b{flex:1;min-width:0;white-space:nowrap;text-align:center;font:400 18px 'VT323',monospace;color:var(--lcd-fg);font-weight:400}
+.mi-oct b.def{color:var(--dim)}
+.mi-menu{background:#04070a;border:1px solid rgba(63,169,255,.5);border-radius:8px;overflow:hidden}
+.mi-menu button{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:4px 12px;background:none;border:0;border-bottom:1px solid rgba(63,169,255,.12);color:var(--lcd-fg);font:400 21px 'VT323',monospace;text-align:left;cursor:pointer}
+.mi-menu button.cur{background:rgba(63,169,255,.14)}
+.mi-menu button small{margin-left:auto;font:600 12px 'Rajdhani',sans-serif;color:var(--dim)}
+.toolrow[hidden]{display:none}
+.mi-wake{border-radius:8px;border:1px solid rgba(255,194,71,.4);background:rgba(255,194,71,.1);color:#ffc247;font-size:13px;padding:8px 10px}

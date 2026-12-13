@@ -20,5 +20,10 @@ const dtOfRow=id=>ROW_DT[id]||DRUM_TRACKS[0];
 // (drumSet.voices), behalten ihn beim Kit-Wechsel; tr.xb = Ersatz-Stimme/Vorlage, falls keiner gesetzt ist.
 const rowIsX=id=>/^x\d+(_\d+)?$/.test(id);
 
+// Engine-Ereignisse an die Oberfläche (Architektur-Regel 4, DECISIONS.md): engineOn(name,fn), Engine ruft engineEmit(name,…)
+const ENGINE_HOOKS={};
+function engineOn(ev,fn){ (ENGINE_HOOKS[ev]=ENGINE_HOOKS[ev]||[]).push(fn); }
+function engineEmit(ev,...a){ const l=ENGINE_HOOKS[ev]; if(l) for(const f of l) f(...a); }
+
 // Kurzform für document.getElementById (wird schon beim Laden gebraucht, daher hier)
 function $id(id){ return document.getElementById(id); }
