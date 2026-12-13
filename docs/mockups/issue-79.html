@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mockup #79 – Keyboard teilen (links Samples, rechts Melodie)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #79. Baut auf dem Plan aus #73 auf (MIDI-Keyboard, Mockup issue-73.html), das es in der App noch nicht gibt.
+   „Aktuell“ = MIDI-Bereich wie in #73 geplant; Varianten A/B = zusätzlich „Tastatur teilen“. Spielbar mit der Mockup-Tastatur
+   unten (Maus/Finger, Computertasten A W S E D F T G Z H U J K, Oktave Y/X) und echtem MIDI-Keyboard (Chrome/Android). */
+:root{color-scheme:dark;--bg:#050507;--panel:#16161c;--panel-inset:#0b0b0f;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;
+  --lcd-bg:#04070a;--lcd-fg:#5fc2ff;--neu:#8be86a;--chg:#c792ff;--mono:'JetBrains Mono',ui-monospace,monospace;
+  --acid:#ff8a3d;--cosmic:#b98bff;--keys:#ffd84a;--smp:#5fdc8a;--drums:#3fa9ff;--perc:#3fe0d0}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--white);font:500 15px/1.35 'Rajdhani',system-ui,sans-serif}
+body{padding:12px 16px 150px;max-width:520px;margin:0 auto;overflow-x:hidden}
+button{font-family:inherit}
+h1{font-size:19px;margin:0 0 2px}.sub{color:var(--dim);font-size:13.5px;margin:0 0 10px}
+/* Mockup-Leiste (gehört nicht zur App) */
+.mk{background:#0b0f15;border:1px solid #1d2733;border-radius:12px;padding:10px;margin-bottom:12px}
+.vt{display:flex;gap:6px}
+.vt button{flex:1;min-height:42px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13px;cursor:pointer;line-height:1.1}
+.vt button small{display:block;font-weight:500;font-size:11px}
+.vt button.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.mkrow{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+.chip{min-height:36px;padding:0 11px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.chip svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2}
+.legend{font-size:12px;color:var(--dim);display:flex;gap:10px}
+.legend i{display:inline-block;width:14px;height:10px;border:2px dashed var(--neu);border-radius:3px;margin-right:4px;vertical-align:-1px}
+.legend i.c{border-color:var(--chg)}
+/* App: Sheet (wie .sheet in css/app.css, hier fest stehend) */
+.sheet{background:#0f1015;border:1px solid rgba(63,169,255,.4);border-radius:16px;padding:14px 16px 18px;display:flex;flex-direction:column;gap:6px}
+.sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;margin-bottom:4px}
+.shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px}
+.uic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.grp{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:10px 0 0}
+.orow{display:flex;align-items:center;gap:10px;min-height:48px}
+.orow .tx{flex:1;min-width:0}.orow .tx b{display:block;font-size:15px}.orow .tx span{font-size:12px;color:var(--dim)}
+.am-seg{display:flex;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.am-seg button{flex:1;min-height:38px;min-width:52px;border:0;background:var(--panel-inset);color:var(--dim);font-weight:700;font-size:12px;cursor:pointer}
+.am-seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+.am-seg button.on{background:rgba(63,169,255,.2);color:var(--blue-2)}
+.dev{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.06)}
+.dev i{width:9px;height:9px;border-radius:50%;background:#3a4250;flex:none}
+.dev.ok i{background:var(--blue);box-shadow:0 0 6px rgba(63,169,255,.8)}
+.dev b{font-size:15px;display:block}.dev span{font-size:12px;color:var(--dim)}
+.trow{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14px;color:var(--dim)}
+.trow b{color:var(--white);font-size:15px;display:flex;align-items:center;gap:6px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
+.srow{display:grid;grid-template-columns:64px 1fr 56px;align-items:center;gap:8px;min-height:44px}
+.srow label{font-size:14px;color:var(--dim)} .srow input{accent-color:var(--blue);height:36px;width:100%}
+.srow b{font-family:'VT323',monospace;font-size:20px;color:var(--lcd-fg);text-align:right;font-weight:400}
+.hl{font-size:12px;color:var(--dim);text-align:center}
+/* NEU: Teilen */
+.strip{position:relative;height:58px;border-radius:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);overflow:hidden;touch-action:none;cursor:pointer}
+.strip i{position:absolute;top:0;bottom:0}
+.strip i.w{border-right:1px solid #05070a}
+.strip i.b{bottom:42%;background:#05070a;z-index:1;border-radius:0 0 2px 2px}
+.strip i.hit{filter:brightness(1.8)}
+.strip .cut{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--white);z-index:3;box-shadow:0 0 8px rgba(255,255,255,.6)}
+.strip .cut b{position:absolute;bottom:2px;left:-22px;width:44px;text-align:center;font:400 17px 'VT323',monospace;color:#04070a;background:var(--white);border-radius:4px;line-height:16px}
+.strip .lbl{position:absolute;top:3px;font:700 10px var(--mono);letter-spacing:.06em;z-index:2;color:#04070a;padding:0 4px;border-radius:3px}
+.strip .c{position:absolute;bottom:2px;font:10px var(--mono);color:#04070a;z-index:2;opacity:.7}
+.cutrow{display:flex;align-items:center;gap:6px}
+.ib{width:44px;height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lcd{flex:1;min-height:44px;border-radius:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);display:flex;align-items:center;justify-content:center;gap:8px;font:400 22px 'VT323',monospace;color:var(--lcd-fg)}
+.lcd small{font:600 12px 'Rajdhani';color:var(--dim)}
+.learn{flex:1;min-height:44px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 13px 'Rajdhani';display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}
+.learn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.learn.wait{background:var(--blue);color:#04070a;animation:pl 1s infinite}
+@keyframes pl{50%{opacity:.6}}
+.zones{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.zone{min-width:0;border-radius:10px;background:var(--panel-inset);border:1px solid rgba(255,255,255,.08);padding:8px;display:flex;flex-direction:column;gap:6px;border-top:3px solid var(--zc,#3fa9ff);position:relative}
+.zone .zh{font:700 11px 'Rajdhani';letter-spacing:.12em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+.zone .zh .led{width:8px;height:8px;border-radius:50%;background:#2a303a}
+.zone .zh .led.hit{background:var(--zc);box-shadow:0 0 8px var(--zc)}
+.tsel{width:100%;min-height:48px;display:flex;align-items:center;gap:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.25);border-radius:8px;padding:4px 8px;color:var(--lcd-fg);font:400 21px 'VT323',monospace;text-align:left;cursor:pointer;line-height:1}
+.tsel span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tsel small{display:block;font:600 11px 'Rajdhani';color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tsel svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;flex:none}
+.tsel.fol{border-style:dashed;cursor:default}
+.oct{display:flex;align-items:center;gap:4px}
+.oct .ib{width:40px;height:40px}
+.oct b{flex:1;min-width:0;white-space:nowrap;text-align:center;font:400 18px 'VT323',monospace;color:var(--lcd-fg)}
+.oct b.def{color:var(--dim)}
+.menu{display:none;position:absolute;left:6px;right:6px;top:48px;z-index:20;background:#04070a;border:1px solid rgba(63,169,255,.4);border-radius:8px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.6)}
+.menu.open{display:block}
+.menu button{width:100%;min-height:46px;display:flex;align-items:center;gap:8px;padding:4px 10px;background:none;border:0;border-bottom:1px solid rgba(63,169,255,.12);color:var(--lcd-fg);font:400 20px 'VT323',monospace;text-align:left;cursor:pointer}
+.menu button.cur{background:var(--lcd-fg);color:#04070a}
+.menu button small{font:600 11px 'Rajdhani';color:var(--dim);margin-left:auto}
+/* Markierung neu / geändert */
+.mark .neu,.mark .chg{position:relative;outline:2px dashed var(--neu);outline-offset:3px;border-radius:8px}
+.mark .chg{outline-color:var(--chg)}
+.mark .neu::after,.mark .chg::after{content:'NEU';position:absolute;top:-11px;right:6px;font:700 10px var(--mono);letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:var(--neu);color:#0b1a05;z-index:5}
+.mark .chg::after{content:'GEÄNDERT';background:var(--chg);color:#1a0b2a}
+.hide{display:none!important}
+.diff{margin-top:14px;font-size:14px;color:var(--metal)}
+.diff ul{padding-left:18px;margin:6px 0}.diff li{margin:4px 0}
+.diff .n{color:var(--neu);font-weight:700}.diff .c{color:var(--chg);font-weight:700}
+.diff h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:14px 0 4px}
+/* Mockup-Tastatur (steht für das angeschlossene Keyboard) */
+#kbd{position:fixed;left:0;right:0;bottom:0;height:118px;z-index:50;display:flex;align-items:stretch;gap:6px;padding:22px 8px calc(8px + env(safe-area-inset-bottom,0px));background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-top:1px dashed rgba(63,169,255,.45)}
+#kbd .oc{display:flex;flex-direction:column;gap:4px;width:34px}
+#kbd .oc button{flex:1;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);color:var(--blue-2);font:700 14px var(--mono);cursor:pointer;padding:0}
+#keys{position:relative;flex:1;touch-action:none;user-select:none}
+#keys i{position:absolute;top:0;border-radius:0 0 4px 4px;cursor:pointer}
+#keys i.w{height:100%;background:#d9dde4;border:1px solid #0b0e13;border-bottom:5px solid var(--zc,#d9dde4)}
+#keys i.b{height:58%;background:#151a22;border:1px solid #000;z-index:1;border-bottom:4px solid var(--zc,#151a22)}
+#keys i.dn{background:var(--zc,var(--blue))!important}
+#keys .lb{position:absolute;bottom:8px;font:700 10px var(--mono);color:#4a5160;pointer-events:none;z-index:2}
+#kbTag{position:absolute;left:10px;right:10px;top:4px;font:700 10px var(--mono);color:var(--blue-2);display:flex;justify-content:space-between}
+</style>
+</head>
+<body class="mark">
+<h1>Keyboard teilen <span style="color:var(--dim);font-weight:500">#79</span></h1>
+<p class="sub">Links Samples, rechts Melodie – ein Keyboard spielt zwei Spuren. Baut auf #73 (MIDI-Keyboard) auf.</p>
+
+<div class="mk">
+  <div class="vt" id="vt">
+    <button data-v="cur">Aktuell<small>#73-Plan</small></button>
+    <button data-v="A" class="on">Neu A<small>beide Seiten fest</small></button>
+    <button data-v="B">Neu B<small>rechts folgt</small></button>
+  </div>
+  <div class="mkrow">
+    <div class="chip on" id="markBtn" role="switch"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg>Neues markieren</div>
+    <div class="legend"><span><i></i>neu</span><span><i class="c"></i>geändert</span></div>
+  </div>
+  <div class="mkrow" id="selRow" style="font-size:13px;color:var(--metal)">Gewählte Spur in der App (für B):
+    <span class="chips" id="selChips" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
+</div>
+
+<!-- App: Einstellungen → Werkzeuge → MIDI-Keyboard -->
+<div class="sheet">
+  <div class="sh chg" id="shHead"><button class="shx" aria-label="Zurück zu den Einstellungen"><svg class="uic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span>MIDI-Keyboard</span><button class="shx" aria-label="Schließen">✕</button></div>
+  <div class="orow"><div class="tx"><b>Keyboard verwenden</b><span>USB-Kabel (OTG) oder Bluetooth</span></div><div class="am-seg" id="useSeg"><button>AUS</button><button class="on">AN</button></div></div>
+  <div id="devs"></div>
+
+  <!-- aktuell (#73): eine Spur -->
+  <div class="trow chg" id="oneRow">Spielt <b id="oneName"></b>&nbsp;= gewählte Spur</div>
+
+  <!-- NEU: Teilen -->
+  <div class="grp">Tastatur teilen</div>
+  <div class="orow neu" id="splitRow"><div class="tx"><b>Zwei Bereiche</b><span>links und rechts je eine Spur</span></div><div class="am-seg" id="splitSeg"><button>AUS</button><button class="on">AN</button></div></div>
+  <div id="splitBody" style="display:flex;flex-direction:column;gap:8px">
+    <div class="strip neu" id="strip" aria-label="Teilungspunkt (antippen oder ziehen)"></div>
+    <div class="cutrow neu" id="cutRow">
+      <button class="ib" id="cutL" aria-label="Teilung einen Halbton tiefer"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="lcd" id="cutLcd"></div>
+      <button class="ib" id="cutR" aria-label="Teilung einen Halbton höher"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="learn" id="learn"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 6v7M12 6v7M16 6v7"/><circle cx="12" cy="3" r="1" fill="currentColor"/></svg><span id="learnTx">Taste drücken</span></button>
+    </div>
+    <div class="zones neu" id="zones">
+      <div class="zone" id="zL"><div class="zh"><span>Links</span><i class="led"></i></div>
+        <button class="tsel" data-z="L"></button><div class="menu" data-m="L"></div>
+        <div class="oct"><button class="ib" data-o="L-1" aria-label="Oktave tiefer"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><b data-ov="L"></b><button class="ib" data-o="L1" aria-label="Oktave höher"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>
+      </div>
+      <div class="zone" id="zR"><div class="zh"><span>Rechts</span><i class="led"></i></div>
+        <button class="tsel" data-z="R"></button><div class="menu" data-m="R"></div>
+        <div class="oct"><button class="ib" data-o="R-1" aria-label="Oktave tiefer"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button><b data-ov="R"></b><button class="ib" data-o="R1" aria-label="Oktave höher"><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg></button></div>
+      </div>
+    </div>
+    <div class="hl neu" id="splitHl"></div>
+  </div>
+
+  <div class="grp">Einspielen</div>
+  <div class="srow"><label>Ausgleich</label><input type="range" min="0" max="200" step="5" value="70" id="lat"><b id="latV">70 ms</b></div>
+  <div class="hl">Beim Einspielen rücken Noten um diese Zeit nach vorn. Testgerät ≈ 70 ms.</div>
+</div>
+
+<div class="diff" id="diff"></div>
+
+<div id="kbd">
+  <span id="kbTag"><span>MOCKUP-TASTATUR (steht fürs Keyboard)</span><span id="kbOct"></span></span>
+  <div class="oc"><button data-ko="1" aria-label="Tastatur-Oktave höher">+</button><button data-ko="-1" aria-label="Tastatur-Oktave tiefer">−</button></div>
+  <div id="keys"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const NN=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','H'];
+const nm=m=>NN[m%12]+(Math.floor(m/12)-1);
+// Spuren wie in einem Beat mit Sampler-Spur (Tastenbelegung aus #76)
+const TR=[
+  {id:'smp',name:'STÜCKE',sub:'Sampler · Tastenbelegung',c:'var(--smp)',k:'smp'},
+  {id:'drums',name:'DRUMS',sub:'GM-Belegung',c:'var(--drums)',k:'drum'},
+  {id:'perc',name:'PERC',sub:'GM-Belegung',c:'var(--perc)',k:'drum'},
+  {id:'acid',name:'ACID',sub:'einstimmig',c:'var(--acid)',k:'acid'},
+  {id:'cosmic',name:'COSMIC',sub:'Fläche',c:'var(--cosmic)',k:'cosmic'},
+  {id:'piano',name:'KEYS',sub:'Piano',c:'var(--keys)',k:'keys'}];
+const S={v:'A',use:true,split:true,cut:60,learn:false,z:{L:{t:'smp',o:0},R:{t:'piano',o:0}},sel:'cosmic',kOct:3};
+const tr=id=>TR.find(t=>t.id===id);
+const zoneTr=z=> (z==='R' && S.v==='B') ? tr(S.sel) : tr(S.z[z].t);
+const cssv=c=>getComputedStyle(document.body).getPropertyValue(c.slice(4,-1)).trim();
+
+function render(){
+  const cur=S.v==='cur', sp=!cur && S.split && S.use;
+  document.querySelectorAll('#vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
+  $('selRow').classList.toggle('hide',S.v!=='B');
+  $('selChips').innerHTML=TR.map(t=>'<button class="chip'+(t.id===S.sel?' on':'')+'" data-sel="'+t.id+'"><i class="dot" style="background:'+t.c+'"></i>'+t.name+'</button>').join('');
+  [...$('useSeg').children].forEach((b,i)=>b.classList.toggle('on',(i===1)===S.use));
+  $('devs').innerHTML=S.use?'<div class="dev ok"><i></i><div><b>'+(midiName||'Mockup-Tastatur')+'</b><span>'+(midiName?'verbunden':'simuliert (unten)')+'</span></div></div>':'';
+  // Zeile „Spielt“ (aus #73): bei Teilung ausgeblendet
+  const one=tr(S.sel); $('oneName').innerHTML='<i class="dot" style="background:'+one.c+'"></i>'+one.name;
+  $('oneRow').classList.toggle('hide',sp||!S.use); $('oneRow').classList.toggle('chg',false);
+  $('shHead').classList.toggle('chg',!cur);
+  document.querySelectorAll('.grp')[0].classList.toggle('hide',cur||!S.use);
+  $('splitRow').classList.toggle('hide',cur||!S.use);
+  [...$('splitSeg').children].forEach((b,i)=>b.classList.toggle('on',(i===1)===S.split));
+  $('splitBody').classList.toggle('hide',!sp);
+  if(sp){
+    ['L','R'].forEach(z=>{
+      const t=zoneTr(z), fol=(z==='R'&&S.v==='B'), el=$('z'+z), b=el.querySelector('.tsel');
+      el.style.setProperty('--zc',t.c);
+      b.classList.toggle('fol',fol);
+      b.innerHTML='<i class="dot" style="background:'+t.c+'"></i><span>'+t.name+'<small>'+(fol?'folgt der gewählten Spur':t.sub)+'</small></span>'+(fol?'':'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>');
+      const o=S.z[z].o, ov=el.querySelector('[data-ov]'); ov.textContent='Okt '+(o>0?'+':'')+o; ov.classList.toggle('def',o===0);
+      el.querySelector('.menu').innerHTML=TR.map(x=>'<button data-pick="'+z+':'+x.id+'" class="'+(x.id===S.z[z].t?'cur':'')+'"><i class="dot" style="background:'+x.c+'"></i>'+x.name+'<small>'+x.sub+'</small></button>').join('');
+    });
+    $('cutLcd').innerHTML='<small>rechts ab</small>'+nm(S.cut);
+    $('learn').classList.toggle('wait',S.learn); $('learnTx').textContent=S.learn?'Jetzt Taste am Keyboard …':'Taste drücken';
+    const L=zoneTr('L'), R=zoneTr('R');
+    $('splitHl').innerHTML='Links spielt '+L.name+(L.k==='smp'?' (jede Taste ihr Stück, Originaltonhöhe)':L.k==='drum'?' (Kick C1, Snare D1, Hi-Hat F♯1 …)':'')+', rechts '+R.name+'. Rec in der Piano Roll nimmt beide Seiten auf, jede in ihre Spur.';
+    drawStrip();
+  }
+  colorKeys();
+  $('diff').innerHTML='<b>Neu gegenüber dem aktuellen Stand</b> <span style="color:var(--dim);font-size:12.5px">(= MIDI-Bereich wie in #73 geplant, noch nicht in der App)</span><ul>'
+   +'<li><span class="n">NEU</span> Bereich „Tastatur teilen“ mit Schalter Zwei Bereiche AUS/AN (aus = wie #73: alles spielt die gewählte Spur)</li>'
+   +'<li><span class="n">NEU</span> Leiste mit dem ganzen Keyboard in den Spurfarben, Teilungspunkt antippen/ziehen, ‹ › je Halbton, „Taste drücken“ = nächste Keyboard-Taste wird die erste Taste rechts</li>'
+   +'<li><span class="n">NEU</span> Zwei Karten Links/Rechts: Spur wählen (Melodiespuren, Sampler, Drums/Perc nach GM) und Oktave −/+ je Seite; Lampe blitzt beim Spielen'+(S.v==='B'?'. <b>B:</b> rechts ist nicht wählbar, folgt der gewählten Spur der App (Spur-Menü / Piano Roll)':'. <b>A:</b> beide Seiten fest, unabhängig von der gewählten Spur')+'</li>'
+   +'<li><span class="c">GEÄNDERT</span> MIDI-Keyboard als eigenes Sheet unter Einstellungen → Werkzeuge (wie Stimmgerät/Metronom) statt Abschnitt im Pattern-Einstellungs-Sheet; Zeile „Spielt: gewählte Spur“ nur ohne Teilung</li></ul>'
+   +'<h3>Zum Ausprobieren</h3><ul><li>Unten spielen (Finger/Maus, Computertasten A–K, Oktave Y/X) oder echtes Keyboard (Chrome/Android). Töne sind Platzhalter, nicht der echte Klang.</li><li>Links ab Werk: Sampler-Spur mit Tastenbelegung, rechts KEYS.</li></ul>';
+}
+// Übersichtsleiste C1–C7 (61 Tasten)
+const LO=24, HI=96;
+function drawStrip(){
+  const el=$('strip'), whites=[]; for(let m=LO;m<=HI;m++) if(![1,3,6,8,10].includes(m%12)) whites.push(m);
+  const ww=100/whites.length, L=cssv(zoneTr('L').c), R=cssv(zoneTr('R').c);
+  let h='';
+  whites.forEach((m,i)=>{ h+='<i class="w" data-m="'+m+'" style="left:'+(i*ww)+'%;width:'+ww+'%;background:'+(m<S.cut?L:R)+';opacity:'+(m<S.cut?.85:.85)+'"></i>'; if(m%12===0) h+='<span class="c" style="left:calc('+(i*ww)+'% + 2px)">C'+(m/12-1)+'</span>'; });
+  for(let m=LO;m<=HI;m++) if([1,3,6,8,10].includes(m%12)){ const i=whites.indexOf(m-1); h+='<i class="b" data-m="'+m+'" style="left:'+((i+1)*ww-ww*.32)+'%;width:'+(ww*.64)+'%"></i>'; }
+  const ci=whites.indexOf(S.cut)>=0?whites.indexOf(S.cut):whites.indexOf(S.cut+1)-0.5;
+  h+='<span class="lbl" style="left:4px;background:'+L+'">LINKS</span><span class="lbl" style="right:4px;background:'+R+'">RECHTS</span>';
+  h+='<div class="cut" style="left:'+(ci*ww)+'%"><b>'+nm(S.cut)+'</b></div>';
+  el.innerHTML=h;
+}
+function stripPick(e){ const r=$('strip').getBoundingClientRect(); const x=(e.clientX-r.left)/r.width;
+  const whites=[]; for(let m=LO;m<=HI;m++) if(![1,3,6,8,10].includes(m%12)) whites.push(m);
+  const i=Math.round(x*whites.length); S.cut=whites[Math.max(1,Math.min(whites.length-1,i))]; render(); }
+let drag=false;
+$('strip').addEventListener('pointerdown',e=>{ drag=true; $('strip').setPointerCapture(e.pointerId); stripPick(e); });
+$('strip').addEventListener('pointermove',e=>{ if(drag) stripPick(e); });
+['pointerup','pointercancel'].forEach(t=>$('strip').addEventListener(t,()=>drag=false));
+$('cutL').onclick=()=>{ S.cut=Math.max(LO+1,S.cut-1); render(); };
+$('cutR').onclick=()=>{ S.cut=Math.min(HI,S.cut+1); render(); };
+$('learn').onclick=()=>{ S.learn=!S.learn; render(); };
+$('vt').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b){ S.v=b.dataset.v; render(); } };
+$('selRow').onclick=e=>{ const b=e.target.closest('[data-sel]'); if(b){ S.sel=b.dataset.sel; render(); } };
+$('markBtn').onclick=()=>{ document.body.classList.toggle('mark'); $('markBtn').classList.toggle('on'); };
+$('useSeg').onclick=e=>{ const b=e.target.closest('button'); if(b){ S.use=b.textContent==='AN'; render(); } };
+$('splitSeg').onclick=e=>{ const b=e.target.closest('button'); if(b){ S.split=b.textContent==='AN'; render(); } };
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.tsel'); const open=document.querySelector('.menu.open');
+  if(t && !t.classList.contains('fol')){ const m=document.querySelector('[data-m="'+t.dataset.z+'"]'); const was=m.classList.contains('open'); if(open) open.classList.remove('open'); if(!was) m.classList.add('open'); return; }
+  const p=e.target.closest('[data-pick]'); if(p){ const [z,id]=p.dataset.pick.split(':'); S.z[z].t=id; if(open) open.classList.remove('open'); render(); return; }
+  if(open && !e.target.closest('.menu')) open.classList.remove('open');
+  const o=e.target.closest('[data-o]'); if(o){ const z=o.dataset.o[0], d=+o.dataset.o.slice(1); S.z[z].o=Math.max(-3,Math.min(3,S.z[z].o+d)); render(); }
+});
+$('lat').oninput=()=>$('latV').textContent=$('lat').value+' ms';
+
+// ===== Platzhalter-Klänge (nicht der echte Klang der App) =====
+let ac=null; const act=new Map();
+function A(){ if(!ac){ ac=new (window.AudioContext||window.webkitAudioContext)(); } if(ac.state!=='running') ac.resume(); return ac; }
+const hz=m=>440*Math.pow(2,(m-69)/12);
+function env(g,t,a,peak,d){ g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(peak,t+a); g.gain.setTargetAtTime(0.0001,t+a,d); }
+function voice(k,m,v){
+  const c=A(), t=c.currentTime+0.005, g=c.createGain(); g.connect(c.destination); const nodes=[];
+  if(k==='drum'){ // GM: 35/36 Kick, 38/40 Snare, 42/44/46 Hi-Hat, sonst Tom/Perc
+    if(m===35||m===36){ const o=c.createOscillator(); o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(45,t+0.12); o.connect(g); env(g,t,0.003,0.9*v,0.12); o.start(t); o.stop(t+0.6); }
+    else { const n=c.createBufferSource(), b=c.createBuffer(1,c.sampleRate*0.4,c.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; n.buffer=b;
+      const f=c.createBiquadFilter(); const hat=[42,44,46].includes(m); f.type=hat?'highpass':'bandpass'; f.frequency.value=hat?7000:(m===38||m===40?1800:400+(m%12)*90); n.connect(f); f.connect(g); env(g,t,0.002,(hat?.35:.6)*v,m===46?0.12:hat?0.025:0.06); n.start(t); n.stop(t+0.4); }
+    return null; }
+  if(k==='smp'){ // „Stücke“: jede Taste ein anderes kurzes Stück in Originaltonhöhe
+    const o=c.createOscillator(), f=c.createBiquadFilter(); o.type=['square','sawtooth','triangle'][m%3]; o.frequency.value=hz(48+((m*7)%24)); f.type='bandpass'; f.frequency.value=600+(m%12)*250; f.Q.value=3;
+    o.connect(f); f.connect(g); env(g,t,0.004,0.5*v,0.09); o.start(t); o.stop(t+0.5); return null; }
+  const o=c.createOscillator(); o.frequency.value=hz(m); nodes.push(o);
+  if(k==='acid'){ o.type='sawtooth'; const f=c.createBiquadFilter(); f.type='lowpass'; f.Q.value=12; f.frequency.setValueAtTime(2400,t); f.frequency.setTargetAtTime(500,t,0.1); o.connect(f); f.connect(g); env(g,t,0.004,0.22*v,2); }
+  else if(k==='cosmic'){ o.type='sawtooth'; const o2=c.createOscillator(); o2.type='sawtooth'; o2.frequency.value=hz(m)*1.006; nodes.push(o2); const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=1600; o.connect(f); o2.connect(f); f.connect(g); g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(0.12*v,t+0.25); o2.start(t); }
+  else { o.type='triangle'; const o2=c.createOscillator(); o2.type='sine'; o2.frequency.value=hz(m)*2; nodes.push(o2); const g2=c.createGain(); g2.gain.value=.3; o2.connect(g2); g2.connect(g); o.connect(g); env(g,t,0.004,0.35*v,0.6); o2.start(t); }
+  o.start(t);
+  return {rel(){ const t2=ac.currentTime; g.gain.cancelScheduledValues(t2); g.gain.setValueAtTime(g.gain.value,t2); g.gain.setTargetAtTime(0.0001,t2,0.08); nodes.forEach(n=>n.stop(t2+0.5)); }};
+}
+// Keyboard-Note → Bereich → Spur
+let ledT={};
+function noteOn(m,v){
+  if(!S.use) return;
+  if(S.learn && S.v!=='cur'){ S.learn=false; S.cut=Math.max(LO+1,Math.min(HI,m)); render(); return; }
+  const sp=S.v!=='cur' && S.split, z=sp ? (m<S.cut?'L':'R') : null;
+  const t= z ? zoneTr(z) : tr(S.sel), mm=m+(z?12*S.z[z].o:0);
+  const h=voice(t.k,mm,v); act.set(m,h);
+  if(z){ const led=$('z'+z).querySelector('.led'); led.classList.add('hit'); clearTimeout(ledT[z]); ledT[z]=setTimeout(()=>led.classList.remove('hit'),120); }
+  const k=document.querySelector('#strip [data-m="'+m+'"]'); if(k){ k.classList.add('hit'); setTimeout(()=>k.classList.remove('hit'),150); }
+}
+function noteOff(m){ const h=act.get(m); act.delete(m); if(h) h.rel(); }
+
+// ===== Mockup-Tastatur: 3 Oktaven, Farbe unten = Bereich =====
+const keysEl=$('keys'), down=new Map();
+function buildKeys(){
+  keysEl.innerHTML=''; const base=12*(S.kOct+1), W=[], B=[];
+  for(let s=0;s<=36;s++) ([1,3,6,8,10].includes(s%12)?B:W).push(s);
+  const ww=100/W.length;
+  W.forEach((s,i)=>{ const k=document.createElement('i'); k.className='w'; k.dataset.m=base+s; k.style.left=(i*ww)+'%'; k.style.width=ww+'%'; keysEl.appendChild(k);
+    if(s%12===0){ const lb=document.createElement('span'); lb.className='lb'; lb.style.left='calc('+(i*ww)+'% + 3px)'; lb.textContent='C'+(S.kOct+s/12); keysEl.appendChild(lb); } });
+  B.forEach(s=>{ const i=W.indexOf(s-1); const k=document.createElement('i'); k.className='b'; k.dataset.m=base+s; k.style.left=((i+1)*ww-ww*.3)+'%'; k.style.width=(ww*.6)+'%'; keysEl.appendChild(k); });
+  $('kbOct').textContent=nm(base)+'–'+nm(base+36); colorKeys();
+}
+function colorKeys(){ const sp=S.v!=='cur' && S.split && S.use;
+  keysEl.querySelectorAll('i').forEach(k=>{ const m=+k.dataset.m; k.style.setProperty('--zc', sp ? cssv((m<S.cut?zoneTr('L'):zoneTr('R')).c) : cssv(tr(S.sel).c)); }); }
+function kOn(id,el,y){ const r=el.getBoundingClientRect(), v=0.35+0.65*Math.max(0,Math.min(1,(y-r.top)/r.height)); down.set(id,{el,m:+el.dataset.m}); el.classList.add('dn'); noteOn(+el.dataset.m,v); }
+function kOff(id){ const d=down.get(id); if(!d) return; down.delete(id); d.el.classList.remove('dn'); noteOff(d.m); }
+keysEl.addEventListener('pointerdown',e=>{ const k=e.target.closest('i'); if(!k) return; keysEl.setPointerCapture(e.pointerId); kOn(e.pointerId,k,e.clientY); });
+keysEl.addEventListener('pointermove',e=>{ const d=down.get(e.pointerId); if(!d) return; const el=document.elementFromPoint(e.clientX,e.clientY), k=el&&el.closest&&el.closest('#keys i'); if(k && k!==d.el){ kOff(e.pointerId); kOn(e.pointerId,k,e.clientY); } });
+['pointerup','pointercancel'].forEach(t=>keysEl.addEventListener(t,e=>kOff(e.pointerId)));
+document.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{ S.kOct=Math.max(1,Math.min(6,S.kOct+ +b.dataset.ko)); buildKeys(); });
+const CK='awsedftgzhujk';
+function ckey(e,on){ if(e.repeat||e.target.tagName==='INPUT') return; const k=e.key.toLowerCase();
+  if(on&&(k==='y'||k==='x')){ S.kOct=Math.max(1,Math.min(6,S.kOct+(k==='x'?1:-1))); buildKeys(); return; }
+  const i=CK.indexOf(k); if(i<0) return; const m=12*(S.kOct+1)+12+i; on?noteOn(m,0.8):noteOff(m);
+  const el=keysEl.querySelector('[data-m="'+m+'"]'); if(el) el.classList.toggle('dn',on); }
+addEventListener('keydown',e=>ckey(e,true)); addEventListener('keyup',e=>ckey(e,false));
+// Echtes MIDI-Keyboard (Chrome/Android)
+let midiName='';
+if(navigator.requestMIDIAccess) navigator.requestMIDIAccess().then(acc=>{ const bind=()=>{ midiName=''; acc.inputs.forEach(i=>{ midiName=i.name||'MIDI-Gerät'; i.onmidimessage=e=>{ const d=e.data, c=d[0]&0xf0; if(c===0x90&&d[2]>0) noteOn(d[1],d[2]/127); else if(c===0x80||c===0x90) noteOff(d[1]); }; }); render(); }; acc.onstatechange=bind; bind(); }).catch(()=>{});
+render(); buildKeys();
+</script>
+</body></html>
