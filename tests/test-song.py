@@ -1,6 +1,6 @@
 # Drumstar-Test (Playwright, headless): Song-Editor (#103) – Zeitleiste mit Zoom, Länge automatisch, Clips als Blöcke
 # mit Buchstaben, Abschnitte (Kopie/+4/Löschen/Umbenennen, Rückgängig), Loop im Scheduler, Clip bearbeiten ändert
-# gleiche Clips mit, Song-Tab = Song / Pattern-Tab = Pattern, Speichern/Laden mit Abschnitten, alte Songs (bars 16).
+# nur diesen Clip, Song-Tab = Song / Pattern-Tab = Pattern, Speichern/Laden mit Abschnitten, alte Songs (bars 16).
 import asyncio, sys
 from playwright.async_api import async_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8768/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '.'; res=[]
@@ -69,14 +69,12 @@ async def main():
     await pg.click('#hmToast button'); await pg.wait_for_timeout(100)
     nA=await pg.evaluate("arrGroupClips(ARR_GROUPS[0].id).filter(c=>c.letter==='A').length")
     await pg.click('#ovEdit'); await pg.wait_for_timeout(300)
-    r=await pg.evaluate("({tab:tabPattern.classList.contains('open'), on:arr.enabled, twins:editClip&&editClip.twins.length, banner:$id('clipBanner').style.display})")
-    ok('Bearbeiten → Pattern-Tab, Banner, gleiche Clips gemerkt', r['tab'] and r['banner']=='flex' and r['twins']==nA-1, r)
+    r=await pg.evaluate("({tab:tabPattern.classList.contains('open'), on:arr.enabled, banner:$id('clipBanner').style.display})")
+    ok('Bearbeiten → Pattern-Tab, Banner', r['tab'] and r['banner']=='flex', r)
     await pg.evaluate("(()=>{ const t=arrGroupTracks(ARR_GROUPS[0].id)[0]; t.steps[3]=VEL_ACCENT; })()")
     await pg.click('#cbSave'); await pg.wait_for_timeout(300)
-    r=await pg.evaluate("(()=>{ const t=arrGroupTracks(ARR_GROUPS[0].id)[0]; return {song:switchTabIsSong(), ch:arr.clips[t.id].filter(c=>c.steps[3]===VEL_ACCENT).length, on:arr.enabled}; })()")
-    ok('Zurückschreiben ändert alle gleichen Clips mit, zurück im Song', r['song'] and r['ch']==nA and r['on'], r)
-    await pg.click('#hmToast button'); await pg.wait_for_timeout(100)
-    ok('Rückgängig: nur dieser Clip geändert', await pg.evaluate("(t=>arr.clips[t.id].filter(c=>c.steps[3]===VEL_ACCENT).length)(arrGroupTracks(ARR_GROUPS[0].id)[0])")==1)
+    r=await pg.evaluate("(()=>{ const t=arrGroupTracks(ARR_GROUPS[0].id)[0]; return {song:switchTabIsSong(), ch:arr.clips[t.id].filter(c=>c.steps[3]===VEL_ACCENT).length, on:arr.enabled, a:arrGroupClips(ARR_GROUPS[0].id).filter(c=>c.letter==='A').length}; })()")
+    ok('Zurückschreiben ändert nur diesen Clip, die anderen A bleiben', r['song'] and r['ch']==1 and r['on'] and r['a']==nA-1, [r,nA])
     # Tabs schalten den Modus
     await pg.click('#patternTabBtn'); await pg.wait_for_timeout(150); pon=await pg.evaluate("arr.enabled")
     await pg.click('#songToggleBtn'); await pg.wait_for_timeout(150); son=await pg.evaluate("arr.enabled")

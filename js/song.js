@@ -140,7 +140,7 @@ function clipEditStart(){
   if(!ovSel) return;
   const g=ARR_GROUPS.find(x=>x.id===ovSel.gid), trs=arrGroupTracks(g.id), c0=arrClipAt(g.id, ovSel.start); if(!c0) return;
   if(isPlaying) stop();
-  const n=c0.bars*16, list=arrGroupClips(g.id), me=list.find(c=>c.start===c0.start);
+  const n=c0.bars*16;
   if(n>PATTERN_LENGTH) setPatternLength(n); // erweitert nur, andere Spuren werden mit "aus" aufgefüllt
   trs.forEach(tr=>{
     const c=(arr.clips[tr.id]||[]).find(x=>x.start===c0.start)||{steps:[],notes:[],slides:[]};
@@ -151,21 +151,17 @@ function clipEditStart(){
       if(tr.slides) tr.slides[i]= i<n ? !!(c.slides&&c.slides[i]) : false;
     }
   });
-  // gleiche Clips (gleicher Buchstabe) werden beim Zurückschreiben mit geändert
-  editClip={gid:g.id, start:c0.start, bars:c0.bars, m:me.letter, twins:list.filter(c=>c.key===me.key && c.start!==c0.start).map(c=>c.start)};
-  cbName.textContent=clipLabel(g,c0)+(editClip.twins.length ? ' (+'+editClip.twins.length+' gleiche)' : '');
+  editClip={gid:g.id, start:c0.start, bars:c0.bars};
+  cbName.textContent=clipLabel(g,c0);
   clipBanner.style.display='flex';
   switchTab('pattern'); selectTrack(TRACKS.indexOf(trs[0])); renderAllForPage();
 }
 function clipEditEnd(){ editClip=null; if(clipBanner) clipBanner.style.display='none'; }
 $id('cbSave').addEventListener('click', ()=>{
   if(!editClip) return; if(isPlaying) stop();
-  const e=editClip, sn=arrSnap(), ft=arrGroupTracks(e.gid)[0];
-  [e.start].concat(e.twins).forEach(s=>{ arrStamp(e.gid, s, e.bars); const c=(arr.clips[ft.id]||[]).find(x=>x.start===s); if(c && e.m) c.m=e.m; }); // Buchstabe bleibt
+  const e=editClip; arrStamp(e.gid, e.start, e.bars); // nur dieser Clip (Song bleibt Song, gleiche Clips ändern sich nicht mit)
   clipEditEnd(); ovSel={gid:e.gid, start:e.start}; ovSec=null;
-  switchTab('song');
-  if(e.twins.length) hmToast(e.twins.length+' gleiche Clip'+(e.twins.length>1?'s':'')+' mit geändert', true, ()=>{ arrRestore(sn); arrStamp(e.gid, e.start, e.bars); ovRender(); ovSay('Nur dieser Clip geändert'); });
-  else ovSay('Clip zurückgeschrieben');
+  switchTab('song'); ovSay('Clip zurückgeschrieben');
 });
 $id('cbCancel').addEventListener('click', ()=>{ clipEditEnd(); switchTab('song'); });
 // ---- Abspielkopf: Linie, folgt beim Abspielen ----
