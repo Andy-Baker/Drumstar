@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup #104 – Song: Clips eigenständig, gleiche Teile, Bearbeiten</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup #104 (Nacht-Agent, Plan). Statische Beispieldaten, kein Audio.
+   Aktuell = v157 · A = Kopien + Wahl beim Zurückschreiben · B = verknüpfte Muster (Pool) · C = A + Bearbeiten direkt im Song */
+:root{color-scheme:dark;--bg:#050507;--panel:#16161c;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--lcd-bg:#04070a;--lcd-fg:#5fc2ff;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+body{padding:0 0 40px}
+#mbar{position:sticky;top:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:32px;padding:0 9px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar .sp{flex:1}
+#wrap{display:flex;flex-wrap:wrap;justify-content:center;gap:24px;padding:12px 0}
+#phone{width:390px;max-width:100vw;height:760px;display:flex;flex-direction:column;background:#0e0e13;overflow:hidden;position:relative;border:1px solid #1a1e26}
+@media (min-width:500px){#phone{border-radius:26px;border:7px solid #1a1e26}}
+#side{width:390px;max-width:100vw;padding:0 16px;font-size:14.5px;color:var(--metal);line-height:1.45}
+#side h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side ul{margin:0 0 8px;padding-left:18px} #side li{margin:3px 0} #side b{color:var(--white)}
+#side .rec{border:1px solid rgba(63,169,255,.5);background:rgba(63,169,255,.08);border-radius:8px;padding:8px 10px;margin-top:8px}
+/* ---- App-Kopf (Song-Tab) ---- */
+.sg-top{display:flex;align-items:center;gap:6px;padding:10px 8px 6px}
+.ib{width:40px;height:40px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:var(--panel);color:var(--blue-2);display:grid;place-items:center;flex:none;cursor:pointer}
+.ib svg,.uic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sg-lcd{flex:1;min-width:0;background:var(--lcd-bg);border:1px solid #1b2733;border-radius:6px;padding:3px 8px;font-family:'VT323',monospace;color:var(--lcd-fg);font-size:19px;line-height:1.1;white-space:nowrap;overflow:hidden}
+.sg-lcd small{display:block;font:600 11px 'JetBrains Mono',monospace;color:#3d86bf}
+#mini{display:flex;gap:2px;margin:0 8px 6px;height:28px}
+.sg-mp{min-width:0;border-radius:5px;border:1px solid #2c3d52;background:#1d2733;color:var(--blue-2);font:700 11px 'Rajdhani';display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap}
+#body{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--panel);margin:0 8px;border-radius:8px;overflow:hidden;position:relative}
+.sg-tl{overflow-x:auto;overflow-y:hidden;flex:none}
+.sg-w{position:relative}
+.sg-lab,.ar-lab{position:sticky;left:0;z-index:5;width:64px;flex:none;background:var(--panel);border-right:1px solid #22252d;display:flex;flex-direction:column;justify-content:center;padding-left:8px}
+.sg-ruler,.sg-secs{display:flex;height:22px;border-bottom:1px solid #22252d}
+.sg-secs{height:26px}
+.sg-ruler .sg-lab,.sg-secs .sg-lab{font:700 11px 'JetBrains Mono';color:var(--dim);letter-spacing:.08em}
+.sg-lane{position:relative;flex:none;background:repeating-linear-gradient(90deg,#20232b 0 1px,transparent 1px calc(var(--bw)*4))}
+.sg-ruler .sg-lane span{position:absolute;top:3px;font:600 11px 'JetBrains Mono';color:var(--dim);padding-left:3px}
+.sg-sec{position:absolute;top:3px;bottom:3px;border-radius:4px;border:1px solid #2c3d52;background:#1d2733;color:var(--blue-2);font:700 11px 'Rajdhani';white-space:nowrap;overflow:hidden;padding:0 4px}
+.ar-row{display:flex;height:46px;border-bottom:1px solid #1b1d23}
+.ar-lab{font-size:11px;font-weight:700}
+.ar-tl{position:relative;flex:none;background:repeating-linear-gradient(90deg,#1b1d23 0 1px,transparent 1px calc(var(--bw)*4))}
+.sg-clip{position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(var(--c),.18);box-shadow:inset 0 0 0 1px rgba(var(--c),.5);overflow:hidden;cursor:pointer}
+.sg-clip em{position:absolute;left:4px;top:1px;font:700 11px 'JetBrains Mono';font-style:normal;color:rgb(var(--c));text-shadow:0 0 3px #000;z-index:1;display:flex;align-items:center;gap:2px}
+.sg-clip em svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.sg-clip svg.pv{position:absolute;left:2px;bottom:3px;width:calc(100% - 4px);height:16px;fill:rgb(var(--c));opacity:.8}
+.sg-clip.sel{background:rgba(var(--c),.34);box-shadow:inset 0 0 0 2px #fff}
+.sg-clip.twin{box-shadow:inset 0 0 0 2px rgba(var(--c),.95)}
+.sg-clip.twin::after{content:'';position:absolute;inset:2px;border-radius:4px;border:1px dashed rgba(255,255,255,.55)}
+.sg-clip.flash{animation:fl .9s ease-out 2}
+@keyframes fl{0%{background:rgba(255,255,255,.55)}100%{background:rgba(var(--c),.18)}}
+.sg-loopband{position:absolute;top:0;height:22px;background:rgba(63,169,255,.18);border-left:2px solid var(--blue);border-right:2px solid var(--blue);pointer-events:none}
+.space{flex:1;min-height:0;overflow:auto;padding:10px 12px;font-size:12px;color:var(--dim);line-height:1.4}
+/* ---- Aktionsleiste ---- */
+#act{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px;background:#101116;border-top:1px solid #22252d;min-height:58px;position:relative}
+#act button{height:40px;min-width:40px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:var(--panel);color:var(--blue-2);font:700 11px 'Rajdhani';letter-spacing:.04em;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:0 6px;cursor:pointer;position:relative}
+#act button svg,#pop svg,.csh .ib svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#act button.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
+#act button.del{color:#ff9d7a}
+.sg-nm{flex:1;min-width:90px;font:700 12px 'Rajdhani';letter-spacing:.04em;color:var(--metal);line-height:1.15;position:relative}
+.sg-nm small{display:block;font:500 11px 'JetBrains Mono';color:var(--dim)}
+.sg-nm .tw{display:inline-flex;align-items:center;gap:3px;color:var(--blue-2)}
+.sg-pat{display:flex;gap:3px} #act .sg-pat button{min-width:30px;font:700 12px 'JetBrains Mono'}
+.sg-hint{font-size:12px;color:var(--dim);padding:0 4px}
+/* ---- Tab-Leiste ---- */
+.tabs{display:flex;border-top:1px solid #1d2028;background:#0b0b0f;flex:none;margin-top:6px}
+.tabs div{flex:1;text-align:center;padding:8px 0 11px;font:700 11px 'Rajdhani';letter-spacing:.06em;color:var(--dim);display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabs div svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75}
+.tabs div.cur{color:var(--blue-2);box-shadow:inset 0 2px 0 var(--blue)}
+/* ---- Pattern-Tab beim Bearbeiten (vereinfacht) ---- */
+#clipBanner{margin:8px;align-items:center;gap:8px;flex-wrap:wrap;background:#0c1e2e;border:1px solid rgba(63,169,255,.5);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--blue-2);display:flex;position:relative}
+#clipBanner>span{flex:1;min-width:150px} #clipBanner small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+#clipBanner button{min-height:36px;padding:0 10px;border-radius:7px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.14);color:var(--blue-2);font-family:inherit;font-weight:700;font-size:11px;cursor:pointer;position:relative}
+#clipBanner button.pri{background:var(--blue);color:#04121e;border-color:var(--blue)}
+.grid{margin:4px 8px;display:flex;flex-direction:column;gap:4px}
+.grow{display:flex;align-items:center;gap:3px}
+.grow b{width:30px;font:700 10px 'JetBrains Mono';color:var(--dim)}
+.grow i{flex:1;height:30px;border-radius:4px;background:#1c1f27;cursor:pointer}
+.grow i:nth-child(4n+2){margin-left:3px}
+.grow i.on{background:var(--blue);box-shadow:0 0 8px rgba(63,169,255,.45)}
+.ptinfo{margin:6px 8px;font-size:11.5px;color:var(--dim)}
+/* ---- Sheet im Song (C) ---- */
+#csheet{position:absolute;left:0;right:0;bottom:0;background:#12131a;border-top:1px solid rgba(63,169,255,.5);border-radius:14px 14px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.6);padding:10px 8px 12px;z-index:40;display:none}
+#csheet.open{display:block}
+.csh{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.csh b{flex:1;font-size:14px}.csh small{display:block;font:500 11px 'JetBrains Mono';color:var(--dim)}
+.cfoot{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
+.chipt{min-height:36px;padding:0 10px;border-radius:18px;border:1px solid rgba(255,255,255,.16);background:transparent;color:var(--metal);font:700 12px 'Rajdhani';cursor:pointer;display:inline-flex;align-items:center;gap:6px;position:relative}
+.chipt.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.14)}
+.chipt .tg{width:28px;height:16px;border-radius:8px;background:#2a2d34;position:relative}
+.chipt .tg::after{content:'';position:absolute;left:2px;top:2px;width:12px;height:12px;border-radius:50%;background:#7d818c;transition:left .15s}
+.chipt.on .tg{background:var(--blue)} .chipt.on .tg::after{left:14px;background:#04121e}
+.cfoot .sp{flex:1}
+.cfoot button.b{min-height:40px;padding:0 12px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:var(--panel);color:var(--blue-2);font:700 12px 'Rajdhani';cursor:pointer}
+.cfoot button.b.pri{background:var(--blue);color:#04121e;border-color:var(--blue)}
+/* ---- Toast ---- */
+#toast{position:absolute;left:12px;right:12px;bottom:76px;background:#1d2430;border:1px solid #2f3a4a;border-radius:10px;padding:10px 12px;font-size:13px;color:var(--white);display:none;z-index:60;align-items:center;gap:10px}
+#toast.on{display:flex} #toast span{flex:1} #toast button{background:none;border:0;color:var(--blue-2);font:700 12px 'Rajdhani';cursor:pointer}
+/* ---- Popup Kopie ---- */
+#pop{position:absolute;right:8px;bottom:64px;background:#1a1c24;border:1px solid #2f3442;border-radius:10px;padding:6px;display:none;z-index:50;min-width:210px}
+#pop.on{display:block}
+#pop button{display:flex;width:100%;align-items:center;gap:8px;min-height:40px;padding:0 8px;border:0;border-radius:7px;background:transparent;color:var(--white);font:600 13px 'Rajdhani';cursor:pointer;text-align:left}
+#pop button:hover{background:#232633} #pop small{color:var(--dim);font-size:11px;display:block}
+/* ---- Markierungen NEU / GEÄNDERT ---- */
+body.mk [data-neu]{outline:2px dashed var(--neu);outline-offset:2px}
+body.mk [data-chg]{outline:2px dashed var(--chg);outline-offset:2px}
+body.mk [data-neu]::before,body.mk [data-chg]::before{position:absolute;top:-9px;right:-4px;font:700 8.5px 'JetBrains Mono';padding:1px 4px;border-radius:3px;z-index:9;pointer-events:none;letter-spacing:.04em}
+body.mk [data-neu]::before{content:'NEU';background:var(--neu);color:#0a1a04}
+body.mk [data-chg]::before{content:'GEÄNDERT';background:var(--chg);color:#1a0a2a}
+</style>
+</head>
+<body class="mk">
+<div id="mbar">
+  <span>#104</span>
+  <button data-v="cur">Aktuell</button><button data-v="a" class="on">A Kopie+Wahl</button><button data-v="b">B Verknüpft</button><button data-v="c">C Im Song</button>
+  <span class="sp"></span>
+  <button id="mkBtn" class="on">Markierung</button><button id="rst">↺</button>
+</div>
+<div id="wrap">
+  <div id="phone">
+    <div id="scr"></div>
+    <div id="toast"><span id="tmsg"></span><button id="tund">Rückgängig</button></div>
+  </div>
+  <div id="side"></div>
+</div>
+
+<script>
+const IC={
+ edit:'<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+ dup:'<svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 4H6a2 2 0 0 0-2 2v10"/></svg>',
+ del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+ link:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>',
+ unlink:'<svg viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7"/><path d="M4 4l16 16"/></svg>',
+ play:'<svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg>',
+ loop:'<svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 12V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 12v3a3 3 0 0 1-3 3H4"/></svg>',
+ zo:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5"/></svg>',
+ zi:'<svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M20 20l-5.5-5.5M7.5 10h5M10 7.5v5"/></svg>',
+ fold:'<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+ back:'<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+};
+const W=10, LW=64, SECS=[['Intro',4],['Strophe',8],['Refrain',8],['Strophe',8],['Refrain',8]], BARS=36;
+const GROUPS=[{id:'drums',label:'DRUMS',c:'63,169,255',rows:['BD','SD','HH','OH']},{id:'perc',label:'PERC',c:'45,212,191',rows:['CL','SH','CB','TB']},{id:'acid',label:'ACID',c:'255,138,61',rows:['C','D#','G','A#']},{id:'keys',label:'KEYS',c:'255,209,102',rows:['C','E','G','B']}];
+const P={ // Inhalte (4 Zeilen × 16 Steps)
+ d1:'1000100010001000'+'0000100000001000'+'1010101010101010'+'0000000000000000',
+ d2:'1000100010101000'+'0000100000001001'+'1111111111111111'+'0000000000000010',
+ p1:'0010001000100010'+'1111111111111111'+'0000000000000000'+'0000000000000000',
+ a1:'1001001000100100'+'0000000010000000'+'0100000000001000'+'0000100000000000',
+ a2:'1000100010001000'+'0010001000100010'+'0000000000000000'+'0000000000000000',
+ k1:'1000000010000000'+'1000000010000000'+'1000000010000000'+'0000000000000000',
+};
+let V='a', S, sel=null, edit=null, undo=null, flashSet=[];
+function init(){
+  const cl=(s,b,c,ln)=>({s,b,c:P[c],ln});
+  S={drums:[cl(0,4,'d1'),cl(4,4,'d1','A'),cl(8,4,'d1','A'),cl(12,4,'d2','B'),cl(16,4,'d2','B'),cl(20,4,'d1','A'),cl(24,4,'d1','A'),cl(28,4,'d2','B'),cl(32,4,'d2','B')],
+     perc:[cl(12,4,'p1','A'),cl(16,4,'p1','A'),cl(28,4,'p1','A'),cl(32,4,'p1','A')],
+     acid:[cl(4,4,'a1','A'),cl(8,4,'a1','A'),cl(12,4,'a2','B'),cl(16,4,'a2','B'),cl(20,4,'a1','A'),cl(24,4,'a1','A'),cl(28,4,'a2','B'),cl(32,4,'a2','B')],
+     keys:[cl(12,8,'k1','A'),cl(28,8,'k1','A')]};
+  S.drums[0].ln='C'; // Intro-Takt: gleicher Inhalt wie A, aber eigenständig (nur in B sichtbar)
+  sel=null; edit=null; undo=null;
+}
+// Buchstaben: Aktuell = erster Clip behält m (Fehler: Unveränderte können den Buchstaben wechseln) · A/C = stabil · B = Verknüpfung
+function letters(g){
+  const L=S[g];
+  if(V==='b') return L.map(c=>c.ln);
+  const byKey=new Map(), used=new Set();
+  L.forEach(c=>{ if(c.m && !byKey.has(c.c) && !used.has(c.m)){ byKey.set(c.c,c.m); used.add(c.m); } });
+  let nx=0; const free=()=>{ while(used.has(String.fromCharCode(65+nx))) nx++; const l=String.fromCharCode(65+nx); used.add(l); return l; };
+  return L.map(c=>{ if(!byKey.has(c.c)) byKey.set(c.c,free()); c.m=byKey.get(c.c); return c.m; });
+}
+function twins(g,c){ const L=S[g], ls=letters(g), me=ls[L.indexOf(c)]; return L.filter((x,i)=>x!==c && ls[i]===me); }
+function pv(c){ let s='<svg class="pv" viewBox="0 0 '+(c.b*16)+' 10" preserveAspectRatio="none">';
+  for(let i=0;i<c.b*16;i++){ const k=[0,1,2,3].filter(r=>c.c[r*16+i%16]==='1').length; if(k){ const h=Math.max(2,k/3*10); s+='<rect x="'+i+'" y="'+(10-h)+'" width="0.7" height="'+h+'"/>'; } }
+  return s+'</svg>'; }
+function tabs(cur){ return '<div class="tabs">'+[['pattern','Pattern','<rect x="4" y="5" width="16" height="3.2" rx="1"/><rect x="4" y="10.4" width="16" height="3.2" rx="1"/><rect x="4" y="15.8" width="10" height="3.2" rx="1"/>'],['pads','Pads','<rect x="4" y="4" width="16" height="16" rx="2"/>'],['mixer','Mixer','<path d="M6 4v16M12 4v16M18 4v16"/>'],['song','Song','<rect x="3" y="5" width="10" height="4" rx="1"/><rect x="3" y="10.5" width="16" height="4" rx="1"/><rect x="3" y="16" width="7" height="4" rx="1"/>']].map(t=>'<div class="'+(t[0]===cur?'cur':'')+'"><svg viewBox="0 0 24 24">'+t[2]+'</svg>'+t[1]+'</div>').join('')+'</div>'; }
+function songHtml(){
+  const full=BARS*W+80; let h='<div class="sg-top"><div class="sg-lcd">MEIN SONG<small>110 BPM · 36 Takte · 1:19</small></div><span class="ib">'+IC.zo+'</span><span class="ib">'+IC.zi+'</span><span class="ib">'+IC.loop+'</span><span class="ib">'+IC.fold+'</span></div>';
+  h+='<div id="mini">'+SECS.map(s=>'<div class="sg-mp" style="flex:'+s[1]+'">'+s[0]+'</div>').join('')+'</div>';
+  h+='<div id="body"><div class="sg-tl"><div class="sg-w" style="width:'+(LW+full)+'px;--bw:'+W+'px">';
+  h+='<div class="sg-ruler"><div class="sg-lab">TAKT</div><div class="sg-lane" style="width:'+full+'px">';
+  for(let b=0;b<BARS+8;b+=4) h+='<span style="left:'+b*W+'px">'+(b+1)+'</span>';
+  if(edit && V==='c'){ const c=edit.c; h+='<i class="sg-loopband" style="left:'+c.s*W+'px;width:'+c.b*W+'px"></i>'; }
+  h+='</div></div><div class="sg-secs"><div class="sg-lab">TEIL</div><div class="sg-lane" style="width:'+full+'px">';
+  let x=0; SECS.forEach(s=>{ h+='<span class="sg-sec" style="left:'+(x*W+1)+'px;width:'+(s[1]*W-2)+'px">'+(s[1]*W>44?s[0]:s[0][0])+'</span>'; x+=s[1]; });
+  h+='</div></div>';
+  GROUPS.forEach(g=>{
+    const L=S[g.id], ls=letters(g.id), selC=sel&&sel.g===g.id?sel.c:null, tw=selC && V!=='cur' ? twins(g.id,selC) : [];
+    const cnt={}; if(V==='b') ls.forEach(l=>cnt[l]=(cnt[l]||0)+1);
+    h+='<div class="ar-row"><div class="ar-lab"><span>'+g.label+'</span></div><div class="ar-tl" data-g="'+g.id+'" style="width:'+full+'px;--c:'+g.c+'">';
+    L.forEach((c,i)=>{ const isTw=tw.indexOf(c)>=0, lk=V==='b' && cnt[ls[i]]>1;
+      h+='<div class="sg-clip'+(c===selC?' sel':'')+(isTw?' twin':'')+(flashSet.indexOf(c)>=0?' flash':'')+'" data-g="'+g.id+'" data-i="'+i+'" style="left:'+(c.s*W+1)+'px;width:'+(c.b*W-2)+'px"'+((isTw||lk)&&i===L.findIndex((y,j)=>(tw.indexOf(y)>=0)||(lk&&ls[j]===ls[i]))?(lk?' data-neu':' data-neu'):'')+'><em>'+ls[i]+(lk?IC.link:'')+'</em>'+pv(c)+'</div>'; });
+    h+='</div></div>';
+  });
+  h+='</div></div><div class="space">'+(V==='cur'?'Tipp: den ersten A-Clip bei DRUMS (Takt 1, Intro) wählen → Bearbeiten → etwas ändern → Zurückschreiben. Die anderen A-Clips heißen danach anders, obwohl sie gleich geblieben sind.'
+    : V==='a'?'Tipp: DRUMS Takt 5 wählen. Gleiche Clips sind gestrichelt markiert. Bearbeiten → beim Zurückschreiben wählen: nur diesen oder alle gleichen.'
+    : V==='b'?'Tipp: Clips mit Kettensymbol sind verknüpft – Ändern wirkt auf alle mit demselben Buchstaben. Kopie (⧉) fragt: eigenständig oder verknüpft. „Lösen“ macht einen Clip eigenständig.'
+    : 'Tipp: Clip wählen → Bearbeiten. Das Raster öffnet sich direkt im Song (Clip läuft als Loop im Song-Zusammenhang), kein Wechsel in den Pattern-Tab.')+'</div>';
+  h+='<div id="act"></div>';
+  if(V==='b') h+='<div id="pop"></div>';
+  if(V==='c') h+='<div id="csheet" data-neu></div>';
+  h+='</div>'+tabs('song');
+  return h;
+}
+function actRender(){
+  const a=document.getElementById('act'); if(!a) return;
+  if(!sel){ a.innerHTML='<div class="sg-hint">Clip oder Abschnitt antippen · leere Stelle = Pattern einsetzen</div>'; return; }
+  const g=GROUPS.find(x=>x.id===sel.g), L=S[sel.g], ls=letters(sel.g), i=L.indexOf(sel.c), me=ls[i], tw=twins(sel.g,sel.c);
+  let h='<div class="sg-nm"><b>'+g.label+' · Muster '+me+'</b><small>Takt '+(sel.c.s+1)+'–'+(sel.c.s+sel.c.b)+'</small>';
+  if(V==='a'||V==='c') h+=tw.length?'<small class="tw" data-neu>'+(tw.length+1)+'× gleich (gestrichelt)</small>':'<small data-neu>einmalig</small>';
+  if(V==='b') h+=tw.length?'<small class="tw" data-neu>'+IC.link.replace('<svg','<svg style="width:12px;height:12px"')+' verknüpft mit '+tw.length+'</small>':'<small data-neu>eigenständig</small>';
+  h+='</div><div class="sg-pat">'+[...new Set(ls)].slice(0,4).map(l=>'<button class="'+(l===me?'on':'')+'">'+l+'</button>').join('')+'</div>';
+  h+='<button id="bEdit">'+IC.edit+'</button>';
+  h+='<button id="bDup"'+(V==='b'?' data-chg':'')+'>'+IC.dup+'</button>';
+  if(V==='b' && tw.length) h+='<button id="bUnl" data-neu>'+IC.unlink+'</button>';
+  h+='<button class="del">'+IC.del+'</button>';
+  a.innerHTML=h;
+  document.getElementById('bEdit').onclick=startEdit;
+  document.getElementById('bDup').onclick=()=>{ if(V==='b') popOpen(); else dup(false); };
+  const u=document.getElementById('bUnl'); if(u) u.onclick=unlink;
+}
+function popOpen(){ const p=document.getElementById('pop'); p.innerHTML='<button id="pc1">'+IC.dup+'<span>Kopie<small>eigenständig, ändert sich nie mit</small></span></button><button id="pc2" data-neu style="position:relative">'+IC.link+'<span>Verknüpfte Kopie<small>gleiches Muster, Änderungen gelten für alle</small></span></button>';
+  p.classList.add('on'); document.getElementById('pc1').onclick=()=>{p.classList.remove('on'); dup(false);}; document.getElementById('pc2').onclick=()=>{p.classList.remove('on'); dup(true);}; }
+function nextFree(g){ const u=new Set(S[g].map(c=>c.ln)); let k=0; while(u.has(String.fromCharCode(65+k))) k++; return String.fromCharCode(65+k); }
+function dup(linked){ const L=S[sel.g], c=sel.c, ns=c.s+c.b; if(L.some(x=>x.s<ns+c.b && x.s+x.b>ns)){ toast('Kein Platz hinter dem Clip (Mockup: freie Stelle)'); return; }
+  const n={s:ns,b:c.b,c:c.c,ln:linked?c.ln:nextFree(sel.g)}; L.push(n); L.sort((x,y)=>x.s-y.s); sel={g:sel.g,c:n}; flashSet=[n]; render(); toast(linked?'Verknüpfte Kopie':'Kopie (eigenständig)'); }
+function unlink(){ sel.c.ln=nextFree(sel.g); flashSet=[sel.c]; render(); toast('Clip gelöst – jetzt eigenständig ('+sel.c.ln+')'); }
+function gridHtml(c, gid){ const g=GROUPS.find(x=>x.id===gid); let h='<div class="grid">';
+  for(let r=0;r<4;r++){ h+='<div class="grow"><b>'+g.rows[r]+'</b>'; for(let s=0;s<16;s++) h+='<i data-k="'+(r*16+s)+'" class="'+(edit.work[r*16+s]==='1'?'on':'')+'"></i>'; h+='</div>'; }
+  return h+'</div>'; }
+function wireGrid(root){ root.querySelectorAll('.grow i').forEach(el=>el.onclick=()=>{ const k=+el.dataset.k, a=edit.work.split(''); a[k]=a[k]==='1'?'0':'1'; edit.work=a.join(''); el.classList.toggle('on'); bannerRender(); }); }
+function startEdit(){ edit={g:sel.g,c:sel.c,work:sel.c.c,all:false}; render(); }
+function bannerRender(){
+  const b=document.getElementById('clipBanner'), cs=document.getElementById('csheet'); const tw=twins(edit.g,edit.c), ls=letters(edit.g), me=ls[S[edit.g].indexOf(edit.c)], g=GROUPS.find(x=>x.id===edit.g), ch=edit.work!==edit.c.c;
+  const nm=g.label+' · Takt '+(edit.c.s+1)+'–'+(edit.c.s+edit.c.b);
+  if(b){
+    if(V==='cur') b.innerHTML='<span>Clip bearbeiten: <b>'+nm+'</b><small>Play und Export spielen jetzt das Arbeits-Pattern.</small></span><button id="cbS">Zurückschreiben</button><button id="cbX">Abbrechen</button>';
+    else if(V==='a') b.innerHTML='<span data-chg>Clip bearbeiten: <b>'+nm+'</b><small>'+(tw.length?'Muster '+me+' kommt noch '+tw.length+'× vor.':'Clip kommt nur einmal vor.')+' Dein Pattern kommt danach zurück.</small></span>'
+      +(tw.length?'<button id="cbS" class="pri" data-chg>Nur diesen</button><button id="cbAll" data-neu>Alle '+(tw.length+1)+'× '+me+'</button>':'<button id="cbS" class="pri">Fertig</button>')+'<button id="cbX">Abbrechen</button>';
+    else b.innerHTML='<span data-chg>Muster <b>'+me+'</b> · '+g.label+'<small>'+(tw.length?IC.link.replace('<svg','<svg style="width:12px;height:12px;vertical-align:-2px"')+' Änderung gilt für alle '+(tw.length+1)+' verknüpften Clips.':'Eigenständiger Clip.')+'</small></span><button id="cbS" class="pri">Fertig</button><button id="cbX">Abbrechen</button>';
+    document.getElementById('cbS').onclick=()=>save(V==='b');
+    const all=document.getElementById('cbAll'); if(all) all.onclick=()=>save(true);
+    document.getElementById('cbX').onclick=()=>{ edit=null; render(); };
+  }
+  if(cs){
+    cs.classList.add('open');
+    cs.innerHTML='<div class="csh"><b>'+g.label+' · Muster '+me+'<small>Takt '+(edit.c.s+1)+'–'+(edit.c.s+edit.c.b)+' · läuft als Loop im Song</small></b><span class="ib" data-neu style="position:relative">'+IC.play+'</span></div>'+gridHtml(edit.c, edit.g)
+     +'<div class="cfoot">'+(tw.length?'<button class="chipt'+(edit.all?' on':'')+'" id="cAll" data-neu><span class="tg"></span>Auch '+tw.length+' gleiche ('+me+') ändern</button>':'<span class="sg-hint">Clip kommt nur einmal vor</span>')
+     +'<span class="sp"></span><button class="b" id="cX">Abbrechen</button><button class="b pri" id="cOk">Fertig</button></div>';
+    wireGrid(cs);
+    const ca=document.getElementById('cAll'); if(ca) ca.onclick=()=>{ edit.all=!edit.all; bannerRender(); };
+    document.getElementById('cX').onclick=()=>{ edit=null; render(); };
+    document.getElementById('cOk').onclick=()=>save(edit.all);
+  }
+}
+function snap(){ return JSON.stringify(S,(k,v)=>v); }
+function save(all){
+  const sn=JSON.parse(JSON.stringify(S)), L=S[edit.g], i=L.indexOf(edit.c), tw=twins(edit.g,edit.c), ch=edit.work!==edit.c.c;
+  const before=letters(edit.g).slice();
+  if(V==='b'){ L.forEach(c=>{ if(c===edit.c||tw.indexOf(c)>=0) c.c=edit.work; }); flashSet=[edit.c].concat(tw); }
+  else if(all){ [edit.c].concat(tw).forEach(c=>c.c=edit.work); flashSet=[edit.c].concat(tw); }
+  else { edit.c.c=edit.work; if(V!=='cur' && ch) delete edit.c.m; flashSet=[edit.c]; } // A/C: geänderter Clip bekommt neuen Buchstaben, die anderen behalten ihren
+  const g=edit.g; sel={g, c:edit.c}; edit=null; undo=sn;
+  render();
+  const after=letters(g), moved=before.filter((l,k)=>l!==after[k] && S[g][k]!==sel.c).length;
+  if(V==='cur') toast(moved?'Clip zurückgeschrieben – Achtung: '+moved+' unveränderte Clips heißen jetzt anders':'Clip zurückgeschrieben');
+  else if(V==='b') toast(tw.length?(tw.length+1)+' verknüpfte Clips geändert':'Clip geändert');
+  else toast(all?(tw.length+1)+' gleiche Clips geändert':(ch?'Nur dieser Clip geändert → Muster '+after[S[g].indexOf(sel.c)]:'Keine Änderung'));
+}
+let tT=null; function toast(m){ const t=document.getElementById('toast'); document.getElementById('tmsg').textContent=m; t.classList.add('on'); clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('on'),5000);
+  document.getElementById('tund').style.display=undo?'':'none'; }
+document.getElementById('tund').onclick=()=>{ if(undo){ S=undo; undo=null; sel=null; flashSet=[]; render(); document.getElementById('toast').classList.remove('on'); } };
+function render(){
+  const scr=document.getElementById('scr'); scr.style.cssText='flex:1;min-height:0;display:flex;flex-direction:column';
+  if(edit && V!=='c'){
+    scr.innerHTML='<div class="sg-top"><span class="ib">'+IC.play+'</span><div class="sg-lcd">110 BPM<small>Pattern</small></div></div><div id="clipBanner"></div>'
+      +'<div class="ptinfo">'+(V==='cur'?'Pattern-Tab: das Arbeits-Pattern wurde durch den Clip ersetzt.':'Pattern-Tab (vereinfacht). Steps antippen.')+'</div>'+gridHtml(edit.c, edit.g)+'<div style="flex:1"></div>'+tabs('pattern');
+    bannerRender(); wireGrid(scr); return;
+  }
+  scr.innerHTML=songHtml(); actRender();
+  scr.querySelectorAll('.sg-clip').forEach(el=>el.onclick=()=>{ if(edit) return; const c=S[el.dataset.g][+el.dataset.i]; sel=(sel&&sel.c===c)?null:{g:el.dataset.g,c}; flashSet=[]; render(); });
+  if(edit && V==='c') bannerRender();
+  const tl=scr.querySelector('.sg-tl'); if(tl && sel) tl.scrollLeft=Math.max(0,sel.c.s*W-40);
+  flashSet=[];
+}
+const NOTES={
+ cur:`<h3>Aktuell (v157)</h3><ul><li>Clips sind Kopien. Buchstaben zeigen nur „gleicher Inhalt“.</li><li>Bearbeiten ersetzt das Arbeits-Pattern im Pattern-Tab durch den Clip (es kommt nicht zurück).</li><li><b>Fehler gefunden:</b> Wird der erste A-Clip geändert, behält er den Buchstaben A – die unveränderten Clips bekommen einen neuen Buchstaben. Sieht aus, als hätten sie sich geändert.</li></ul>`,
+ a:`<h3>Neu gegenüber dem aktuellen Stand (A)</h3><ul><li>Gleiche Clips werden beim Auswählen gestrichelt markiert, dazu „3× gleich“ bzw. „einmalig“.</li><li>Beim Zurückschreiben Wahl: <b>Nur diesen</b> (Standard) oder <b>Alle 3× A</b> – jedes Mal bewusst, keine dauerhafte Verknüpfung.</li><li>Buchstaben bleiben stabil: Der geänderte Clip bekommt einen neuen Buchstaben, die anderen behalten ihren.</li><li>Dein Arbeits-Pattern kommt nach dem Bearbeiten zurück.</li><li>Datenformat unverändert.</li></ul>`,
+ b:`<h3>Neu gegenüber dem aktuellen Stand (B)</h3><ul><li>Buchstabe = Muster (Verweis), nicht mehr „gleicher Inhalt“. Kettensymbol = verknüpft (Muster kommt mehrfach vor).</li><li>Kopie fragt: <b>Kopie</b> (eigenständig) oder <b>Verknüpfte Kopie</b>.</li><li>Neue Taste <b>Lösen</b>: Clip wird eigenständig.</li><li>Bearbeiten ändert immer alle verknüpften Clips (Hinweis im Kopf).</li><li>Neues Datenformat (Muster-Pool je Spurgruppe).</li><li>Intro-Clip (Takt 1) hat denselben Inhalt wie A, ist aber eigenständig (C).</li></ul>`,
+ c:`<h3>Neu gegenüber dem aktuellen Stand (C = A + direkt im Song)</h3><ul><li>Bearbeiten öffnet das Raster als Sheet <b>direkt im Song</b>; der Song bleibt sichtbar, kein Tab-Wechsel, das Arbeits-Pattern bleibt unberührt.</li><li>▶ spielt den Clip als Loop im Song-Zusammenhang (andere Spuren hörbar).</li><li>Schalter „Auch 2 gleiche ändern“ (aus ab Werk) statt zweier Tasten.</li><li>Melodiespuren: dieselbe Idee mit der Piano Roll (öffnet direkt aus dem Song).</li><li>Regeln für Buchstaben wie A, Datenformat unverändert.</li></ul>`,
+};
+function side(){ document.getElementById('side').innerHTML=NOTES[V]+`<div class="rec"><b>Empfehlung:</b> A jetzt (klein, kein neues Format), C als zweite Stufe. B nur, wenn sich im Gebrauch zeigt, dass wiederholtes Nachziehen nervt. Plan, Vergleich mit Cubase/Ableton/FL und Fragen stehen im Issue #104.</div>`; }
+document.querySelectorAll('#mbar [data-v]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#mbar [data-v]').forEach(x=>x.classList.toggle('on',x===b)); V=b.dataset.v; init(); render(); side(); document.getElementById('toast').classList.remove('on'); });
+document.getElementById('mkBtn').onclick=e=>{ document.body.classList.toggle('mk'); e.target.classList.toggle('on'); };
+document.getElementById('rst').onclick=()=>{ init(); render(); };
+init(); render(); side();
+</script>
+</body>
+</html>
