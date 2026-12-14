@@ -738,6 +738,7 @@
   #clipBanner{ position:sticky; top:0; z-index:30; align-items:center; gap:8px; flex-wrap:wrap; background:#0c1e2e; border:1px solid rgba(63,169,255,.5); border-radius:8px; padding:8px 10px; font-size:12px; color:var(--blue-2); }
   #clipBanner span{ flex:1; min-width:150px; } #clipBanner small{ display:block; font-size:11px; color:var(--dim); margin-top:2px; }
   #clipBanner button{ min-height:36px; padding:0 10px; border-radius:7px; border:1px solid rgba(63,169,255,.45); background:rgba(63,169,255,.14); color:var(--blue-2); font-family:inherit; font-weight:700; font-size:11px; cursor:pointer; }
+  #clipBanner button.pri{ background:var(--blue); color:#04121e; border-color:var(--blue); }
   #beatTabs{ display:flex; border-radius:8px; overflow:hidden; border:1px solid rgba(255,255,255,.12); flex-shrink:0; }
   #beatTabs button{ flex:1; min-height:38px; border:0; background:var(--panel); color:var(--dim); font-family:inherit; font-weight:700; font-size:12px; cursor:pointer; }
   #beatTabs button.on{ background:rgba(63,169,255,.2); color:var(--blue-2); }
@@ -1933,6 +1934,7 @@ html,body{min-height:100%;height:100%;}
 .sg-selbox{position:absolute;top:5px;bottom:5px;border-radius:5px;background:rgba(var(--c),.3);box-shadow:inset 0 0 0 2px #fff;pointer-events:none;z-index:2}
 .sg-clip .rep{position:absolute;top:3px;bottom:3px;width:1px;background:rgba(var(--c),.45)}
 .sg-clip.insec{box-shadow:inset 0 0 0 2px rgba(var(--c),.95)}
+.sg-clip.twin::after{content:"";position:absolute;inset:2px;border-radius:4px;border:1px dashed rgba(255,255,255,.55);pointer-events:none} /* #104: gleiche Clips wie der gewählte */
 .sg-clip em{position:absolute;left:4px;top:1px;font:700 11px 'JetBrains Mono',monospace;font-style:normal;color:rgb(var(--c));text-shadow:0 0 3px #000;z-index:1}
 .sg-clip svg{position:absolute;left:2px;bottom:3px;width:calc(100% - 4px);height:18px;fill:rgb(var(--c));opacity:.8}
 .sg-end{position:absolute;top:22px;bottom:0;width:0;border-left:2px dashed rgba(255,255,255,.18);pointer-events:none}
@@ -1944,7 +1946,7 @@ html,body{min-height:100%;height:100%;}
 #ovActions button.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
 #ovActions button.del{color:#ff9d7a}
 .sg-nm{flex:1;min-width:90px;font:700 12px 'Rajdhani',sans-serif;letter-spacing:.04em;color:var(--metal);line-height:1.15}
-.sg-nm small{display:block;font:500 11px 'JetBrains Mono',monospace;color:var(--dim)}
+.sg-nm small{display:block;font:500 11px 'JetBrains Mono',monospace;color:var(--dim)} .sg-nm small.sg-tw{color:var(--blue-2)}
 .sg-pat{display:flex;gap:3px} #ovActions .sg-pat button{min-width:30px;font:700 12px 'JetBrains Mono',monospace}
 .sg-names{flex-basis:100%;display:flex;gap:4px;overflow-x:auto}
 #ovActions .sg-names button{height:30px;flex:none;padding:0 10px;border-radius:15px;font-size:12px}

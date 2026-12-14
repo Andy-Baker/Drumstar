@@ -194,7 +194,7 @@ function songHtml(){
       h+='<div class="sg-clip'+(c===selC?' sel':'')+(isTw?' twin':'')+(flashSet.indexOf(c)>=0?' flash':'')+'" data-g="'+g.id+'" data-i="'+i+'" style="left:'+(c.s*W+1)+'px;width:'+(c.b*W-2)+'px"'+((isTw||lk)&&i===L.findIndex((y,j)=>(tw.indexOf(y)>=0)||(lk&&ls[j]===ls[i]))?(lk?' data-neu':' data-neu'):'')+'><em>'+ls[i]+(lk?IC.link:'')+'</em>'+pv(c)+'</div>'; });
     h+='</div></div>';
   });
-  h+='</div></div><div class="space">'+(V==='cur'?'Tipp: den ersten A-Clip bei DRUMS (Takt 1, Intro) wählen → Bearbeiten → etwas ändern → Zurückschreiben. Die anderen A-Clips heißen danach anders, obwohl sie gleich geblieben sind.'
+  h+='</div></div><div class="space">'+(V==='cur'?'Tipp: einen A-Clip bei DRUMS wählen → Bearbeiten → etwas ändern → Zurückschreiben. Nur dieser Clip ändert sich und bekommt einen neuen Buchstaben.'
     : V==='a'?'Tipp: DRUMS Takt 5 wählen. Gleiche Clips sind gestrichelt markiert. Bearbeiten → beim Zurückschreiben wählen: nur diesen oder alle gleichen.'
     : V==='b'?'Tipp: Clips mit Kettensymbol sind verknüpft – Ändern wirkt auf alle mit demselben Buchstaben. Kopie (⧉) fragt: eigenständig oder verknüpft. „Lösen“ macht einen Clip eigenständig.'
     : 'Tipp: Clip wählen → Bearbeiten. Das Raster öffnet sich direkt im Song (Clip läuft als Loop im Song-Zusammenhang), kein Wechsel in den Pattern-Tab.')+'</div>';
@@ -237,7 +237,7 @@ function bannerRender(){
   const nm=g.label+' · Takt '+(edit.c.s+1)+'–'+(edit.c.s+edit.c.b);
   if(b){
     if(V==='cur') b.innerHTML='<span>Clip bearbeiten: <b>'+nm+'</b><small>Play und Export spielen jetzt das Arbeits-Pattern.</small></span><button id="cbS">Zurückschreiben</button><button id="cbX">Abbrechen</button>';
-    else if(V==='a') b.innerHTML='<span data-chg>Clip bearbeiten: <b>'+nm+'</b><small>'+(tw.length?'Muster '+me+' kommt noch '+tw.length+'× vor.':'Clip kommt nur einmal vor.')+' Dein Pattern kommt danach zurück.</small></span>'
+    else if(V==='a') b.innerHTML='<span data-chg>Clip bearbeiten: <b>'+nm+'</b><small>'+(tw.length?'Muster '+me+' kommt noch '+tw.length+'× vor.':'Clip kommt nur einmal vor.')+'</small></span>'
       +(tw.length?'<button id="cbS" class="pri" data-chg>Nur diesen</button><button id="cbAll" data-neu>Alle '+(tw.length+1)+'× '+me+'</button>':'<button id="cbS" class="pri">Fertig</button>')+'<button id="cbX">Abbrechen</button>';
     else b.innerHTML='<span data-chg>Muster <b>'+me+'</b> · '+g.label+'<small>'+(tw.length?IC.link.replace('<svg','<svg style="width:12px;height:12px;vertical-align:-2px"')+' Änderung gilt für alle '+(tw.length+1)+' verknüpften Clips.':'Eigenständiger Clip.')+'</small></span><button id="cbS" class="pri">Fertig</button><button id="cbX">Abbrechen</button>';
     document.getElementById('cbS').onclick=()=>save(V==='b');
@@ -261,7 +261,7 @@ function save(all){
   const before=letters(edit.g).slice();
   if(V==='b'){ L.forEach(c=>{ if(c===edit.c||tw.indexOf(c)>=0) c.c=edit.work; }); flashSet=[edit.c].concat(tw); }
   else if(all){ [edit.c].concat(tw).forEach(c=>c.c=edit.work); flashSet=[edit.c].concat(tw); }
-  else { edit.c.c=edit.work; if(V!=='cur' && ch) delete edit.c.m; flashSet=[edit.c]; } // A/C: geänderter Clip bekommt neuen Buchstaben, die anderen behalten ihren
+  else { edit.c.c=edit.work; if(ch) delete edit.c.m; flashSet=[edit.c]; } // A/C: geänderter Clip bekommt neuen Buchstaben, die anderen behalten ihren
   const g=edit.g; sel={g, c:edit.c}; edit=null; undo=sn;
   render();
   const after=letters(g), moved=before.filter((l,k)=>l!==after[k] && S[g][k]!==sel.c).length;
@@ -286,8 +286,8 @@ function render(){
   flashSet=[];
 }
 const NOTES={
- cur:`<h3>Aktuell (v157)</h3><ul><li>Clips sind Kopien. Buchstaben zeigen nur „gleicher Inhalt“.</li><li>Bearbeiten ersetzt das Arbeits-Pattern im Pattern-Tab durch den Clip (es kommt nicht zurück).</li><li><b>Fehler gefunden:</b> Wird der erste A-Clip geändert, behält er den Buchstaben A – die unveränderten Clips bekommen einen neuen Buchstaben. Sieht aus, als hätten sie sich geändert.</li></ul>`,
- a:`<h3>Neu gegenüber dem aktuellen Stand (A)</h3><ul><li>Gleiche Clips werden beim Auswählen gestrichelt markiert, dazu „3× gleich“ bzw. „einmalig“.</li><li>Beim Zurückschreiben Wahl: <b>Nur diesen</b> (Standard) oder <b>Alle 3× A</b> – jedes Mal bewusst, keine dauerhafte Verknüpfung.</li><li>Buchstaben bleiben stabil: Der geänderte Clip bekommt einen neuen Buchstaben, die anderen behalten ihren.</li><li>Dein Arbeits-Pattern kommt nach dem Bearbeiten zurück.</li><li>Datenformat unverändert.</li></ul>`,
+ cur:`<h3>Aktuell (v157)</h3><ul><li>Clips sind Kopien. Buchstaben zeigen nur „gleicher Inhalt“.</li><li>Bearbeiten ersetzt das Arbeits-Pattern im Pattern-Tab durch den Clip (es kommt nicht zurück).</li><li>Gleiche Clips sind beim Auswählen nicht erkennbar, mitändern geht nicht mehr.</li></ul>`,
+ a:`<h3>Neu gegenüber dem aktuellen Stand (A)</h3><ul><li>Gleiche Clips werden beim Auswählen gestrichelt markiert, dazu „3× gleich“ bzw. „einmalig“.</li><li>Beim Zurückschreiben Wahl: <b>Nur diesen</b> (Standard) oder <b>Alle 3× A</b> – jedes Mal bewusst, keine dauerhafte Verknüpfung.</li><li>Wie bisher: Der geänderte Clip bekommt einen neuen Buchstaben, die anderen behalten ihren.</li><li>Der Ursprungs-Beat wird abgelöst: Speichern im Pattern-Tab legt einen neuen Beat an.</li><li>Datenformat unverändert.</li></ul>`,
  b:`<h3>Neu gegenüber dem aktuellen Stand (B)</h3><ul><li>Buchstabe = Muster (Verweis), nicht mehr „gleicher Inhalt“. Kettensymbol = verknüpft (Muster kommt mehrfach vor).</li><li>Kopie fragt: <b>Kopie</b> (eigenständig) oder <b>Verknüpfte Kopie</b>.</li><li>Neue Taste <b>Lösen</b>: Clip wird eigenständig.</li><li>Bearbeiten ändert immer alle verknüpften Clips (Hinweis im Kopf).</li><li>Neues Datenformat (Muster-Pool je Spurgruppe).</li><li>Intro-Clip (Takt 1) hat denselben Inhalt wie A, ist aber eigenständig (C).</li></ul>`,
  c:`<h3>Neu gegenüber dem aktuellen Stand (C = A + direkt im Song)</h3><ul><li>Bearbeiten öffnet das Raster als Sheet <b>direkt im Song</b>; der Song bleibt sichtbar, kein Tab-Wechsel, das Arbeits-Pattern bleibt unberührt.</li><li>▶ spielt den Clip als Loop im Song-Zusammenhang (andere Spuren hörbar).</li><li>Schalter „Auch 2 gleiche ändern“ (aus ab Werk) statt zweier Tasten.</li><li>Melodiespuren: dieselbe Idee mit der Piano Roll (öffnet direkt aus dem Song).</li><li>Regeln für Buchstaben wie A, Datenformat unverändert.</li></ul>`,
 };

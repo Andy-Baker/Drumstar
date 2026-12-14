@@ -65,8 +65,9 @@ function ovRender(){
     h+='<div class="ar-tl" data-g="'+g.id+'" style="width:'+full+'px;--c:'+col+'">';
     // gleiche Clips direkt hintereinander = ein Block mit feinen Trennstrichen (wie im Mockup)
     const runs=[]; arrGroupClips(g.id).forEach(c=>{ const r=runs[runs.length-1]; if(r && r.letter===c.letter && r.start+r.bars===c.start){ r.cuts.push(c.bars+(r.cuts.length?r.cuts[r.cuts.length-1]:0)); r.bars+=c.bars; } else runs.push({start:c.start, bars:c.bars, letter:c.letter, cuts:[]}); });
+    const selL=ovSel && ovSel.gid===g.id ? (arrGroupClips(g.id).find(c=>c.start===ovSel.start)||{}).letter : null;
     runs.forEach(r=>{ const inSec=ovSec!==null && r.start<arrSecStart(ovSec)+arr.secs[ovSec].b && r.start+r.bars>arrSecStart(ovSec);
-      h+='<div class="sg-clip'+(inSec?' insec':'')+'" style="left:'+(r.start*W+1)+'px;width:'+(r.bars*W-2)+'px"><em>'+r.letter+'</em>'+(r.bars*W>=24?sgPreview(g,r):'');
+      h+='<div class="sg-clip'+(inSec?' insec':'')+(selL && r.letter===selL && !(ovSel.start>=r.start && ovSel.start<r.start+r.bars && r.cuts.length===0)?' twin':'')+'" style="left:'+(r.start*W+1)+'px;width:'+(r.bars*W-2)+'px"><em>'+r.letter+'</em>'+(r.bars*W>=24?sgPreview(g,r):'');
       r.cuts.forEach(k=>{ if(k<r.bars) h+='<i class="rep" style="left:'+(k*W-1)+'px"></i>'; });
       h+='</div>'; });
     if(ovSel && ovSel.gid===g.id){ const c=arrClipAt(g.id, ovSel.start); if(c) h+='<i class="sg-selbox" style="left:'+(c.start*W+1)+'px;width:'+(c.bars*W-2)+'px"></i>'; }
@@ -104,7 +105,8 @@ function ovActionsRender(){
   ovActions.innerHTML=''; ovActions.className='';
   if(ovSel){
     const g=ARR_GROUPS.find(x=>x.id===ovSel.gid), list=arrGroupClips(g.id), me=list.find(c=>c.start===ovSel.start);
-    const nm=document.createElement('div'); nm.className='sg-nm'; nm.innerHTML='<b>'+g.label+' · Muster '+me.letter+'</b><small>Takt '+(me.start+1)+(me.bars>1?'–'+(me.start+me.bars):'')+'</small>'; ovActions.appendChild(nm);
+    const nm=document.createElement('div'); nm.className='sg-nm'; const nt=list.filter(c=>c.letter===me.letter).length;
+    nm.innerHTML='<b>'+g.label+' · Muster '+me.letter+'</b><small>Takt '+(me.start+1)+(me.bars>1?'–'+(me.start+me.bars):'')+'</small><small class="sg-tw">'+(nt>1?nt+'× gleich (gestrichelt)':'einmalig')+'</small>'; ovActions.appendChild(nm);
     const pat=document.createElement('div'); pat.className='sg-pat'; const seen={};
     list.forEach(c=>{ if(seen[c.letter] || Object.keys(seen).length>=4) return; seen[c.letter]=1;
       const b=document.createElement('button'); b.textContent=c.letter; if(c.letter===me.letter) b.className='on';
@@ -151,8 +153,15 @@ function clipEditStart(){
       if(tr.slides) tr.slides[i]= i<n ? !!(c.slides&&c.slides[i]) : false;
     }
   });
-  editClip={gid:g.id, start:c0.start, bars:c0.bars};
+  // #104: gleiche Clips nur auf ausdrücklichen Wunsch mit ändern; Ursprungs-Beat in der Bibliothek bleibt unberührt
+  const list=arrGroupClips(g.id), me=list.find(c=>c.start===c0.start);
+  editClip={gid:g.id, start:c0.start, bars:c0.bars, m:me.letter, twins:list.filter(c=>c.key===me.key && c.start!==c0.start).map(c=>c.start)};
+  const nt=editClip.twins.length;
   cbName.textContent=clipLabel(g,c0);
+  $id('cbInfo').textContent=nt ? 'Muster '+me.letter+' kommt noch '+nt+'× vor.' : 'Clip kommt nur einmal vor.';
+  $id('cbSave').textContent=nt ? 'Nur diesen' : 'Fertig';
+  const ca=$id('cbAll'); ca.style.display=nt?'':'none'; ca.textContent='Alle '+(nt+1)+'× '+me.letter;
+  setCurrentLoadedPattern(null, clipLabel(g,c0)); pbBase=null; if(typeof pbRender==='function') pbRender(true); // Speichern = neuer Beat
   clipBanner.style.display='flex';
   switchTab('pattern'); selectTrack(TRACKS.indexOf(trs[0])); renderAllForPage();
 }
@@ -160,8 +169,17 @@ function clipEditEnd(){ editClip=null; if(clipBanner) clipBanner.style.display='
 $id('cbSave').addEventListener('click', ()=>{
   if(!editClip) return; if(isPlaying) stop();
   const e=editClip; arrStamp(e.gid, e.start, e.bars); // nur dieser Clip (Song bleibt Song, gleiche Clips ändern sich nicht mit)
+  if(!e.twins.length) clipLetter(e.gid, e.start, e.m); // einmaliger Clip behält seinen Buchstaben; mit Zwillingen bekommt der geänderte einen neuen
   clipEditEnd(); ovSel={gid:e.gid, start:e.start}; ovSec=null;
-  switchTab('song'); ovSay('Clip zurückgeschrieben');
+  switchTab('song'); ovSay(e.twins.length ? 'Nur dieser Clip geändert' : 'Clip zurückgeschrieben');
+});
+function clipLetter(gid, s, m){ const ft=arrGroupTracks(gid)[0], c=ft && (arr.clips[ft.id]||[]).find(x=>x.start===s); if(c && m) c.m=m; }
+$id('cbAll').addEventListener('click', ()=>{
+  if(!editClip) return; if(isPlaying) stop();
+  const e=editClip, sn=arrSnap(), all=[e.start].concat(e.twins);
+  all.forEach(s=>{ arrStamp(e.gid, s, e.bars); clipLetter(e.gid, s, e.m); }); // Buchstabe bleibt
+  clipEditEnd(); ovSel={gid:e.gid, start:e.start}; ovSec=null;
+  switchTab('song'); hmToast(all.length+' gleiche Clips geändert', true, ()=>{ arrRestore(sn); arrStamp(e.gid, e.start, e.bars); ovRender(); ovSay('Nur dieser Clip geändert'); });
 });
 $id('cbCancel').addEventListener('click', ()=>{ clipEditEnd(); switchTab('song'); });
 // ---- Abspielkopf: Linie, folgt beim Abspielen ----
