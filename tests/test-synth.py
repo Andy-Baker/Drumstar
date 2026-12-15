@@ -81,9 +81,25 @@ async def main():
     await ev("(()=>{ __T.forEach(t=>t.solo=(t===__syn)); start(); })()"); await pg.wait_for_timeout(1800)
     pk=await ev("(()=>{ const a=new Float32Array(2048); let m=0; __syn.analyser.getFloatTimeDomainData(a); a.forEach(v=>m=Math.max(m,Math.abs(v))); return m; })()")
     ok('Live: SYNTH klingt beim Abspielen', pk>0.005, round(pk,4))
-    await ev("stop()"); await pg.wait_for_timeout(300)
+    # --- Stopp + Tempo kommen beim Plugin an (#102)
+    await ev("(()=>{ const P=__syn._syn.node.port, o=P.postMessage.bind(P); window.__msg=[]; P.postMessage=m=>{ if(m.off||m.tp) __msg.push(m); o(m); }; window.__bpm=bpm; bpm=90; })()"); await pg.wait_for_timeout(400)
+    ok('Tempo-Änderung beim Abspielen erreicht das Plugin (einmal)', await ev("__msg.length===1 && __msg[0].tp[0]===90 && __msg[0].tp[1]===1"), await ev("JSON.stringify(__msg)"))
+    await ev("(()=>{ __msg.length=0; stop(); bpm=__bpm; })()"); await pg.wait_for_timeout(300)
+    ok('Stopp erreicht das Plugin (Töne aus, Transport steht)', await ev("__msg.length===2 && !!__msg[0].off && __msg[1].tp[1]===0"), await ev("JSON.stringify(__msg)"))
+    # Ablauf wie der WAV-Knopf: erst Stopp, dann Export. Ausklang nach dem letzten Step ist drin, Stopp davor ändert die Datei nicht.
+    EXP="""async(play)=>{ if(play){ __ev('start')(); await new Promise(r=>setTimeout(r,400)); __ev('stop')(); }
+      const b=await __ev('renderPatternToWav')(), d=b.getChannelData(0), sr=b.sampleRate, e=Math.round((0.05+__ev('PATTERN_LENGTH')*__ev('stepDuration')())*sr);
+      const rms=(a,n)=>{ let s=0; for(let i=a;i<a+n;i++) s+=d[i]*d[i]; return Math.round(100*Math.log10(s/n+1e-12))/10; };
+      let sig=0; for(let i=0;i<d.length;i+=97) sig=(sig*31+Math.round(d[i]*1e6))%1000000007;
+      return {len:Math.round((d.length-e)/sr*10)/10, sig, tail:rms(e+Math.round(.1*sr),Math.round(.2*sr)), end:rms(d.length-Math.round(.05*sr),Math.round(.05*sr))}; }"""
+    e1=await pg.evaluate(EXP,False); e2=await pg.evaluate(EXP,True)
+    ok('WAV-Export: Plugin klingt nach dem letzten Step aus', e1['tail']>-60 and e1['end']<e1['tail']-6, e1)
+    await ev("synSetPreset(__syn,2)"); e3=await pg.evaluate(EXP,False); await ev("synSetPreset(__syn,1)")
+    ok('WAV-Export: langer Pad-Ausklang (PAD PWM Raw) wird nicht abgeschnitten', 2.6<e3['len']<=12 and e3['end']<-55, e3)
+    ok('Stopp direkt vor dem WAV-Export: Datei bitgleich', e1['sig']==e2['sig'], e2)
     # --- Löschen gibt die Instanz frei
     await ev("trDelete(__syn)"); await pg.wait_for_timeout(300)
+    e4=await pg.evaluate(EXP,False); ok('WAV-Export ohne Plugin-Spur: Länge wie bisher (2,6 s Ausklang)', 2.5<=e4['len']<=2.6, e4['len'])
     ok('Spur löschen gibt Plugin-Instanz frei', await ev("SYN_LIVE.size===0 && !__syn._syn"))
     # --- Zweites Plugin PICOH-101 (#93): gleiche Engine, eigene Presets/Bereiche
     ok('Kachel PICOH in „Spur hinzufügen“', await ev("trTiles().some(o=>o.k==='picoh')"))
@@ -131,6 +147,10 @@ async def main():
     r=await ev("(()=>{ const t=__T.find(x=>x.id==='"+i['id']+"'); window.__pic=t; return {inst:t.inst, p:t.synP, d:t.synD}; })()")
     pd=await pg.evaluate(RENDER,{'id':i['id']})
     ok('PICOH speichern/laden: Preset + Abweichung, gleicher Klang', r=={'inst':'picoh','p':1,'d':{'13':0.1}} and pd['sig']==pc['sig'] and pc['sig']!=pb['sig'], r)
+    await ev("(()=>{ synSetPreset(__pic,0); __T.forEach(t=>t.solo=(t===__pic)); __pic.events=[{s:0,n:12,l:PATTERN_LENGTH,v:.8,a:false,sl:false}]; evTouch(__pic); start(); })()"); await pg.wait_for_timeout(700)
+    PK="(()=>{ const a=new Float32Array(2048); let m=0; __pic.analyser.getFloatTimeDomainData(a); a.forEach(v=>m=Math.max(m,Math.abs(v))); return m; })()"
+    p1=await ev(PK); await ev("stop()"); await pg.wait_for_timeout(500); p2=await ev(PK)
+    ok('Stopp beendet eine lange Plugin-Note (#102)', p1>0.005 and p2<0.001, [round(p1,4), round(p2,5)])
     await ev("trDelete(__pic)"); await pg.wait_for_timeout(300)
     ok('PICOH löschen gibt Instanz frei', await ev("SYN_LIVE.size===0 && !__pic._syn"))
     ok('Schrift überall ≥ 11 px (#19)', not fz.bad, fz.bad)

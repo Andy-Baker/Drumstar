@@ -11,6 +11,7 @@
 // Nur wenn live kein Worklet verfügbar ist, läuft auch der Export über den nativen Ersatzpfad.
 // Humanize wird beim Export bewusst NICHT angewendet, damit das Ergebnis
 // reproduzierbar bleibt (Feel-Werte pro Spur wirken weiterhin).
+const WAV_TAIL_PLUG=12; // s, längster Ausklang mit Plugin-Spur
 async function renderPatternToWav(){
   await Promise.resolve(initAudio());
   if(audioCtx.state!=='running') await audioCtx.resume();
@@ -32,7 +33,9 @@ async function renderPatternToWav(){
   const busBackup=TRACKS.map(tr=>{ const o={arpOsc:tr._arpOsc, arpFilter:tr._arpFilter, arpAmp:tr._arpAmp, arpLastFreq:tr._arpLastFreq}; BUS_KEYS.forEach(k=>o[k]=tr[k]); return o; });
 
   const secondsPerStep=60/bpm/4;
-  const tailSeconds=2.6; // Hall-/Delay-Ausklang nach dem letzten Step
+  const tailMin=2.6; // Hall-/Delay-Ausklang nach dem letzten Step
+  // Plugin-Presets (#102) klingen teils viel länger aus: dafür weiter rechnen, Stille am Ende wird unten abgeschnitten
+  const tailSeconds=TRACKS.some(synIs) ? WAV_TAIL_PLUG : tailMin;
   // Vorlauf: der Master-Kompressor schwingt in den ersten ~0,2 s eines frischen Kontexts ein und dämpft dort stärker
   // (erster Schlag sonst bis ~3 dB leiser als live). Wird nach dem Rendern wieder abgeschnitten.
   const preRoll=0.25;
@@ -84,8 +87,15 @@ async function renderPatternToWav(){
 
   await synExportFlush(synBak); // alle Noten im Worklet angekommen
   const fullBuffer=await offlineCtx.startRendering();
-  const cut=Math.round(preRoll*sampleRate), renderedBuffer=liveCtx.createBuffer(2, fullBuffer.length-cut, sampleRate);
-  for(let ch=0; ch<2; ch++) renderedBuffer.getChannelData(ch).set(fullBuffer.getChannelData(ch).subarray(cut));
+  const cut=Math.round(preRoll*sampleRate), chs=[0,1].map(ch=>fullBuffer.getChannelData(ch));
+  let end=fullBuffer.length;
+  if(tailSeconds>tailMin){
+    const min=Math.ceil((totalSeconds-tailSeconds+tailMin)*sampleRate), q=0.0005; // −66 dBFS
+    while(end>min && Math.abs(chs[0][end-1])<q && Math.abs(chs[1][end-1])<q) end--;
+    if(end===fullBuffer.length){ const n=Math.round(sampleRate); chs.forEach(d=>{ for(let i=1;i<=n;i++) d[end-i]*=(i-1)/n; }); } // klingt immer noch: 1 s ausblenden
+  }
+  const renderedBuffer=liveCtx.createBuffer(2, end-cut, sampleRate);
+  chs.forEach((d,ch)=>renderedBuffer.getChannelData(ch).set(d.subarray(cut,end)));
 
   // ---- Live-Zustand wiederherstellen ----
   audioCtx=liveCtx; master=liveMaster; comp=liveComp; noiseBuf=liveNoise;
