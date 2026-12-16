@@ -118,13 +118,14 @@ async def main():
     r=await E("(()=>{ const b=document.querySelector('#prTool .pr-snap'), t=document.getElementById('prTool'); return [b.textContent, t.scrollWidth<=t.clientWidth+1, [...t.children].filter(x=>x.getBoundingClientRect().right>innerWidth).length]; })()")
     ok('Raster-Taste da (1/16 ab Werk), Werkzeugleiste passt', r==['1/16',True,0], r)
     await pg.set_viewport_size({'width':360,'height':740}); await pg.wait_for_timeout(350)
+    await pg.click('#prTool .pr-snap'); ok('Auswahl passt bei 360 px', await E("(()=>{const x=document.getElementById('prSnapPop'), r=x.getBoundingClientRect(); return r.left>=0&&r.right<=innerWidth&&[...x.children].every(b=>b.scrollWidth<=b.clientWidth+1);})()")); await E("()=>{ prSnapOpen=false; prSnapDraw(); }")
     ok('Werkzeugleiste passt auch bei 360 px', await E("(()=>{ const t=document.getElementById('prTool'); return t.scrollWidth<=t.clientWidth+1; })()"))
     await pg.set_viewport_size({'width':844,'height':390}); await pg.wait_for_timeout(450); await s('08_quer')
     ok('Quer: Raster-Taste in der Kopfzeile', await E("(()=>{ const b=document.querySelector('#prLand .pr-snap'); return !!b && b.getBoundingClientRect().right<=innerWidth; })()"))
     await pg.set_viewport_size({'width':390,'height':844}); await pg.wait_for_timeout(350)
     await pg.click('#prTool .pr-snap'); await s('06_notenraster')
     r=await E("({n:[...document.querySelectorAll('#prSnapPop button')].map(b=>b.textContent).join(),fit:(()=>{const x=document.getElementById('prSnapPop').getBoundingClientRect(); return x.left>=0&&x.right<=innerWidth;})()})")
-    ok('Auswahl: fünf feste Raster', r=={'n':'1/8,1/16,1/32,1/8T,1/16T','fit':True}, r)
+    ok('Auswahl: sechs feste Raster', r=={'n':'1/8,1/16,1/32,1/8T,1/16T,1/16Q','fit':True}, r)
     evs="prTr.events.map(e=>[+e.s.toFixed(3),+e.l.toFixed(3)])"
     async def pick(i): 
         if not await E("prSnapOpen"): await pg.click('#prTool .pr-snap')
@@ -135,6 +136,24 @@ async def main():
         await pick(i); await E("prSel=null; prDraw(); prRenderChrome()"); await pg.mouse.click(vb['x']+cw*x,y); await pg.wait_for_timeout(120)
         out[i]=await E("[+prSel.s.toFixed(3),+prSel.l.toFixed(3),document.querySelector('#prFoot .pr-info span').textContent]")
     ok('Tippen setzt Noten im Raster samt Länge und Anzeige', out=={'8t':[1.333,1.333,'Takt 1.1.T3 · 1/8T'],'16t':[2.667,.667,'Takt 1.1.T5 · 1/16T'],'32':[6.5,.5,'Takt 1.2.3½ · 1/32'],'8':[8,2,'Takt 1.3.1 · 2/16'],'16':[12,1,'Takt 1.4.1 · 1/16']}, out)
+    # Quintole (#107)
+    await pick('16q'); await E("()=>{ prTr.events=[]; prSel=null; prCommit(); prRender(); }"); q=[]
+    for k in range(5):
+        await E("prSel=null; prDraw(); prRenderChrome()"); await pg.mouse.click(vb['x']+cw*(4+.8*k+.4),y); await pg.wait_for_timeout(100); q.append(await E("[prSel.s,prSel.l,document.querySelector('#prFoot .pr-info span').textContent]"))
+    ok('Quintole: fünf Noten je Schlag, Länge und Anzeige', near([x[0] for x in q],[4+.8*k for k in range(5)],1e-6) and all(abs(x[1]-.8)<1e-6 for x in q) and q[0][2]=='Takt 1.2.1 · 1/16Q' and q[4][2]=='Takt 1.2.Q5 · 1/16Q', q)
+    await s('09_quintolen_noten')
+    r=await E('''async()=>{ const d=JSON.parse(JSON.stringify(collectPatternData('t','t'))), a=JSON.stringify(prTr.events.map(e=>[e.s,e.l])); swing=.5; const o=triggerArpStep,H=[]; triggerArpStep=t=>{ H.push(t); }; await renderPatternToWav(); triggerArpStep=o; swing=0; applyPatternData(d); const b=JSON.stringify(TT('piano').events.map(e=>[e.s,e.l])); return [H.map(t=>(t-H[0])/(60/bpm)),a===b,[4/3,2/3,.5,20/3].every(x=>Math.round(x*12)/12===evQ(x))]; }''')
+    ok('Quintole: gleichmäßig auch mit Swing, Speichern/Laden, alte Triolen-Noten unverändert', near(r[0],[k/5 for k in range(5)],.002) and r[1] and r[2], r)
+    r=await E('''async()=>{ clr(); const tr=TT('arp'); tr.events=[0,1,2,3,4].map(k=>({s:evQ(.8*k),n:k,l:.8,v:.8,sl:k<4})); evTouch(tr); const o=triggerArpStep,H=[]; triggerArpStep=(t,x,n,v,sl,hn)=>{ H.push([!!sl,!!hn]); }; await renderPatternToWav(); triggerArpStep=o; clr(); return H; }''')
+    ok('Quintole: Acid-Slides verbinden die Noten', r==[[False,True],[True,True],[True,True],[True,True],[True,False]], r)
+    # Noten-Raster folgt dem Beat
+    lab="document.querySelector('#prTool .pr-snap').textContent"; f=[]
+    await E("prOpen(TT('piano'))")
+    for g in (6,5,4): await E("g=>{ setGrid(g); prRender(); }",g); f.append(await E(lab))
+    await E("()=>{ setGrid(6); prRender(); }"); await pick('8'); await E("prRender()"); f.append(await E(lab))
+    await E("()=>{ taUndoBtn.click(); }"); f.append(await E(lab)); await E("()=>{ setGrid(4); prRender(); }")
+    ok('Noten-Raster folgt dem Beat-Raster, Handwahl bleibt bis zum nächsten Wechsel, Rückgängig zieht mit', f==['1/16T','1/16Q','1/16','1/8','1/16'], f)
+    await E("()=>{ prV(prTr).fit=true; prRender(); }"); await pg.wait_for_timeout(200)
     # Verschieben und Griff ziehen
     await pick('8t'); await E("()=>{ prTr.events=[{s:0,n:0,l:evQ(4/3),v:.8,a:false,sl:false}]; prSel=null; prV(prTr).fit=true; prCommit(); prRender(); }"); await pg.wait_for_timeout(150)
     nb=await pg.locator('#prNotes .prn').bounding_box(); cy=nb['y']+nb['height']/2

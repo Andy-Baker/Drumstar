@@ -1068,9 +1068,9 @@ html,body{min-height:100%;height:100%;}
 .pr-seg svg .f{fill:currentColor}
 .pr-snap{min-width:54px;height:44px;border-radius:12px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 13px 'JetBrains Mono',monospace;cursor:pointer;padding:0 6px;flex:none}
 #prWin.pf .pr-snap{display:none}
-#prSnapPop{position:absolute;z-index:5;display:none;gap:5px;padding:6px;border-radius:12px;background:#11151c;border:1px solid rgba(63,169,255,.5);box-shadow:0 10px 30px rgba(0,0,0,.7)}
+#prSnapPop{position:absolute;z-index:5;display:none;gap:4px;padding:6px;border-radius:12px;background:#11151c;border:1px solid rgba(63,169,255,.5);box-shadow:0 10px 30px rgba(0,0,0,.7)}
 #prSnapPop.open{display:flex}
-#prSnapPop button{min-width:58px;height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#181d26;color:var(--metal);font:700 13px 'JetBrains Mono',monospace;cursor:pointer;padding:0 4px}
+#prSnapPop button{min-width:50px;height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#181d26;color:var(--metal);font:700 13px 'JetBrains Mono',monospace;cursor:pointer;padding:0 4px}
 #prSnapPop button.on{border-color:var(--blue);background:rgba(63,169,255,.2);color:var(--blue-2)}
 #prZoomL{font:12px 'JetBrains Mono',monospace;color:var(--dim);min-width:32px;text-align:right;white-space:nowrap}
 @media (max-width:379px){ #prTool #prZoomL{display:none} }

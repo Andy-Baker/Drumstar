@@ -131,7 +131,7 @@ function gridConv(steps, notes, a, b){
 }
 // =========================================================================
 // NOTEN-EVENTS (v51) — melodische Spuren (Acid, Cosmic): tr.events = [{s, n, l, v, a, sl}]
-//   s = Start in 16tel-Steps, l = Länge in Steps, beide in Zwölfteln eines Steps (#81: 1/32 = 0,5 · 1/8T = 4/3 · 1/16T = 2/3; immer über evQ runden,
+//   s = Start in 16tel-Steps, l = Länge in Steps, beide in Sechzigsteln eines Steps (#81: 1/32 = 0,5 · 1/8T = 4/3 · 1/16T = 2/3 · #107: Quintole = 0,8; immer über evQ runden,
 //   dann sind gleiche Zeitpunkte auch gleiche Zahlen),
 //   n = Halbtöne rel. zu tr.rootNote, l = Länge in Steps (>=1), v = Velocity 0.05..1, a = Accent, sl = Slide zum Ton bei s+l.
 // Mehrere Events im selben Step = Akkord (nur Cosmic). tr.steps bleibt als abgeleiteter Cache (Velocity-Stufe je Start-Step) für Übersicht/Flash.
@@ -140,7 +140,7 @@ function gridConv(steps, notes, a, b){
 function evStepVal(e){ return e.a?VEL_ACCENT:(e.v<=.2?VEL_GHOST_SOFT:(e.v<=.5?VEL_GHOST:VEL_NORMAL)); }
 function evFromStepVal(sv){ return sv>=VEL_ACCENT?{v:.85,a:true}:sv>=VEL_NORMAL?{v:.85,a:false}:sv>=VEL_GHOST?{v:.35,a:false}:{v:.15,a:false}; }
 const EV_MIN=1/12;
-function evQ(x){ return Math.round(x*12)/12; }
+function evQ(x){ return Math.round(x*60)/60; }
 function evFl(s){ return Math.floor(s+1e-6); } // Step, in dem die Note beginnt
 function evStepsOf(events,N){ const a=new Array(N).fill(VEL_OFF); events.forEach(e=>{ if(e.s>=0&&e.s<N){ const v=evStepVal(e), k=evFl(e.s); if(v>a[k]) a[k]=v; } }); return a; }
 function evTouch(tr){ tr.events.sort((x,y)=>x.s-y.s||x.n-y.n); tr.steps=evStepsOf(tr.events,PATTERN_LENGTH); tr._idx=null; }
@@ -167,7 +167,7 @@ function evSlideIn(tr,s){ const c=evCtx(tr,s-EV_MIN); return c.list.some(e=>e.sl
 // Beginnt genau bei p eine Note?
 function evAt(tr,p){ const k=evFl(p), f=p-k; return evStarts(tr,k).some(e=>Math.abs(e.s-evFl(e.s)-f)<1e-6); }
 // Spielt alle Noten, die in diesem Step beginnen (Acid mono: je Zeitpunkt nur die erste, sonst Akkord).
-// hitTime = Zeit des Steps samt Swing. Noten zwischen den Steps (#81): 32tel liegen mittig im geswingten Step, Triolen bleiben gerade.
+// hitTime = Zeit des Steps samt Swing. Noten zwischen den Steps (#81): 32tel liegen mittig im geswingten Step, Triolen und Quintolen bleiben gerade.
 function evPlay(tr,step,hitTime,hum,modPos){
   const starts=evStarts(tr,step), mono=!isPoly(tr), sd=stepDuration(), odd=step%2===1; let last=-1;
   for(let i=0;i<starts.length;i++){

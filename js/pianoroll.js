@@ -71,17 +71,19 @@ const PR_IC={
   del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
-// Noten-Raster (#81, Mockup docs/mockups/issue-81.html): [id, Name, Schritt in 16teln]; unabhängig vom Raster der Drums.
-// Neue, verschobene, gezogene und eingespielte Noten rasten dort ein; gilt für alle Spuren, bei jedem Start 1/16.
-const PR_SNAP=[['8','1/8',2],['16','1/16',1],['32','1/32',.5],['8t','1/8T',4/3],['16t','1/16T',2/3]];
-let prSnapId='16', prSnapOpen=false;
-function prSnapG(){ return PR_SNAP.find(x=>x[0]===prSnapId)[2]; }
+// Noten-Raster (#81, Mockup docs/mockups/issue-81.html): [id, Name, Schritt in 16teln].
+// Neue, verschobene, gezogene und eingespielte Noten rasten dort ein; gilt für alle Spuren.
+const PR_SNAP=[['8','1/8',2],['16','1/16',1],['32','1/32',.5],['8t','1/8T',4/3],['16t','1/16T',2/3],['16q','1/16Q',.8]];
+let prSnapId='16', prSnapFor=4, prSnapOpen=false;
+// Folgt dem Raster des Beats (gridN), sobald es wechselt; von Hand gewählt gilt bis zum nächsten Wechsel
+function prSnapCur(){ if(prSnapFor!==gridN){ prSnapFor=gridN; prSnapId=gridN===6 ? '16t' : gridN===5 ? '16q' : '16'; } return prSnapId; }
+function prSnapG(){ return PR_SNAP.find(x=>x[0]===prSnapCur())[2]; }
 function prToSnap(s){ const g=prSnapG(); return evQ(Math.round(s/g+1e-6)*g); }
-// Takt.Schlag.16tel; zwischen den 16teln: ½ = 32tel, T1–T6 = 16tel-Triole im Schlag
+// Takt.Schlag.16tel; zwischen den 16teln: ½ = 32tel, T1–T6 = 16tel-Triole, Q1–Q5 = Quintole im Schlag
 function prPosTxt(s){ const q=s%4, f=q-evFl(q), b=(Math.floor(s/16)+1)+'.'+(Math.floor(s%16/4)+1)+'.';
-  return b+(f<1e-6 ? evFl(q)+1 : Math.abs(f-.5)<1e-6 ? (evFl(q)+1)+'½' : Math.abs(q*1.5-Math.round(q*1.5))<1e-6 ? 'T'+(Math.round(q*1.5)+1) : (Math.round(q*100)/100+1)); }
+  return b+(f<1e-6 ? evFl(q)+1 : Math.abs(f-.5)<1e-6 ? (evFl(q)+1)+'½' : Math.abs(q*1.5-Math.round(q*1.5))<1e-6 ? 'T'+(Math.round(q*1.5)+1) : Math.abs(q*1.25-Math.round(q*1.25))<1e-6 ? 'Q'+(Math.round(q*1.25)+1) : (Math.round(q*100)/100+1)); }
 function prLenTxt(l){ const n=x=>Math.abs(x-Math.round(x))<1e-6, m=PR_SNAP.find(x=>Math.abs(x[2]-l)<1e-6 && l%1);
-  return m ? m[1] : n(l) ? Math.round(l)+'/16' : n(l*2) ? Math.round(l*2)+'/32' : n(l*1.5) ? Math.round(l*1.5)+'/16T' : Math.round(l*100)/100+'/16'; }
+  return m ? m[1] : n(l) ? Math.round(l)+'/16' : n(l*2) ? Math.round(l*2)+'/32' : n(l*1.5) ? Math.round(l*1.5)+'/16T' : n(l*1.25) ? Math.round(l*1.25)+'/16Q' : Math.round(l*100)/100+'/16'; }
 function prSelOk(){ return prSel && prTr && prTr.events.indexOf(prSel)>=0 && prMode==='edit'; }
 function prRenderChrome(){
   const tr=prTr; if(!tr) return; const land=prLandOn();
@@ -89,7 +91,7 @@ function prRenderChrome(){
   prWin.style.setProperty('--c',tr.color);
   $id('prName').textContent=prName(tr); $id('prSub').textContent=prSubName(tr); $id('prDot').style.background=tr.color;
   const seg='<div class="pr-seg"><button data-pm="edit" class="'+(prMode==='edit'?'on':'')+'" aria-label="Bearbeiten">'+PR_IC.pen+'</button><button data-pm="play" class="'+(prMode==='play'?'on':'')+'" aria-label="Spielen">'+PR_IC.keys+'</button></div>';
-  const snap=prMode==='edit'?'<button class="pr-snap" data-pa="snap" aria-label="Noten-Raster" title="Noten-Raster" aria-expanded="'+prSnapOpen+'">'+PR_SNAP.find(x=>x[0]===prSnapId)[1]+'</button>':'';
+  const snap=prMode==='edit'?'<button class="pr-snap" data-pa="snap" aria-label="Noten-Raster" title="Noten-Raster" aria-expanded="'+prSnapOpen+'">'+PR_SNAP.find(x=>x[0]===prSnapCur())[1]+'</button>':'';
   const zoom='<span id="prZoomL">'+prZoomTxt()+'</span>';
   const fit=prMode==='edit'?'<button class="ib" data-pa="fit" aria-label="Alles zeigen">'+PR_IC.fit+'</button>':'';
   const undo='<button class="ib" data-pa="undo" aria-label="Rückgängig">'+PR_IC.undo+'</button>', pf=pfBtnHtml(); // Einpfeifen (#55)
@@ -118,7 +120,7 @@ function prRenderChrome(){
 function prSnapDraw(){
   const p=$id('prSnapPop'), b=prWin.querySelector('.pr-snap'); if(!prSnapOpen || !b){ prSnapOpen=false; p.classList.remove('open'); if(b) b.setAttribute('aria-expanded','false'); return; }
   b.setAttribute('aria-expanded','true');
-  p.innerHTML=PR_SNAP.map(x=>'<button data-sn="'+x[0]+'" class="'+(x[0]===prSnapId?'on':'')+'" aria-pressed="'+(x[0]===prSnapId)+'">'+x[1]+'</button>').join(''); p.classList.add('open');
+  p.innerHTML=PR_SNAP.map(x=>'<button data-sn="'+x[0]+'" class="'+(x[0]===prSnapCur()?'on':'')+'" aria-pressed="'+(x[0]===prSnapCur())+'">'+x[1]+'</button>').join(''); p.classList.add('open');
   const r=b.getBoundingClientRect(), w=prWin.getBoundingClientRect();
   p.style.top=(r.bottom-w.top+8)+'px'; p.style.left=Math.max(8,Math.min(w.width-p.offsetWidth-8, r.left-w.left+r.width/2-p.offsetWidth/2))+'px';
 }
@@ -129,7 +131,7 @@ function prZoomTxt(){
 }
 prWin.addEventListener('click',e=>{
   const m=e.target.closest('[data-pm]'); if(m){ if(m.dataset.pm!==prMode){ if(pfOpen()) pfClose(); prSetMode(m.dataset.pm); } return; }
-  const sn=e.target.closest('[data-sn]'); if(sn){ prSnapId=sn.dataset.sn; prSnapOpen=false; prRender(); prSnapDraw(); return; }
+  const sn=e.target.closest('[data-sn]'); if(sn){ prSnapCur(); prSnapId=sn.dataset.sn; prSnapOpen=false; prRender(); prSnapDraw(); return; }
   const b=e.target.closest('[data-pa]'); if(!b || !prTr) return; const a=b.dataset.pa, tr=prTr;
   if(pfOpen() && (a==='undo'||a==='rec'||a==='klang'||a==='opt')) pfClose(); // Vorschau zurücknehmen, bevor anderes greift
   if(a==='snap'){ prSnapOpen=!prSnapOpen; prSnapDraw(); }
