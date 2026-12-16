@@ -272,12 +272,19 @@ GRIDS.forEach(g=>{
   b.innerHTML='<span class="gr-ic" aria-hidden="true">'+'<i></i>'.repeat(g)+'</span>'+GRID_NAME[g];
   b.addEventListener('click', ()=>gridPick(g)); gridChips[g]=b; $id('gridRow').appendChild(b);
 });
-// Warnung nur, wenn beim Umrechnen Schläge verloren gehen
+// Warnung nur, wenn beim Umrechnen Schläge verloren gehen; Frage nach den Melodien nur, wenn Noten neben dem neuen Raster liegen (#108)
 function gridPick(g){
   if(g===gridN) return;
-  const go=()=>{ setGrid(g); hmToast('Raster: '+GRID_NAME[g], true); }, n=gridLoss(g);
-  if(!n){ go(); return; }
-  gridWarn('Im Raster „'+GRID_NAME[g]+'“ '+(n===1 ? 'fällt 1 Schlag' : 'fallen '+n+' Schläge')+' mit einem Nachbarn zusammen. Der lautere bleibt. Rückgängig holt alles zurück.', go);
+  const go=mel=>{ setGrid(g); if(mel) gridMelConv(mel, g); hmToast('Raster: '+GRID_NAME[g]+(mel ? ' · mit Melodien' : ''), true); };
+  const n=gridLoss(g), mel=gridMel(g);
+  const loss=n ? (n===1 ? 'Bei den Drums fällt 1 Schlag' : 'Bei den Drums fallen '+n+' Schläge')+' mit einem Nachbarn zusammen, der lautere bleibt. ' : '';
+  if(!mel.length){ if(!n) go(); else gridWarn('Raster „'+GRID_NAME[g]+'“: '+loss+'Rückgängig holt alles zurück.', ()=>go()); return; }
+  const ml=mel.reduce((a,t)=>a+evGridConv(t.events, g, !isPoly(t), PATTERN_LENGTH).lost, 0);
+  $id('hmToast').classList.remove('on');
+  trSheetOpen('Melodien mitziehen?', '<div class="trs-hint gr-warn">'+mel.map(trTitle).map(escHtmlRh).join(', ')+(mel.length===1 ? ' hat' : ' haben')+' Noten, die nicht ins Raster „'+GRID_NAME[g]+'“ passen. '
+    +(ml ? 'Beim Mitziehen '+(ml===1 ? 'fällt 1 Note' : 'fallen '+ml+' Noten')+' mit einer anderen zusammen. ' : '')+loss+'Rückgängig holt alles zurück.</div>'
+    +'<button class="trs-go" id="grMel">Ja, mitziehen</button><button class="trs-go gr-no" id="grGo">Nein, nur Drums</button><button class="trs-go gr-no" id="grNo">Abbrechen</button>');
+  $id('grMel').onclick=()=>{ closeSheets(); go(mel); }; $id('grGo').onclick=()=>{ closeSheets(); go(); }; $id('grNo').onclick=closeSheets;
 }
 function gridWarn(txt, go){
   $id('hmToast').classList.remove('on'); // sonst verdeckt ein alter Toast die Tasten

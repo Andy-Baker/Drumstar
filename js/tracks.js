@@ -276,6 +276,9 @@ function setGrid(g){
   TRACKS.forEach(tr=>{ if(tr.type==='arp') return; const c=gridConv(tr.steps,tr.notes,was,g); tr.steps=c.steps; tr.notes=c.notes; tr.slides=new Array(c.steps.length).fill(false); });
   renderLengthChips(); renderAllForPage();
 }
+// Melodiespuren mit eigenen Noten, die nicht ins Raster g passen (#108); Spuren mit Harmonie erzeugen ihre Noten selbst
+function gridMel(g){ return TRACKS.filter(t=>t.type==='arp' && !hmOn(t) && t.events.some(e=>!evFits(e.s,g))); }
+function gridMelConv(list, g){ list.forEach(t=>{ t.events=evGridConv(t.events, g, !isPoly(t), PATTERN_LENGTH).events; evTouch(t); }); renderAllForPage(); }
 // Aktualisiert Overview (alle Spuren) + großes Grid (aktive Spur) für die aktuelle Seite
 function renderAllForPage(){
   TRACKS.forEach(tr=>{

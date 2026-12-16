@@ -141,6 +141,18 @@ function evStepVal(e){ return e.a?VEL_ACCENT:(e.v<=.2?VEL_GHOST_SOFT:(e.v<=.5?VE
 function evFromStepVal(sv){ return sv>=VEL_ACCENT?{v:.85,a:true}:sv>=VEL_NORMAL?{v:.85,a:false}:sv>=VEL_GHOST?{v:.35,a:false}:{v:.15,a:false}; }
 const EV_MIN=1/12;
 function evQ(x){ return Math.round(x*60)/60; }
+// Melodie-Noten ins Raster g ziehen (#108): passt s schon (gerade: auch 32tel), bleibt es; sonst zeitlich nächstes Feld wie gridConv bei den Drums.
+// Start und Ende getrennt, dadurch bleiben Anschlüsse (Slides) erhalten. lost = zusammengefallene Noten, die lautere bleibt.
+function evFits(s, g){ const u=g===4 ? 0.5 : 4/g, x=s/u; return Math.abs(x-Math.round(x))<1e-6; }
+function evGridConv(events, g, mono, N){
+  const u=4/g, at=s=>evFits(s,g) ? s : evQ(Math.floor(s/u+0.5+1e-6)*u), out=[]; let lost=0;
+  events.slice().sort((a,b)=>a.s-b.s||a.n-b.n).forEach(e=>{
+    const s0=at(e.s), s=s0>=N ? evQ(N-u) : s0, end=Math.min(N, Math.max(at(e.s+e.l), s+Math.min(u,e.l))), n=Object.assign({}, e, {s, l:evQ(end-s)});
+    const i=out.findIndex(o=>o.s===s && (mono || o.n===e.n));
+    if(i<0) out.push(n); else { lost++; if(n.v>out[i].v) out[i]=n; } });
+  if(mono) out.forEach((e,i)=>{ const nx=out[i+1]; if(nx && e.s+e.l>nx.s) e.l=evQ(nx.s-e.s); });
+  return {events:out, lost};
+}
 function evFl(s){ return Math.floor(s+1e-6); } // Step, in dem die Note beginnt
 function evStepsOf(events,N){ const a=new Array(N).fill(VEL_OFF); events.forEach(e=>{ if(e.s>=0&&e.s<N){ const v=evStepVal(e), k=evFl(e.s); if(v>a[k]) a[k]=v; } }); return a; }
 function evTouch(tr){ tr.events.sort((x,y)=>x.s-y.s||x.n-y.n); tr.steps=evStepsOf(tr.events,PATTERN_LENGTH); tr._idx=null; }
