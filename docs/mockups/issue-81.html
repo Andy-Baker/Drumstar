@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup #81 – Triolen-Raster und Noten-Raster</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #81. Die echte App läuft im Rahmen; Raster, Anzeige und Abspielen der Triolen sowie das
+   Noten-Raster der Piano Roll sind nur zur Laufzeit ergänzt. Klang = Kit, Effekte, Mixer der App. Kein Speichern. */
+:root{color-scheme:dark;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#050507;color:var(--white);font:500 15px/1.4 'Rajdhani',system-ui,sans-serif}
+#mbar{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 7px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45)}
+#mbar .g{display:flex;gap:5px;max-width:520px;width:100%;margin:0 auto}
+#mbar button{flex:1;min-width:0;min-height:34px;padding:0 4px;border-radius:7px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font:700 13px 'Rajdhani',sans-serif;color:var(--blue-2);cursor:pointer;white-space:nowrap}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar button.sm{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+#mbar button:disabled{opacity:.35}
+#mbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+iframe{border:0;display:block;width:100%;max-width:520px;margin:0 auto;height:calc(100dvh - 128px);min-height:560px;background:#050507}
+#txt{max-width:520px;margin:0 auto;padding:14px 16px 48px;color:#b9c2cf}
+#txt h2{font-size:16px;margin:0 0 6px;color:var(--white)} #txt h2+ul{margin-top:0}
+#txt ul{margin:0 0 14px;padding-left:18px} #txt li{margin:4px 0} #txt b{color:var(--white)}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+@media (min-width:900px) and (min-height:900px){iframe{width:390px;height:780px;margin-top:14px;border-radius:26px;outline:8px solid #1a1e26}}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <div class="g" id="vt"><button data-v="cur">Aktuell</button><button data-v="A" class="on">A · 6 je Schlag</button><button data-v="B">B · 3 je Schlag</button>
+    <button class="sm on" id="mark" aria-label="Neues markieren" aria-pressed="true" title="Neues markieren"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg></button></div>
+  <div class="g" id="sc"><button data-s="grid" class="on">Steps</button><button data-s="card">Beat-Karte</button><button data-s="pr">Piano Roll</button>
+    <button data-x="shuffle">♫ Shuffle</button><button data-x="half">♫ Halftime</button></div>
+</div>
+<iframe id="fR" src="../../index.html" title="Drumstar mit Triolen-Raster"></iframe>
+<div id="txt">
+  <h2>Neu gegenüber dem aktuellen Stand</h2>
+  <ul>
+    <li><span class="n">NEU</span> Beat-Karte: <b>Raster</b> Gerade · Triole, unter der Länge. Gilt für den ganzen Beat.</li>
+    <li><span class="c">GEÄNDERT</span> Steps und Übersicht: im Triolen-Raster eine Zeile je Schlag mit 6 (A) oder 3 (B) Feldern statt 4.</li>
+    <li><span class="n">NEU</span> Piano Roll: <b>Noten-Raster</b> neben dem Zoom (1/8 · 1/16 · 1/32 · 1/8T · 1/16T, T = Triole). Neue, verschobene und gezogene Noten rasten dort ein. Unabhängig vom Beat-Raster.</li>
+  </ul>
+  <h2>A oder B?</h2>
+  <ul>
+    <li><b>A · 6 je Schlag</b> (16tel-Triolen, 24 Felder): alles geht in einem Takt, auch Halftime-Shuffle. Gerade Beats lassen sich ohne Verlust umschalten. Felder schmaler (gut 50 px).</li>
+    <li><b>B · 3 je Schlag</b> (Achteltriolen, 12 Felder): große Felder, übersichtlich. Feineres über Wirbel ×2. Beim Umschalten fallen 16tel zusammen; ein Halftime-Shuffle braucht doppeltes Tempo.</li>
+    <li>Empfehlung: <b>A</b>.</li>
+  </ul>
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li>Einen 16tel-Shuffle gibt es heute schon: Einstellungen → <b>Swing 56 %</b> ist genau triolisch. Das Raster bringt dazu das mittlere Feld (Ghost-Notes), Achtel-Shuffle und echte Triolen.</li>
+    <li>Im Mockup: ein Takt, kein Speichern, kein Song, kein Fill, kein Würfeln im Triolen-Raster.</li>
+  </ul>
+</div>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='A', tri=true, screen='grid', snapId='16', popOpen=false, fillWas=fillEnabled;
+  const TRI={};                                   // TRI[spurId] = 24 Felder {v,n} (B nutzt nur jedes zweite)
+  const on=()=>V!=='cur' && tri, N=()=>V==='B'?12:24, ix=k=>V==='B'?k*2:k;
+  const isDrum=tr=>tr.type!=='arp';
+  const cell=(tr,k)=>(TRI[tr.id]&&TRI[tr.id][ix(k)])||null;
+  // Gerade → Triole je Schlag: A 1·2·3·4 → 1·3·4·6 (nichts geht verloren), B → 1·2·3·3
+  function convert(){ const m=V==='B'?[0,2,4,4]:[0,2,3,5];
+    TRACKS.filter(isDrum).forEach(tr=>{ const o=TRI[tr.id]=new Array(24).fill(null);
+      for(let s=0;s<16;s++) if(tr.steps[s]>0){ const i=(s>>2)*6+m[s%4]; if(!o[i]||o[i].v<tr.steps[s]) o[i]={v:tr.steps[s],n:(tr.notes&&tr.notes[s])|0}; } }); }
+
+  // ---------- Abspielen: Takt-Uhr bleibt auf 16teln, Triolen-Felder bekommen einen Versatz im Step ----------
+  const q=[]; let shown=-1;
+  const oInfo=stepInfo; stepInfo=function(tr,s){ return on()&&isDrum(tr) ? {v:0,note:0,slide:false} : oInfo(tr,s); };
+  const oSched=scheduleStep;
+  scheduleStep=function(step,time){
+    oSched(step,time);
+    if(!on() || arrOn()) return;
+    const n=N(), w=16/n, sd=stepDuration(), t0=time-(step%2 ? sd*swing : 0), st=step%16, solo=TRACKS.some(t=>t.solo);
+    for(let k=Math.ceil(st/w-1e-6); k*w<st+1-1e-6; k++){
+      const t=t0+(k*w-st)*sd; q.push({k,t});
+      TRACKS.forEach(tr=>{ if(!isDrum(tr) || (solo?!tr.solo:tr.muted)) return; const c=cell(tr,k); if(!c) return;
+        const r=stRat(c.n), a=stArt(c.n); if(r>1) triggerRat(tr,t,c.v,a,r,sd*w); else triggerTrack(tr,t,c.v,a); });
+    }
+  };
+  // Noten mit Bruchteil-Position (Melodiespuren)
+  evIndex=function(ev){ const m=new Map(); ev.forEach(e=>{ const k=Math.floor(e.s+1e-6); let l=m.get(k); if(!l) m.set(k,l=[]); l.push(e); }); return m; };
+  const oPlay=evPlay;
+  evPlay=function(tr,step,t,hum,mp){ const L=evStarts(tr,step); if(arrOn() || !L.some(e=>e.s%1>1e-6)) return oPlay(tr,step,t,hum,mp);
+    const sd=stepDuration(), t0=t-(step%2?sd*swing:0), seen={};
+    L.forEach(e=>{ const f=e.s%1>1e-6 ? e.s%1 : 0, key=f.toFixed(3); if(!isPoly(tr) && seen[key]) return; seen[key]=1;
+      triggerArpStep(f?t0+f*sd:t,tr,e.n,e.v*hum,false,false,mp,!!e.a,e.l,1); }); };
+
+  // ---------- Darstellung ----------
+  const st=document.createElement('style'); st.textContent=`
+  .mk-hide{display:none!important}
+  #mkGrid{flex:1;min-height:260px;display:grid;grid-template-rows:repeat(4,1fr);gap:8px 6px}
+  #mkGrid.n24{grid-template-columns:repeat(6,1fr)} #mkGrid.n12{grid-template-columns:repeat(3,1fr);gap:8px}
+  .mk-cells{grid-column:2/-1;display:grid;column-gap:2px;align-items:center}
+  .mk-cells .ov-cell.b{border-left:1px solid rgba(255,255,255,.28)}
+  #mkRas{display:flex;gap:6px;padding:1px 1px 2px}
+  #mkRas button{flex:1;min-height:44px;border-radius:7px;border:1px solid rgba(255,255,255,.08);background:var(--panel);color:var(--dim);font:700 14px 'Rajdhani',sans-serif;display:flex;align-items:center;justify-content:center;gap:9px;cursor:pointer}
+  #mkRas button.on{border-color:var(--blue);background:rgba(63,169,255,.12);color:var(--blue-2);box-shadow:0 0 10px rgba(63,169,255,.2)}
+  .mk-ic{display:inline-flex;gap:3px;align-items:flex-end;height:14px}.mk-ic i{width:3px;height:9px;border-radius:1px;background:currentColor}.mk-ic i:first-child{height:14px}
+  #mkSnap{min-width:58px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);font:700 13px 'JetBrains Mono',monospace;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:0 8px}
+  #mkPop{position:absolute;z-index:60;display:flex;gap:5px;padding:6px;border-radius:12px;background:#11151c;border:1px solid rgba(63,169,255,.5);box-shadow:0 10px 30px rgba(0,0,0,.7)}
+  #mkPop button{min-width:58px;height:46px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:#181d26;color:var(--metal);font:700 13px 'JetBrains Mono',monospace;cursor:pointer}
+  #mkPop button.on{border-color:var(--blue);background:rgba(63,169,255,.2);color:var(--blue-2)}
+  .mkmark .mk-n,.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+  .mkmark .mk-c{outline-color:#c792ff}
+  .mkmark .mk-n::after,.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:6px;z-index:5;font:700 10px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;pointer-events:none}
+  .mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}`;
+  document.head.appendChild(st);
+  const ic=n=>'<span class="mk-ic">'+'<i></i>'.repeat(n)+'</span>';
+
+  const grid=document.createElement('div'); grid.id='mkGrid'; grid.className='mk-c'; bigGrid.after(grid);
+  const num=k=>{ const p=N()/4; return k%p ? '·' : k/p+1; };
+  function paint(el,tr,k,big){ const c=cell(tr,k); updateStepVisual(el,c?c.v:0);
+    const r=c?stRat(c.n):1; if(r>1) el.dataset.r=r; else delete el.dataset.r;
+    if(big){ const L=ART[trVoice(tr)], a=c?stArt(c.n):0; el.dataset.a=c&&L&&a>0&&L[a]?L[a].k:''; } }
+  grid.addEventListener('click',e=>{ const el=e.target.closest('.bstep'); if(!el) return;
+    const tr=TRACKS[activeTrackIdx], k=+el.dataset.k, i=ix(k), sn=stNote(ART[trVoice(tr)]?stepArt[tr.id]|0:0,stepRat), o=TRI[tr.id]||(TRI[tr.id]=new Array(24).fill(null));
+    o[i]=o[i]&&o[i].v===stepBrush&&o[i].n===sn ? null : {v:stepBrush,n:sn}; draw(); });
+  $id('taClearBtn')&&$id('taClearBtn').addEventListener('click',()=>{ const tr=TRACKS[activeTrackIdx]; if(on()&&isDrum(tr)){ TRI[tr.id]=new Array(24).fill(null); draw(); } });
+
+  function draw(){
+    const tr=TRACKS[activeTrackIdx], T=on(), n=N(), p=n/4;
+    bigGrid.classList.toggle('mk-hide',T&&isDrum(tr)); grid.classList.toggle('mk-hide',!T||!isDrum(tr));
+    if(T){
+      grid.classList.toggle('n24',n===24); grid.classList.toggle('n12',n===12); grid.style.setProperty('--tc',tr.color);
+      if(grid.children.length!==n) grid.innerHTML=Array.from({length:n},(_,k)=>'<div class="bstep'+(k%p?'':' beat-start')+'" data-k="'+k+'"><span class="num">'+num(k)+'</span><span class="rt"><i></i><i></i><i></i><i></i></span></div>').join('');
+      [...grid.children].forEach((el,k)=>{ el.style.setProperty('--tc',tr.color); paint(el,tr,k,true); });
+    }
+    TRACKS.forEach(t=>{ const u=trUi(t); if(!u.ovCells) return; u.ovCells.forEach(c=>c.classList.toggle('mk-hide',T));
+      let w=u.ovRow.querySelector('.mk-cells'); if(!T){ if(w) w.remove(); return; }
+      if(!w){ w=document.createElement('div'); w.className='mk-cells'; w.addEventListener('click',()=>selectTrack(TRACKS.indexOf(t))); u.ovRow.appendChild(w); }
+      if(w.children.length!==n){ w.style.gridTemplateColumns='repeat('+n+',1fr)'; w.innerHTML=Array.from({length:n},(_,k)=>'<div class="ov-cell'+(k%p||!k?'':' b')+'"></div>').join(''); }
+      if(isDrum(t)) [...w.children].forEach((el,k)=>paint(el,t,k));
+      else { const a=new Array(n).fill(0); t.events.forEach(e=>{ if(e.s<16) a[Math.floor(e.s*n/16+1e-6)]=VEL_NORMAL; }); [...w.children].forEach((el,k)=>updateStepVisual(el,a[k])); } });
+    overviewEl.classList.toggle('mk-c',T); ras.classList.toggle('mk-hide',V==='cur'); rasT.classList.toggle('mk-hide',V==='cur');
+    ras.innerHTML='<button data-t="0" class="'+(tri?'':'on')+'" aria-pressed="'+!tri+'">'+ic(4)+'Gerade</button><button data-t="1" class="'+(tri?'on':'')+'" aria-pressed="'+tri+'">'+ic(V==='B'?3:6)+'Triole</button>';
+  }
+  const rasT=document.createElement('div'); rasT.className='kp-sec'; rasT.textContent='Raster';
+  const ras=document.createElement('div'); ras.id='mkRas'; ras.className='mk-n'; ras.setAttribute('role','group'); ras.setAttribute('aria-label','Raster');
+  document.querySelector('#pbCard .len-hint').after(rasT,ras);
+  ras.addEventListener('click',e=>{ const b=e.target.closest('[data-t]'); if(!b) return; const t=b.dataset.t==='1'; if(t===tri) return; tri=t; if(t) convert(); snapId=t?'8t':'16'; state(); });
+  const oBG=renderBigGrid; renderBigGrid=function(){ oBG(); draw(); };
+  const oAll=renderAllForPage; renderAllForPage=function(){ oAll(); draw(); };
+  (function ph(){ requestAnimationFrame(ph); if(!isPlaying||!on()){ q.length=0; if(shown>=0){ shown=-1; document.querySelectorAll('.mkp').forEach(x=>x.classList.remove('playcol','mkp')); } return; }
+    const now=audioCtx.currentTime; let k=-1; while(q.length&&q[0].t<=now) k=q.shift().k; if(k<0||k===shown) return; shown=k;
+    document.querySelectorAll('.mkp').forEach(x=>x.classList.remove('playcol','mkp'));
+    [grid,...document.querySelectorAll('.mk-cells')].forEach(g=>{ const c=g.children[k]; if(c) c.classList.add('playcol','mkp'); }); })();
+
+  // ---------- Piano Roll: Noten-Raster ----------
+  const SN=[['8','1/8','',2],['16','1/16','',1],['32','1/32','',.5],['8t','1/8T','',4/3],['16t','1/16T','',2/3]];
+  const sn=()=>V==='cur'?SN[1]:SN.find(x=>x[0]===snapId), lab=x=>x[1], R12=x=>Math.round(x*12)/12;
+  const oCell=prCellAt;
+  prCellAt=function(x,y){ const c=oCell(x,y); if(V==='cur') return c; const r=prView.getBoundingClientRect(), v=prV(prTr), g=sn()[3];
+    c.s=R12(Math.max(0,Math.min(PATTERN_LENGTH-g,Math.floor((x-r.left+v.sx)/v.cw/g+1e-6)*g))); return c; };
+  const seen=new WeakSet(), oCommit=prCommit;
+  prCommit=function(){ if(V!=='cur'&&prSel&&!seen.has(prSel)){ if(prSel.l===1) prSel.l=R12(sn()[3]); seen.add(prSel); } oCommit(); };
+  const mark=()=>TRACKS.forEach(t=>(t.events||[]).forEach(e=>seen.add(e)));
+  prView.addEventListener('pointermove',e=>{ if(V==='cur'||!prG||prG.t!=='size') return; const g=sn()[3], n=prG.n, end=Math.round((n.s+prG.l0+(e.clientX-prG.x0)/prV(prTr).cw)/g)*g;
+    n.l=R12(Math.max(g,Math.min(PATTERN_LENGTH,end)-n.s)); evTouch(prTr); prDraw(); prRenderChrome(); });
+  const oGrid=prRenderGrid;
+  prRenderGrid=function(){ oGrid(); if(V==='cur') return; const g=sn()[3], cw=prV(prTr).cw; if(g===1) return;
+    prCv.querySelectorAll('.prv').forEach(x=>x.remove()); let h='';
+    for(let i=1;i*g<PATTERN_LENGTH-1e-6;i++){ const s=R12(i*g), beat=Math.abs(s/4-Math.round(s/4))<1e-6; if(cw*g<7&&!beat) continue; h+='<div class="prv'+(beat?(Math.round(s)%16===0?' bar':' b'):'')+'" style="left:'+(s*cw)+'px"></div>'; }
+    $id('prNotes').insertAdjacentHTML('beforebegin',h); };
+  const oPos=prPosTxt; prPosTxt=s=>s%1<1e-6?oPos(s):(Math.floor(s/16)+1)+'.'+(Math.floor(s%16/4)+1)+' +'+Math.round(s%4*12)+'/48';
+  const lenTxt=l=>{ const m=SN.find(x=>Math.abs(x[3]-l)<1e-3); return m?lab(m):(Math.round(l*100)/100)+'/16'; };
+  const oChr=prRenderChrome;
+  prRenderChrome=function(){ oChr(); if(V==='cur'||!prTr||prMode!=='edit') { pop.classList.add('mk-hide'); return; }
+    const z=$id('prZoomL'); if(z) z.insertAdjacentHTML('beforebegin','<button id="mkSnap" class="mk-n" aria-label="Noten-Raster" aria-expanded="'+popOpen+'">'+lab(sn())+'</button>');
+    const i=document.querySelector('#prWin .pr-info span'); if(i&&prSel) i.innerHTML='Takt '+prPosTxt(prSel.s)+' · '+lenTxt(prSel.l);
+    drawPop(); };
+  const pop=document.createElement('div'); pop.id='mkPop'; pop.className='mk-hide'; prWin.appendChild(pop);
+  function drawPop(){ const b=$id('mkSnap'); pop.classList.toggle('mk-hide',!popOpen||!b); if(!popOpen||!b) return;
+    pop.innerHTML=SN.map(x=>'<button data-sn="'+x[0]+'" class="'+(x[0]===snapId?'on':'')+'">'+lab(x)+'</button>').join('');
+    const r=b.getBoundingClientRect(), w=prWin.getBoundingClientRect(); pop.style.top=(r.bottom-w.top+8)+'px'; pop.style.left=Math.max(8,Math.min(w.width-pop.offsetWidth-8,r.left-w.left+r.width/2-pop.offsetWidth/2))+'px'; }
+  prWin.addEventListener('click',e=>{ const s=e.target.closest('[data-sn]'); if(s){ snapId=s.dataset.sn; popOpen=false; prRender(); return; }
+    if(e.target.closest('#mkSnap')) popOpen=!popOpen; else popOpen=false; drawPop(); });
+
+  // ---------- Beispiele und Ansichten ----------
+  function example(k){
+    if(isPlaying) stop(); if(PATTERN_LENGTH!==16) setPatternLength(16); tri=true; snapId='8t';
+    TRACKS.filter(isDrum).forEach(t=>TRI[t.id]=new Array(24).fill(null));
+    const X=VEL_ACCENT, M=VEL_NORMAL, G=VEL_GHOST, put=(id,o)=>Object.keys(o).forEach(i=>{ TRI[id][i]={v:o[i],n:0}; });
+    if(k==='shuffle'){ setBpm(112); put('bd',{0:X,10:M,12:M,16:M}); put('sd',{6:X,18:X,22:G}); [0,6,12,18].forEach(b=>put('ch',{[b]:M,[b+4]:M})); }
+    else if(V==='B'){ setBpm(150); put('bd',{0:X,10:M,22:M}); put('sd',{12:X}); [0,6,12,18].forEach(b=>{ put('ch',{[b]:M,[b+4]:M}); if(b!==12) put('sd',{[b+2]:G}); }); }
+    else { setBpm(84); put('bd',{0:X,5:M,9:M,20:M}); put('sd',{12:X}); [0,6,12,18].forEach(b=>{ put('ch',{[b]:M,[b+2]:M,[b+3]:M,[b+5]:M}); put('sd',{[b+1]:G,[b+4]:G}); }); }
+    const p=TRACKS.find(t=>t.id==='piano'); if(p&&!hmOn(p)){ p.events=[0,3,7,12,7,3,0,3,7,10,7,3].map((n,i)=>({s:R12(i*4/3),n,l:R12(4/3),v:i%3?.65:.85,a:false,sl:false})); evTouch(p); if(p._prv) p._prv.fit=true; mark(); }
+    if(screen!=='pr') selectTrack(TRACKS.findIndex(t=>t.id==='sd')); state(); if(screen==='grid') toGrid();
+  }
+  function state(){ // Zustand anwenden
+    fillEnabled = on() ? false : fillWas; if(on()&&PATTERN_LENGTH!==16) setPatternLength(16);
+    if(V==='cur') TRACKS.forEach(t=>{ if(t.events&&t.events.some(e=>e.s%1>1e-6||e.l%1>1e-6)){ t.events.forEach(e=>{ e.s=Math.min(PATTERN_LENGTH-1,Math.round(e.s)); e.l=Math.max(1,Math.round(e.l)); }); evTouch(t); } });
+    popOpen=false; renderAllForPage(); if(prIsOpen()) prRender();
+  }
+  const toGrid=()=>setTimeout(()=>(on()?grid:bigGrid).scrollIntoView({block:'end'}),80);
+  function show(s){ screen=s; if(s!=='pr'&&prIsOpen()) prClose();
+    if(s==='card') $id('lcdPatternBtn').click(); else if(patternsOverlay.classList.contains('open')) patternsOverlayCloseBtn.click();
+    if(s==='card') setTimeout(()=>ras.scrollIntoView({block:'center'}),60);
+    if(s==='grid'){ if(!isDrum(TRACKS[activeTrackIdx])) selectTrack(TRACKS.findIndex(t=>t.id==='sd')); toGrid(); }
+    if(s==='pr'){ mark(); prOpen(TRACKS.find(t=>t.id==='piano')||TRACKS.find(t=>t.type==='arp')); } }
+  window.__mk={set:v=>{ const b=V; V=v; if(v!=='cur'&&b!==v&&ex) example(ex); else state(); if(screen==='grid') toGrid(); }, mark:m=>document.body.classList.toggle('mkmark',m), show, example:k=>{ ex=k; example(k); }};
+  let ex='shuffle'; mark(); example(ex);
+}
+// ===== Rahmen =====
+const fR=document.getElementById('fR'), $$=s=>[...document.querySelectorAll(s)]; let V='A', S='grid', M=true;
+const mk=()=>{ try{ return fR.contentWindow.__mk; }catch(e){ return null; } };
+function inj(){ const w=fR.contentWindow; try{ if(w.eval('typeof TRACKS==="object" && typeof prOpen==="function" && typeof metSched==="function"')){ w.eval('('+MK.toString()+')()'); w.__mk.mark(M); w.__mk.set(V); return; } }catch(e){ console.error(e); } setTimeout(inj,300); }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+const sel=(q,b)=>$$(q).forEach(x=>x.classList.toggle('on',x===b));
+$$('[data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; sel('[data-v]',b); $$('[data-x]').forEach(x=>x.disabled=V==='cur'); mk()&&mk().set(V); });
+$$('[data-s]').forEach(b=>b.onclick=()=>{ S=b.dataset.s; sel('[data-s]',b); mk()&&mk().show(S); });
+$$('[data-x]').forEach(b=>b.onclick=()=>mk()&&mk().example(b.dataset.x));
+document.getElementById('mark').onclick=e=>{ M=!M; const b=e.currentTarget; b.classList.toggle('on',M); b.setAttribute('aria-pressed',M); mk()&&mk().mark(M); };
+</script>
+</body>
+</html>
