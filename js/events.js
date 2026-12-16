@@ -3,7 +3,7 @@
 // ARRANGEMENT (Beta, Schritt a) — Clips pro Spur statt eines gemeinsamen Patterns.
 // arr.clips[trackId] = [{start, bars, steps[], notes[], slides[]}] (start/bars in Takten à 16 Steps; Clip = KOPIE der Spurdaten).
 // Aus (Standard): Verhalten exakt wie bisher. An: Sequenzlänge = arr.bars*16, jede Spur liest ihre Clips.
-// stepInfo() ist die EINZIGE Stelle, die Step-Daten für Wiedergabe UND Export liefert (inkl. Nachbarn für Slide).
+// drumSrc() ist die EINZIGE Stelle, die Step-Daten der Drum-Spuren für Wiedergabe UND Export liefert (Melodiespuren: evCtx).
 // =========================================================================
 const arr={enabled:false, bars:8, clips:{}, secs:[], loop:null};
 // #103: Länge automatisch (arrFit) bis ARR_MAX Takte; secs = Abschnitte [{n,b}] lückenlos ab Takt 0; loop = [von,bis) in Takten.
@@ -39,7 +39,7 @@ const INSTR={
   // Sampler (#8, js/sampler.js): Sample über die Klaviatur, mehrstimmig. extra = keine Spur ab Werk (nur über „Spur hinzufügen“),
   // tplOf = Vorlage aus einem anderen Instrument abgeleitet (tracks.js), klang = eigener Reiter Sound, sub = Zusatz zum Namen
   sampler:{name:'SAMPLER', grp:'sampler', poly:true, oct:12, cls:'smp', arpStyle:'classic', bass:'hold', extra:true, desc:'Sample auf Tasten',
-          trigger:(t,tr,n,v,l)=>samplerVoice(tr,t,n,v,Math.max(0.08,stepDuration()*Math.max(1,l||1)*0.96)),
+          trigger:(t,tr,n,v,l)=>samplerVoice(tr,t,n,v,Math.max(0.08,stepDuration()*(l||1)*0.96)),
           live:(tr,n,v)=>samplerVoice(tr,audioCtx.currentTime+0.005,n,v,null)||{rel(){}},
           // Tastenbelegung (#76): smpArt 'keys' = jede Taste ihr eigenes Sample, smpKeys {Note: Sample-Schlüssel wie tr.smp}; tr.smp bleibt für „Ein Sample“.
           // smpKeys wird nie verändert, nur ersetzt (smpKeySet …), damit kopierte Spuren sich nichts teilen.
@@ -106,18 +106,47 @@ function isPoly(tr){ const I=trInst(tr); return !!(I && I.poly); }
 function trOct(tr){ const I=trInst(tr); return I ? I.oct : 0; }
 function seqLength(){ return arrOn() ? arr.bars*16 : PATTERN_LENGTH; }
 // =========================================================================
+// RASTER der Drum-/Perc-Spuren (#81): Felder je Schlag, gilt für den ganzen Beat. 4 = 16tel · 6 = 16tel-Triolen · 5 = Quintolen.
+// Die Takt-Uhr bleibt auf 16tel-Steps (Scheduler, Song, Metronom, Melodiespuren); ein Feld liegt auf dem Step, in dem es
+// beginnt, mit festem Versatz (GRID_HITS[g][Step im Schlag] = [{k: Feld im Schlag, off: Versatz in Steps}]).
+// tr.steps/notes/slides der Drum-Spuren haben damit trCells(tr) Werte (bei 4 = PATTERN_LENGTH). Song-Clips tragen ihr
+// Raster selbst (c.g, fehlt = 4). Swing gilt nur im geraden Raster.
+// =========================================================================
+let gridN=4;
+const GRIDS=[4,6,5], GRID_NAME={4:'Gerade',6:'Triole',5:'Quintole'}, GRID_HITS={};
+GRIDS.forEach(g=>{ GRID_HITS[g]=[[],[],[],[]]; for(let k=0;k<g;k++){ const p=k*4/g, s=Math.floor(p+1e-9); GRID_HITS[g][s].push({k, off:p-s}); } });
+function gridOk(g){ return GRIDS.includes(g) ? g : 4; }
+function trBar(tr){ return tr.type==='arp' ? 16 : gridN*4; }                    // Felder je Takt (= Seite)
+function trCells(tr){ return tr.type==='arp' ? PATTERN_LENGTH : PATTERN_LENGTH/4*gridN; }
+function drumBlank(tr){ const n=trCells(tr); tr.steps=new Array(n).fill(VEL_OFF); tr.notes=new Array(n).fill(0); tr.slides=new Array(n).fill(false); }
+function clipG(c){ return gridOk(c&&c.g); }
+// Umrechnen von Raster a nach b: jedes Feld auf das zeitlich nächste; fallen zwei zusammen, bleibt das lautere (lost = Anzahl verlorener)
+function gridConv(steps, notes, a, b){
+  const n=Math.round(steps.length/a*b), st=new Array(n).fill(VEL_OFF), no=new Array(n).fill(0); let lost=0;
+  for(let i=0;i<steps.length;i++){ if(!(steps[i]>0)) continue;
+    const j=Math.floor(i/a)*b+Math.floor((i%a)*b/a+0.5+1e-9);
+    if(st[j]>0) lost++;
+    if(!(st[j]>=steps[i])){ st[j]=steps[i]; no[j]=(notes&&notes[i])||0; } }
+  return {steps:st, notes:no, lost};
+}
+// =========================================================================
 // NOTEN-EVENTS (v51) — melodische Spuren (Acid, Cosmic): tr.events = [{s, n, l, v, a, sl}]
-//   s = Start-Step, n = Halbtöne rel. zu tr.rootNote, l = Länge in Steps (>=1), v = Velocity 0.05..1, a = Accent, sl = Slide zum Ton bei s+l.
+//   s = Start in 16tel-Steps, l = Länge in Steps, beide in Zwölfteln eines Steps (#81: 1/32 = 0,5 · 1/8T = 4/3 · 1/16T = 2/3; immer über evQ runden,
+//   dann sind gleiche Zeitpunkte auch gleiche Zahlen),
+//   n = Halbtöne rel. zu tr.rootNote, l = Länge in Steps (>=1), v = Velocity 0.05..1, a = Accent, sl = Slide zum Ton bei s+l.
 // Mehrere Events im selben Step = Akkord (nur Cosmic). tr.steps bleibt als abgeleiteter Cache (Velocity-Stufe je Start-Step) für Übersicht/Flash.
 // Drums/Perc bleiben bei tr.steps (+ notes = Spielweise, unbenutzte slides).
 // =========================================================================
 function evStepVal(e){ return e.a?VEL_ACCENT:(e.v<=.2?VEL_GHOST_SOFT:(e.v<=.5?VEL_GHOST:VEL_NORMAL)); }
 function evFromStepVal(sv){ return sv>=VEL_ACCENT?{v:.85,a:true}:sv>=VEL_NORMAL?{v:.85,a:false}:sv>=VEL_GHOST?{v:.35,a:false}:{v:.15,a:false}; }
-function evStepsOf(events,N){ const a=new Array(N).fill(VEL_OFF); events.forEach(e=>{ if(e.s>=0&&e.s<N){ const v=evStepVal(e); if(v>a[e.s]) a[e.s]=v; } }); return a; }
+const EV_MIN=1/12;
+function evQ(x){ return Math.round(x*12)/12; }
+function evFl(s){ return Math.floor(s+1e-6); } // Step, in dem die Note beginnt
+function evStepsOf(events,N){ const a=new Array(N).fill(VEL_OFF); events.forEach(e=>{ if(e.s>=0&&e.s<N){ const v=evStepVal(e), k=evFl(e.s); if(v>a[k]) a[k]=v; } }); return a; }
 function evTouch(tr){ tr.events.sort((x,y)=>x.s-y.s||x.n-y.n); tr.steps=evStepsOf(tr.events,PATTERN_LENGTH); tr._idx=null; }
-function evIndex(events){ const m=new Map(); events.forEach(e=>{ let l=m.get(e.s); if(!l){ l=[]; m.set(e.s,l); } l.push(e); }); return m; }
+function evIndex(events){ const m=new Map(); events.forEach(e=>{ const k=evFl(e.s); let l=m.get(k); if(!l){ l=[]; m.set(k,l); } l.push(e); }); return m; }
 function evClip(events,start,bars,n){
-  const evs=events.filter(e=>e.s<n).map(e=>Object.assign({},e,{l:Math.max(1,Math.min(e.l,n-e.s))}));
+  const evs=events.filter(e=>e.s<n).map(e=>Object.assign({},e,{l:Math.max(EV_MIN,Math.min(e.l,evQ(n-e.s)))}));
   return {start,bars,events:evs,steps:evStepsOf(evs,n)};
 }
 // Wiedergabe-Kontext eines absoluten Steps: Liste + relative Position (Arbeits-Pattern oder Clip im Arrangement)
@@ -131,26 +160,32 @@ function evCtx(tr,s){
 function evStarts(tr,s){
   const c=evCtx(tr,s);
   if(!arrOn()){ if(!tr._idx) tr._idx=evIndex(tr.events); return tr._idx.get(c.rel)||[]; }
-  return c.list.filter(e=>e.s===c.rel);
+  return c.list.filter(e=>evFl(e.s)===c.rel);
 }
-function evSlideIn(tr,s){ const c=evCtx(tr,s-1); return c.list.some(e=>e.sl && e.s+e.l-1===c.rel); }
-// Spielt alle Noten, die in diesem Step beginnen (Acid mono: nur die erste, Cosmic: Akkord)
+// Slide-Note, die genau bei s endet (auch über die Clip-Grenze)
+function evSlideIn(tr,s){ const c=evCtx(tr,s-EV_MIN); return c.list.some(e=>e.sl && Math.abs(e.s+e.l-EV_MIN-c.rel)<1e-6); }
+// Beginnt genau bei p eine Note?
+function evAt(tr,p){ const k=evFl(p), f=p-k; return evStarts(tr,k).some(e=>Math.abs(e.s-evFl(e.s)-f)<1e-6); }
+// Spielt alle Noten, die in diesem Step beginnen (Acid mono: je Zeitpunkt nur die erste, sonst Akkord).
+// hitTime = Zeit des Steps samt Swing. Noten zwischen den Steps (#81): 32tel liegen mittig im geswingten Step, Triolen bleiben gerade.
 function evPlay(tr,step,hitTime,hum,modPos){
-  const starts=evStarts(tr,step); if(!starts.length) return;
-  const mono=!isPoly(tr), list=mono?[starts[0]]:starts, chord=list.length;
-  list.forEach(e=>{
+  const starts=evStarts(tr,step), mono=!isPoly(tr), sd=stepDuration(), odd=step%2===1; let last=-1;
+  for(let i=0;i<starts.length;i++){
+    const e=starts[i], fr=e.s-evFl(e.s), f=fr>1e-6 ? fr : 0; if(mono && last===e.s) continue; last=e.s;
+    let chord=1; if(!mono){ chord=0; for(let j=0;j<starts.length;j++) if(starts[j].s===e.s) chord++; }
+    const t=!f ? hitTime : Math.abs(f-0.5)<1e-6 ? hitTime+f*sd*(odd ? 1-swing : 1+swing) : hitTime+f*sd-(odd ? swing*sd : 0);
     const vel=Math.max(0.05,Math.min(1.5,e.v*(e.a&&!mono?1.53:1)*hum));
-    const nx=mono && e.sl && evStarts(tr,step+e.l).length>0;
-    triggerArpStep(hitTime,tr,e.n,vel,mono && evSlideIn(tr,step),nx,modPos,!!e.a,e.l,chord);
-  });
+    const nx=mono && e.sl && evAt(tr,step+f+e.l);
+    triggerArpStep(t,tr,e.n,vel,mono && evSlideIn(tr,step+f),nx,modPos==null ? modPos : modPos+f,!!e.a,e.l,chord);
+  }
 }
 function evLoad(sv,tr){
   const N=PATTERN_LENGTH, out=[];
   if(Array.isArray(sv.events)){
     sv.events.forEach(e=>{
       if(!e || !Number.isFinite(e.s) || !Number.isFinite(e.n)) return;
-      const s=Math.round(e.s); if(s<0 || s>=N) return;
-      out.push({s, n:Math.round(e.n), l:Math.max(1,Math.min(N-s,Math.round(e.l)||1)), v:Math.max(.05,Math.min(1,+e.v||.85)), a:!!e.a, sl:!!e.sl && !isPoly(tr)});
+      const s=evQ(e.s); if(s<0 || s>=N) return;
+      out.push({s, n:Math.round(e.n), l:Math.max(EV_MIN,Math.min(evQ(N-s),evQ(+e.l||1))), v:Math.max(.05,Math.min(1,+e.v||.85)), a:!!e.a, sl:!!e.sl && !isPoly(tr)});
     });
   } else { // Altformat (steps/notes/slides je Step): Länge 1
     const nt=sv.notes||[], sl=sv.slides||[];
@@ -177,27 +212,34 @@ function legacyEdit(tr,fn,keepLen){
     tr.events=ev; delete tr.notes; delete tr.slides; evTouch(tr);
   }
 }
-function generateAcidBassline(tr,from,to){ legacyEdit(tr,()=>generateAcidBasslineCore(tr,from===undefined?0:from,to===undefined?PATTERN_LENGTH:to),false); }
-function stepInfo(tr, s){
+// Noten zwischen den Steps kennt der Block nicht: außerhalb des Bereichs beiseitelegen, innerhalb ersetzt der Würfel sie
+function generateAcidBassline(tr,from,to){ const a=from===undefined?0:from, b=to===undefined?PATTERN_LENGTH:to, keep=tr.events.filter(e=>e.s!==evFl(e.s) && (e.s<a || e.s>=b));
+  tr.events=tr.events.filter(e=>e.s===evFl(e.s));
+  legacyEdit(tr,()=>generateAcidBasslineCore(tr,from===undefined?0:from,to===undefined?PATTERN_LENGTH:to),false);
+  if(keep.length){ tr.events=tr.events.concat(keep); evTouch(tr); } }
+// Quelle einer Drum-Spur im Step s: Raster g, Werte, i = Index des ersten Felds im Schlag (Objekt wird wiederverwendet)
+const DSRC={g:4, steps:[], notes:null, i:0}, DSRC_NONE=[];
+function drumSrc(tr, s){
   const L=seqLength(); s=((s%L)+L)%L;
-  if(!arrOn()) return {v:tr.steps[s], note:tr.notes[s]||0, slide:!!tr.slides[s]};
-  const bar=Math.floor(s/16), list=arr.clips[tr.id]||[];
-  for(let k=0;k<list.length;k++){
-    const c=list[k];
-    if(bar>=c.start && bar<c.start+c.bars){ const i=s-c.start*16; return {v:c.steps[i]||0, note:(c.notes&&c.notes[i])||0, slide:!!(c.slides&&c.slides[i])}; }
-  }
-  return {v:0, note:0, slide:false};
+  if(!arrOn()){ DSRC.g=gridN; DSRC.steps=tr.steps; DSRC.notes=tr.notes; DSRC.i=(s>>2)*gridN; return DSRC; }
+  const bar=Math.floor(s/16), list=arr.clips[tr.id]||DSRC_NONE;
+  for(let k=0;k<list.length;k++){ const c=list[k];
+    if(bar>=c.start && bar<c.start+c.bars){ DSRC.g=clipG(c); DSRC.steps=c.steps; DSRC.notes=c.notes; DSRC.i=((s-c.start*16)>>2)*DSRC.g; return DSRC; } }
+  DSRC.g=4; DSRC.steps=DSRC_NONE; DSRC.notes=null; DSRC.i=0; return DSRC;
 }
 function arrGroupTracks(gid){ const g=ARR_GROUPS.find(x=>x.id===gid); return g ? TRACKS.filter(t=>g.ids.indexOf(t.id)>=0) : []; }
 function arrClipAt(gid, bar){ const first=arrGroupTracks(gid)[0]; return first ? (arr.clips[first.id]||[]).find(c=>bar>=c.start && bar<c.start+c.bars) : null; }
-function clipV(trId, s){ const list=arr.clips[trId]||[], bar=Math.floor(s/16); for(let k=0;k<list.length;k++){ const c=list[k]; if(bar>=c.start && bar<c.start+c.bars) return c.steps[s-c.start*16]||0; } return 0; }
+function clipV(trId, s){ const list=arr.clips[trId]||[], bar=Math.floor(s/16); for(let k=0;k<list.length;k++){ const c=list[k]; if(bar>=c.start && bar<c.start+c.bars){ if(c.events) return c.steps[s-c.start*16]||0;
+  const g=clipG(c), r=s-c.start*16; return GRID_HITS[g][r&3].reduce((m,h)=>Math.max(m,c.steps[(r>>2)*g+h.k]||0),0); } } return 0; }
+// Drum-Clip ab Takt b aus den Daten von c (ab Takt off darin); Raster nur gespeichert, wenn nicht gerade
+function drumClip(c,b,bars,off){ const g=clipG(c), n=bars*4*g, i=off*4*g, o={start:b, bars, steps:(c.steps||[]).slice(i,i+n), notes:(c.notes||[]).slice(i,i+n), slides:(c.slides||[]).slice(i,i+n)}; if(g!==4) o.g=g; return o; }
 // Stempeln: kopiert das aktuelle Arbeits-Pattern der Gruppe ab Takt b (überschreibt überlappende Clips der Gruppe)
 function arrStamp(gid, b, barsOverride){
   const patBars=barsOverride||Math.max(1, PATTERN_LENGTH/16), bars=Math.min(patBars, ARR_MAX-b), n=bars*16;
   if(bars<=0) return;
   arrGroupTracks(gid).forEach(tr=>{
     const list=(arr.clips[tr.id]||[]).filter(c=>!(c.start<b+bars && c.start+c.bars>b));
-    list.push(tr.type==='arp' ? evClip(tr.events,b,bars,n) : {start:b, bars, steps:tr.steps.slice(0,n), notes:tr.notes?tr.notes.slice(0,n):[], slides:tr.slides?tr.slides.slice(0,n):[]});
+    list.push(tr.type==='arp' ? evClip(tr.events,b,bars,n) : drumClip({steps:tr.steps,notes:tr.notes,slides:tr.slides,g:gridN},b,bars,0));
     list.sort((x,y)=>x.start-y.start); arr.clips[tr.id]=list;
   });
   arrFit();
@@ -207,7 +249,7 @@ function arrFillAll(){ const patBars=Math.max(1, PATTERN_LENGTH/16); ARR_GROUPS.
 function arrHasClips(){ return Object.keys(arr.clips).some(k=>arr.clips[k].length>0); }
 function arrResize(nb){
   Object.keys(arr.clips).forEach(k=>{
-    arr.clips[k]=arr.clips[k].filter(c=>c.start<nb).map(c=>{ const bars=Math.min(c.bars, nb-c.start), n=bars*16; return c.events ? evClip(c.events,c.start,bars,n) : {start:c.start, bars, steps:c.steps.slice(0,n), notes:(c.notes||[]).slice(0,n), slides:(c.slides||[]).slice(0,n)}; });
+    arr.clips[k]=arr.clips[k].filter(c=>c.start<nb).map(c=>{ const bars=Math.min(c.bars, nb-c.start), n=bars*16; return c.events ? evClip(c.events,c.start,bars,n) : drumClip(c,c.start,bars,0); });
   });
   arr.bars=nb;
 }
@@ -225,8 +267,8 @@ function arrFit(){
 function clipSlice(c,a,b){
   const s=Math.max(a,c.start), e=Math.min(b,c.start+c.bars); if(e<=s) return null;
   const off=(s-c.start)*16, n=(e-s)*16;
-  if(c.events){ const evs=c.events.filter(x=>x.s>=off && x.s<off+n).map(x=>Object.assign({},x,{s:x.s-off})); return evClip(evs,s,e-s,n); }
-  return {start:s, bars:e-s, steps:(c.steps||[]).slice(off,off+n), notes:(c.notes||[]).slice(off,off+n), slides:(c.slides||[]).slice(off,off+n)};
+  if(c.events){ const evs=c.events.filter(x=>x.s>=off && x.s<off+n).map(x=>Object.assign({},x,{s:evQ(x.s-off)})); return evClip(evs,s,e-s,n); }
+  return drumClip(c,s,e-s,s-c.start);
 }
 function clipMoved(c,d){ const o=JSON.parse(JSON.stringify(c)); o.start+=d; return o; }
 function arrSort(k){ arr.clips[k].sort((x,y)=>x.start-y.start); }
@@ -299,7 +341,7 @@ function arrModeWant(on){ arrWant=on; if(!isPlaying) arr.enabled=!!on && arrHasC
 function triggerCosmicArpStep(time, tr, degreeSemis, velocity, modPos, lenSteps, chordN){
   if(!audioCtx || !tr.bus) return;
   const freq=noteFreq(tr.rootNote + degreeSemis + 24); // Cosmic lead: zwei Oktaven über der Bass-Arp-Lage
-  const dur=Math.max(0.075, stepDuration()*(Math.max(1,lenSteps||1)-0.12));
+  const dur=Math.max(0.075, stepDuration()*((lenSteps||1)-0.12));
   const decay=arpDecaySeconds(tr.decay!=null?tr.decay:0.42);
   const cutoff=700 + (tr.cutoff!=null?tr.cutoff:0.62)*7600;
   const envMod=tr.envMod!=null?tr.envMod:0.62;
@@ -451,7 +493,7 @@ function pianoVoice(tr,time,n,vel,holdSec){
 }
 function triggerPianoStep(time,tr,n,vel,lenSteps){
   if(!audioCtx || !tr.bus) return;
-  pianoVoice(tr,time,n,vel,Math.max(0.08,stepDuration()*Math.max(1,lenSteps||1)*0.96));
+  pianoVoice(tr,time,n,vel,Math.max(0.08,stepDuration()*(lenSteps||1)*0.96));
 }
 function livePianoOn(tr,n,vel){ return pianoVoice(tr,audioCtx.currentTime+0.005,n,vel,null); }
 // Live-Stimmen (Spielfläche, Piano Roll) – Engine, ohne DOM (#80). Acid einstimmig über tr._live (Saw→Lowpass→Gain→tr.bus),
@@ -531,7 +573,7 @@ function stopCosmicVoices(){
   });
 }
 function triggerArpStep(time, tr, degreeSemis, velocity, slide, holdNext, modPos, accent, lenSteps, chordN){
-  lenSteps=Math.max(1,lenSteps||1);
+  lenSteps=lenSteps||1;
   const I=trInst(tr);
   if(I && I.trigger){ I.trigger(time,tr,degreeSemis,velocity,lenSteps,modPos,chordN,!!holdNext); return; }   // holdNext = Slide in die nächste Note (Legato)
   ensureArpVoice(tr); // ohne eigenen trigger: Acid-Stimme
@@ -592,7 +634,7 @@ function triggerArpStep(time, tr, degreeSemis, velocity, slide, holdNext, modPos
   tr._arpFilter.detune.setValueAtTime(modC0, time);
   tr._arpFilter.detune.linearRampToValueAtTime(modC1, time+dur);
   // Gate-Ende: bei gehaltener Note erst nach dem Sicherheitsfenster, sonst nach ARP_GATE
-  const ge = holdNext ? time+dur*(lenSteps+0.5) : time+dur*(lenSteps-1+ARP_GATE);
+  const ge = holdNext ? time+dur*(lenSteps+0.5) : time+dur*(lenSteps<1 ? lenSteps*ARP_GATE : lenSteps-1+ARP_GATE);
   const lvlEnd=Math.max(0.0008, tr._arpPeak*Math.exp(-(ge-tr._arpEnvT0)/AMP_TAU));
   tr._arpAmp.gain.exponentialRampToValueAtTime(lvlEnd, ge);
   const rEnd=ge+(holdNext?0.02:ARP_REL);

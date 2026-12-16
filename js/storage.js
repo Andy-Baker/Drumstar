@@ -20,6 +20,7 @@ function uniqueName(base, existingNames){
 function trSave(tr){
   return {
     id: tr.id,
+    g: tr.type!=='arp' && gridN!==4 ? gridN : undefined, // #81: Raster der Steps (fehlt = 4 je Schlag)
     steps: tr.steps.slice(),
     events: tr.events ? JSON.parse(JSON.stringify(trOwnEvents(tr))) : undefined, // folgt die Spur der Harmonie: eigene Noten, nicht die erzeugten
     harm: tr.harm ? JSON.parse(JSON.stringify(tr.harm)) : undefined,
@@ -54,6 +55,7 @@ function collectPatternData(name, id){
     drumSet: { voices: JSON.parse(JSON.stringify(drumSet.voices)), setId: DRUM_TRACKS[0].set.id, setName: DRUM_TRACKS[0].set.name,
                sets: Object.fromEntries(DRUM_TRACKS.map(d=>[d.id, {id:d.set.id, name:d.set.name}])) },
     patternLength: PATTERN_LENGTH,
+    grid: gridN!==4 ? gridN : undefined, // #81: Felder je Schlag der Drums (fehlt = 4)
     tracks: TRACKS.map(trSave),
     drt: DRUM_TRACKS.filter(dtExtra).map(dtEntry), // #70: weitere Drum-/Perc-Spuren (fehlt = keine)
     dtx: dxEntries(), // #2: hinzugefügte Zeilen je Drum-Spur (fehlt = keine)
@@ -76,8 +78,8 @@ function collectPatternData(name, id){
 // korrekt auf die aktuelle Pattern-Länge aufgefüllt bzw. gekürzt werden.
 // Spielweisen + Wirbel (#46) der Drum-Spuren laden (tr.notes): nur gültige Werte, sonst 0 = Standard
 function artLoad(tr, saved){
-  const n=tr.type!=='arp' ? Math.max(...Object.values(ART).map(l=>l.length)) : 0, out=new Array(PATTERN_LENGTH).fill(0);
-  if(n && saved) for(let i=0;i<Math.min(saved.length,PATTERN_LENGTH);i++){ const a=stArt(saved[i]); out[i]=stNote(a>0&&a<n ? a : 0, stRat(saved[i])); }
+  const n=tr.type!=='arp' ? Math.max(...Object.values(ART).map(l=>l.length)) : 0, out=new Array(trCells(tr)).fill(0);
+  if(n && saved) for(let i=0;i<Math.min(saved.length,out.length);i++){ const a=stArt(saved[i]); out[i]=stNote(a>0&&a<n ? a : 0, stRat(saved[i])); }
   return out;
 }
 function migrateStepsToVelocity(savedSteps, trackId, oldAccentSteps, targetLen){
@@ -95,10 +97,16 @@ function migrateStepsToVelocity(savedSteps, trackId, oldAccentSteps, targetLen){
 // Pattern-Länge, alle Track-Daten (Steps/Vol/Pan/EQ/Mute/Solo/Feel/Sends/Arp) und
 // Fill-Einstellungen. Bewusst OHNE Tempo/Swing/Humanize und OHNE stop().
 // applyPatternData() (Beats laden per Hand) ergänzt Tempo+Stop.
+// Steps + Spielweisen laden; g = Raster der gespeicherten Steps (#81), weicht es vom Beat ab, wird umgerechnet
+function trStepsLoad(tr, saved, accentSteps, g){
+  let sv=saved; g=gridOk(g);
+  if(tr.type!=='arp' && g!==gridN && saved.steps) sv=gridConv(migrateStepsToVelocity(saved.steps, tr.id, accentSteps, saved.steps.length), saved.notes, g, gridN);
+  tr.steps=migrateStepsToVelocity(sv.steps, tr.id, sv===saved ? accentSteps : undefined, trCells(tr));
+  if(tr.type!=='arp'){ tr.notes=artLoad(tr, sv.notes); tr.slides=new Array(tr.steps.length).fill(false); }
+}
 // Gespeicherten Spur-Eintrag auf eine Spur anwenden (accentSteps = globaler Accent-Layer sehr alter Stände)
 function trLoadSaved(tr, saved, accentSteps){
-  tr.steps=migrateStepsToVelocity(saved.steps, tr.id, accentSteps, PATTERN_LENGTH);
-  if(tr.type!=='arp') tr.notes=artLoad(tr, saved.notes);
+  trStepsLoad(tr, saved, accentSteps, saved.g);
   tr.vol=saved.vol; tr.tune=saved.tune; tr.reverbAmount=saved.reverbAmount||0;
   tr.pan=saved.pan||0; // ältere Patterns ohne pan-Feld -> zentriert (Standard)
   tr.eqLowGain=saved.eqLowGain||0; tr.eqMidGain=saved.eqMidGain||0; tr.eqHighGain=saved.eqHighGain||0;
@@ -137,6 +145,7 @@ function applyTrackAndFillData(data){
 
   Object.assign(smpOpt, SMP_OPT_DEF, data.smpOpt||{}); smpOptRender(); // ohne Angabe: Standard
   drumSetApply(data.drumSet); // ältere Patterns/Beats ohne Set: alle Stimmen aus dem Basis-Kit
+  gridN = gridOk(data.grid); // #81, ältere Stände: gerade
   PATTERN_LENGTH = data.patternLength || 16; // ältere Patterns hatten keine gespeicherte Länge → 16
   currentPage=0;
   melSync(data.mel); // #13: Melodiespuren wie gespeichert anlegen/entfernen (ältere Stände: ACID, COSMIC, KEYS)
@@ -152,7 +161,7 @@ function applyTrackAndFillData(data){
   TRACKS.forEach(tr=>{ if(tr.type==='arp'){ tr.harm=hmDefaultTrack(tr); delete tr.harmOwn; } });
   TRACKS.forEach(tr=>{ // Drum-Spuren, die es im gespeicherten Pattern noch nicht gab (z. B. Ride vor v72): leer
     if(tr.type==='arp' || (data.tracks||[]).some(s=>s.id===tr.id)) return;
-    tr.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); tr.notes=new Array(PATTERN_LENGTH).fill(0); tr.slides=new Array(PATTERN_LENGTH).fill(false);
+    drumBlank(tr);
   });
   data.tracks.forEach(saved=>{ const tr=TRACKS.find(t=>t.id===saved.id); if(tr) trLoadSaved(tr, saved, data.accentSteps); });
   { const h=hmSanHarmony(data.harmony); if(h){ harmony=h; hmTpl=0; } else hmDefault(); }

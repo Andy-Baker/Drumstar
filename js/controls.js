@@ -150,14 +150,21 @@ function ovRowMake(tr, before){
   const lab=document.createElement('div'); lab.className='ov-label'; lab.textContent=trShort(tr); trUi(tr).ovLab=lab;
   lab.addEventListener('click', sel);
   row.appendChild(lab);
-  const cells=[];
-  for(let s=0;s<16;s++){
-    const c=document.createElement('div'); c.className='ov-cell'; c.addEventListener('click', sel);
-    row.appendChild(c); cells.push(c);
-  }
-  trUi(tr).ovCells=cells; trUi(tr).ovRow=row;
+  trUi(tr).ovRow=row; ovCellsMake(tr);
   row.addEventListener('click', (e)=>{ if(e.target===row) sel(); });
   overviewEl.insertBefore(row, before||null);
+}
+// Zellen der Zeile im Raster der Spur (Drums: Felder je Schlag × 4, Melodiespuren immer 16, #81)
+function ovCellsMake(tr){
+  const u=trUi(tr), n=trBar(tr), g=n/4; (u.ovCells||[]).forEach(c=>c.remove()); u.ovCells=[];
+  u.ovRow.style.setProperty('--n', n);
+  for(let s=0;s<n;s++){ const c=document.createElement('div'); c.className='ov-cell'+(g!==4 && s && s%g===0 ? ' bt' : ''); c.addEventListener('click', ()=>selectTrack(TRACKS.indexOf(tr)));
+    u.ovRow.appendChild(c); u.ovCells.push(c); }
+}
+// Seite der Spur in der Übersicht zeichnen
+function ovPaint(tr){
+  const u=trUi(tr), n=trBar(tr), o=currentPage*n; if(u.ovCells.length!==n) ovCellsMake(tr);
+  for(let s=0;s<n;s++){ updateStepVisual(u.ovCells[s], tr.steps[o+s]); ratMark(u.ovCells[s],tr,o+s); }
 }
 TRACKS.forEach(tr=>ovRowMake(tr)); arrGroupsBuild(); // setzt data-idx
 // Zeigt an, welche Spuren durch aktive Solo-Schaltung(en) gerade stummgeschaltet
@@ -172,7 +179,7 @@ function refreshSoloVisuals(){
 // großes Grid, falls diese Spur gerade aktiv ausgewählt ist) — genutzt vom
 // Pro-Spur-Random-Button, damit nicht das ganze UI neu gerendert werden muss.
 function refreshTrackStepVisuals(tr){
-  for(let s=0;s<16;s++){ updateStepVisual(trUi(tr).ovCells[s], tr.steps[currentPage*16+s]); ratMark(trUi(tr).ovCells[s],tr,currentPage*16+s); }
+  ovPaint(tr);
   if(tr===TRACKS[activeTrackIdx]) renderBigGrid();
 }
 
@@ -256,6 +263,27 @@ LENGTH_OPTIONS.forEach(len=>{
 });
 function renderLengthChips(){
   LENGTH_OPTIONS.forEach(len=> lengthChips[len].classList.toggle('active', len===PATTERN_LENGTH));
+  GRIDS.forEach(g=>{ const on=g===gridN; gridChips[g].classList.toggle('active', on); gridChips[g].setAttribute('aria-pressed', on); });
+}
+// ---- Raster (#81, Mockup docs/mockups/issue-81.html A): Gerade · Triole · Quintole für den ganzen Beat ----
+const gridChips={};
+GRIDS.forEach(g=>{
+  const b=document.createElement('button'); b.className='len-chip'+(g===gridN?' active':''); b.dataset.g=g; b.setAttribute('aria-pressed', g===gridN);
+  b.innerHTML='<span class="gr-ic" aria-hidden="true">'+'<i></i>'.repeat(g)+'</span>'+GRID_NAME[g];
+  b.addEventListener('click', ()=>gridPick(g)); gridChips[g]=b; $id('gridRow').appendChild(b);
+});
+// Warnung nur, wenn beim Umrechnen Schläge verloren gehen
+function gridPick(g){
+  if(g===gridN) return;
+  const go=()=>{ setGrid(g); hmToast('Raster: '+GRID_NAME[g], true); }, n=gridLoss(g);
+  if(!n){ go(); return; }
+  gridWarn('Im Raster „'+GRID_NAME[g]+'“ '+(n===1 ? 'fällt 1 Schlag' : 'fallen '+n+' Schläge')+' mit einem Nachbarn zusammen. Der lautere bleibt. Rückgängig holt alles zurück.', go);
+}
+function gridWarn(txt, go){
+  $id('hmToast').classList.remove('on'); // sonst verdeckt ein alter Toast die Tasten
+  trSheetOpen('Wirklich umschalten?', '<div class="trs-hint gr-warn">'+txt+'</div>'
+    +'<button class="trs-go" id="grGo">Umschalten</button><button class="trs-go gr-no" id="grNo">Abbrechen</button>');
+  $id('grGo').onclick=()=>{ closeSheets(); go(); }; $id('grNo').onclick=closeSheets;
 }
 
 // ---- Seiten-Navigation (nur sichtbar, wenn Pattern >16 Steps hat) ----
@@ -292,15 +320,16 @@ pageNextBtn.addEventListener('click', ()=>{
 function copyCurrentPageToNext(){
   const total=totalPages();
   if(currentPage>=total-1) return;
-  const from=currentPage*16, to=(currentPage+1)*16, tr=TRACKS[activeTrackIdx];
+  const tr=TRACKS[activeTrackIdx];
   if(!tr) return;
+  const n=trBar(tr), from=currentPage*n, to=from+n;
   taSnapshot();
   if(tr.type==='arp'){
     const src=tr.events.filter(e=>e.s>=from&&e.s<from+16);
-    tr.events=tr.events.filter(e=>!(e.s>=to&&e.s<to+16)).map(e=>(e.s<to&&e.s+e.l>to)?Object.assign({},e,{l:to-e.s}):e)
-      .concat(src.map(e=>Object.assign({},e,{s:e.s+16,l:Math.max(1,Math.min(e.l,from+16-e.s))})));
+    tr.events=tr.events.filter(e=>!(e.s>=to&&e.s<to+16)).map(e=>(e.s<to&&e.s+e.l>to)?Object.assign({},e,{l:evQ(to-e.s)}):e)
+      .concat(src.map(e=>Object.assign({},e,{s:evQ(e.s+16),l:Math.max(EV_MIN,Math.min(e.l,evQ(from+16-e.s)))})));
     evTouch(tr);
-  } else for(let i=0;i<16;i++){
+  } else for(let i=0;i<n;i++){
     tr.steps[to+i]=tr.steps[from+i];
     if(tr.notes) tr.notes[to+i]=tr.notes[from+i];
     if(tr.slides) tr.slides[to+i]=tr.slides[from+i];
@@ -323,27 +352,27 @@ let taScope='page';
 let taUndo=null; // ein Schritt: Snapshot der aktiven Spur (steps + notes + slides) vor der letzten Aktion
 function taResetUndo(){ taUndo=null; taUndoBtn.disabled=true; }
 function taSnapshot(){
-  taUndo={ len:PATTERN_LENGTH, tracks:TRACKS.map(t=>({steps:t.steps.slice(), notes:t.notes?t.notes.slice():null, slides:t.slides?t.slides.slice():null, events:t.events?JSON.parse(JSON.stringify(t.events)):null, cutoff:t.cutoff, resonance:t.resonance, envMod:t.envMod, decay:t.decay, inst:Object.fromEntries((trInst(t)||{undo:[]}).undo.map(k=>[k,t[k]])), harm:t.harm?JSON.parse(JSON.stringify(t.harm)):null, harmOwn:t.harmOwn?JSON.parse(JSON.stringify(t.harmOwn)):null})),
+  taUndo={ len:PATTERN_LENGTH, grid:gridN, tracks:TRACKS.map(t=>({steps:t.steps.slice(), notes:t.notes?t.notes.slice():null, slides:t.slides?t.slides.slice():null, events:t.events?JSON.parse(JSON.stringify(t.events)):null, cutoff:t.cutoff, resonance:t.resonance, envMod:t.envMod, decay:t.decay, inst:Object.fromEntries((trInst(t)||{undo:[]}).undo.map(k=>[k,t[k]])), harm:t.harm?JSON.parse(JSON.stringify(t.harm)):null, harmOwn:t.harmOwn?JSON.parse(JSON.stringify(t.harmOwn)):null})),
     harmony:JSON.parse(JSON.stringify(harmony)), hmTpl };
   taUndoBtn.disabled=false;
 }
-function taRange(){
-  return taScope==='all' || totalPages()===1 ? [0, PATTERN_LENGTH] : [currentPage*16, currentPage*16+16];
+function taRange(tr=TRACKS[activeTrackIdx]){ // in Feldern der Spur (#81)
+  const n=trBar(tr); return taScope==='all' || totalPages()===1 ? [0, trCells(tr)] : [currentPage*n, currentPage*n+n];
 }
 // #14: bei Drum-/Perc-Spuren fragt der Würfel (Neu erzeugen · Aus Bibliothek · Bibliothek …, js/rhythmen.js)
 taRandBtn.addEventListener('click', ()=>{ const tr=TRACKS[activeTrackIdx]; if(typeof rhFor==='function' && rhFor(tr)) rhDiceMenu(); else taDiceNew(); });
 function taDiceNew(){
-  const tr=TRACKS[activeTrackIdx], [from,to]=taRange();
+  const tr=TRACKS[activeTrackIdx], [from,to]=taRange(tr);
   if(hmOn(tr)){ taSnapshot(); tr.harm.seed=1+Math.floor(Math.random()*1e6); hmRegen(tr); refreshTrackStepVisuals(tr); hmAfterChange(); hmToast('Harmonie aktiv · Variation gewürfelt',true); return; }
   taSnapshot(tr);
   randomizeTrackPattern(tr, from, to);
   refreshTrackStepVisuals(tr);
 }
 taClearBtn.addEventListener('click', ()=>{
-  const tr=TRACKS[activeTrackIdx], [from,to]=taRange();
+  const tr=TRACKS[activeTrackIdx], [from,to]=taRange(tr);
   if(hmOn(tr)){ hmAskClear(tr); return; }
   taSnapshot(tr);
-  if(tr.type==='arp'){ tr.events=tr.events.filter(e=>e.s<from||e.s>=to).map(e=>(e.s<from&&e.s+e.l>from)?Object.assign({},e,{l:from-e.s}):e); evTouch(tr); }
+  if(tr.type==='arp'){ tr.events=tr.events.filter(e=>e.s<from||e.s>=to).map(e=>(e.s<from&&e.s+e.l>from)?Object.assign({},e,{l:evQ(from-e.s)}):e); evTouch(tr); }
   else for(let s=from;s<to;s++) tr.steps[s]=VEL_OFF;
   refreshTrackStepVisuals(tr);
 });
@@ -351,6 +380,7 @@ taUndoBtn.addEventListener('click', ()=>{
   if(!taUndo) return;
   const u=taUndo; taResetUndo();
   if(isPlaying && u.len!==PATTERN_LENGTH) stop();
+  if(gridN!==u.grid){ gridN=u.grid; currentLoopIsFill=false; fillOverride=null; }
   PATTERN_LENGTH=u.len; currentPage=Math.min(currentPage,totalPages()-1);
   TRACKS.forEach((tr,i)=>{ const d=u.tracks[i]; tr.steps=d.steps; if(d.events){ tr.events=d.events; delete tr.notes; delete tr.slides; tr._idx=null; } else { tr.notes=d.notes; tr.slides=d.slides; }
     if(tr.type==='arp'){ tr.harm=d.harm; if(d.harmOwn) tr.harmOwn=d.harmOwn; else delete tr.harmOwn; }

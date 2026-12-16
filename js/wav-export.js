@@ -69,19 +69,20 @@ async function renderPatternToWav(){
     const odd=step%2===1, t=t0 + step*secondsPerStep + (odd ? secondsPerStep*swing : 0);
     const dur=secondsPerStep*(odd ? 1-swing : 1+swing); // Abstand bis zum nächsten Schlag (Wirbel)
     TRACKS.forEach(tr=>{
-      const si=tr.type==='arp' ? null : stepInfo(tr,step), v=si ? si.v : (evStarts(tr,step).length?1:0);
-      if(v<=0) return;
-      if(anySolo && !tr.solo) return;
-      if(!anySolo && tr.muted) return;
+      if(anySolo ? !tr.solo : tr.muted) return;
       // Feel + Humanize wie live (scheduleStep in js/scheduler.js): zufällige Timing-/Lautstärke-Schwankung je Schlag (#82)
-      const jit=humanize>0 ? (Math.random()*2-1)*0.012*humanize : 0;
-      const hitTime=Math.max(0, t + (tr.feel||0)/1000 + jit);
       if(tr.type==='arp'){
-        evPlay(tr, step, hitTime, humanize>0 ? (1+(Math.random()*2-1)*0.12*humanize) : 1, step);
-      } else {
-        const pv=humanize>0 ? Math.max(0.05, Math.min(1.5, v*(1+(Math.random()*2-1)*0.12*humanize))) : v;
-        triggerRat(tr, hitTime, pv, stArt(si.note), stRat(si.note), dur); // Wirbel (#46) über die Step-Länge
+        if(!evStarts(tr,step).length) return;
+        evPlay(tr, step, Math.max(0, t+(tr.feel||0)/1000+humJit()), humanize>0 ? (1+(Math.random()*2-1)*0.12*humanize) : 1, step);
+        return;
       }
+      const src=drumSrc(tr,step), g=src.g, i0=src.i, steps=src.steps, notes=src.notes, tg=g===4 ? t : t0+step*secondsPerStep; // Raster (#81), Swing nur gerade
+      GRID_HITS[g][step&3].forEach(h=>{
+        const v=steps[i0+h.k]||0, n=(notes&&notes[i0+h.k])||0; if(!(v>0)) return;
+        const hitTime=Math.max(0, tg+h.off*secondsPerStep+(tr.feel||0)/1000+humJit());
+        const pv=humanize>0 ? Math.max(0.05, Math.min(1.5, v*(1+(Math.random()*2-1)*0.12*humanize))) : v;
+        triggerRat(tr, hitTime, pv, stArt(n), stRat(n), g===4 ? dur : secondsPerStep*4/g); // Wirbel (#46) über die Feld-Länge
+      });
     });
   }
 

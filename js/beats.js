@@ -29,7 +29,7 @@ function beatTracksOf(gid){ const dd=beatDrumTarget(gid); if(dd) return arrGroup
 // Im Beat stehen die Zeilen unter ihrer Stimme ab Werk (rowBase), damit er in jede Spur der Art passt.
 function beatDrumTarget(gid){ if(!DRUM_TRACKS.some(d=>d.id===gid && !dtExtra(d))) return null; const a=dtActive(); return a.kind===dtById(gid).kind ? a : dtById(gid); }
 function beatCollect(gid, name){
-  const d={ id:genId(), kind:'beat', group:gid, name, savedAt:Date.now(), length:PATTERN_LENGTH, kitId:(beatDrumTarget(gid)||DRUM_TRACKS[0]).kit,
+  const d={ id:genId(), kind:'beat', group:gid, name, savedAt:Date.now(), length:PATTERN_LENGTH, grid:beatDrumTarget(gid) && gridN!==4 ? gridN : undefined, kitId:(beatDrumTarget(gid)||DRUM_TRACKS[0]).kit,
     tracks:beatTracksOf(gid).map(t=>Object.assign(beatTrackData(t),{id:rowBase(t.id)})) };
   if(gid==='acid') d.acidAuto={shape:autoShape, bars:autoBars, depth:autoDepth};
   return d;
@@ -52,6 +52,12 @@ async function beatApply(d, withSound){
   if(isPlaying) stop();
   if(d.length>PATTERN_LENGTH) setPatternLength(d.length); // nur erweitern, nie kürzen
   const dd=beatDrumTarget(d.group), dRows=dd ? arrGroupTracks(dd.id) : null;
+  // Raster (#81): der Beat bringt seins mit, solange andere Drum-Spuren leer sind; sonst wird er ins Raster des Patterns umgerechnet
+  if(dd && gridOk(d.grid)!==gridN){
+    if(TRACKS.some(t=>t.type!=='arp' && !dRows.includes(t) && t.steps.some(v=>v>0))) {
+      const lost=d.tracks.reduce((a,t)=>a+gridConv(t.steps||[],t.notes,gridOk(d.grid),gridN).lost,0);
+      hmToast('Ins Raster „'+GRID_NAME[gridN]+'“ umgerechnet'+(lost ? ' · '+lost+(lost===1 ? ' Schlag' : ' Schläge')+' zusammengefallen' : '')); }
+    else setGrid(d.grid); }
   (dRows||arrGroupTracks(d.group)).forEach(tr=>{ // Spuren der Gruppe, die der Beat noch nicht kannte (z. B. Ride vor v72): leer
     if(tr.type!=='arp' && !d.tracks.some(sv=>sv.id===rowBase(tr.id))){ tr.steps.fill(VEL_OFF); if(tr.notes) tr.notes.fill(0); }
   });
@@ -60,8 +66,7 @@ async function beatApply(d, withSound){
     mt=trAddNew({k, label:melSuggest(INSTR[k].name)}); } // Instrument-Spur gelöscht: neu anlegen
   d.tracks.forEach(sv=>{
     const tr=k ? mt : dRows ? dRows.find(t=>rowBase(t.id)===sv.id) : TRACKS.find(t=>t.id===sv.id); if(!tr) return;
-    tr.steps=migrateStepsToVelocity(sv.steps, tr.id, undefined, PATTERN_LENGTH);
-    if(tr.type!=='arp') tr.notes=artLoad(tr, sv.notes);
+    trStepsLoad(tr, sv, undefined, d.grid);
     if(tr.type==='arp'){
       hmReset(tr);
       tr.events=evLoad(sv,tr); delete tr.notes; delete tr.slides; evTouch(tr);
@@ -85,7 +90,7 @@ async function beatRenderGroupList(){
     const row=document.createElement('div'); row.className='pattern-row';
     const meta=document.createElement('div'); meta.className='prow-meta';
     const n=document.createElement('div'); n.className='pname'; n.textContent=it.name;
-    const dt=document.createElement('div'); dt.className='pdate'; dt.textContent=(it.length||16)+' Steps · '+new Date(it.savedAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
+    const dt=document.createElement('div'); dt.className='pdate'; dt.textContent=(it.length||16)+' Steps · '+(gridOk(it.grid)!==4 ? GRID_NAME[it.grid]+' · ' : '')+new Date(it.savedAt).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'});
     meta.appendChild(n); meta.appendChild(dt); row.appendChild(meta);
     const mk=(html,title,cls,fn)=>{ const b=document.createElement('button'); b.className=cls; b.innerHTML=html; b.title=title; b.addEventListener('click',fn); return b; };
     const ld=mk(UI_IC.play,'Muster laden','prow-btn pload', async()=>{ await beatApply(it,false); patternsOverlay.classList.remove('open'); syncBottomBarVisibility(); });
@@ -102,11 +107,11 @@ async function beatSplitLegacy(item){
   for(const g of ARR_GROUPS_BASE){ // Werksaufbau: alte Gesamt-Beats kennen nur ACID, COSMIC, KEYS
     const saved=data.tracks.filter(s=>g.ids.indexOf(s.id)>=0); if(!saved.length) continue;
     const len=data.patternLength||16;
-    const tracks=saved.map(sv=>Object.assign({}, sv, { steps:migrateStepsToVelocity(sv.steps, sv.id, data.accentSteps, len) }));
+    const tracks=saved.map(sv=>Object.assign({}, sv, { steps:migrateStepsToVelocity(sv.steps, sv.id, data.accentSteps, dtById(g.id) ? len/4*gridOk(data.grid) : len) }));
     if(!tracks.some(t=>t.steps.some(v=>v>0))) continue;
     const names=new Set(all.filter(b=>b.group===g.id).map(b=>b.name));
     const name=uniqueName(item.name+' · '+g.label, names); names.add(name);
-    const d={ id:genId(), kind:'beat', group:g.id, name, savedAt:Date.now(), length:len, kitId:data.kitId, tracks };
+    const d={ id:genId(), kind:'beat', group:g.id, name, savedAt:Date.now(), length:len, grid:dtById(g.id) ? data.grid : undefined, kitId:data.kitId, tracks };
     if(g.id==='acid' && data.acidAuto) d.acidAuto=data.acidAuto;
     await beatPut(d); all.push(d); made++;
   }

@@ -71,7 +71,17 @@ const PR_IC={
   del:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 };
-function prPosTxt(s){ return (Math.floor(s/16)+1)+'.'+(Math.floor(s%16/4)+1)+'.'+(s%4+1); }
+// Noten-Raster (#81, Mockup docs/mockups/issue-81.html): [id, Name, Schritt in 16teln]; unabhängig vom Raster der Drums.
+// Neue, verschobene, gezogene und eingespielte Noten rasten dort ein; gilt für alle Spuren, bei jedem Start 1/16.
+const PR_SNAP=[['8','1/8',2],['16','1/16',1],['32','1/32',.5],['8t','1/8T',4/3],['16t','1/16T',2/3]];
+let prSnapId='16', prSnapOpen=false;
+function prSnapG(){ return PR_SNAP.find(x=>x[0]===prSnapId)[2]; }
+function prToSnap(s){ const g=prSnapG(); return evQ(Math.round(s/g+1e-6)*g); }
+// Takt.Schlag.16tel; zwischen den 16teln: ½ = 32tel, T1–T6 = 16tel-Triole im Schlag
+function prPosTxt(s){ const q=s%4, f=q-evFl(q), b=(Math.floor(s/16)+1)+'.'+(Math.floor(s%16/4)+1)+'.';
+  return b+(f<1e-6 ? evFl(q)+1 : Math.abs(f-.5)<1e-6 ? (evFl(q)+1)+'½' : Math.abs(q*1.5-Math.round(q*1.5))<1e-6 ? 'T'+(Math.round(q*1.5)+1) : (Math.round(q*100)/100+1)); }
+function prLenTxt(l){ const n=x=>Math.abs(x-Math.round(x))<1e-6, m=PR_SNAP.find(x=>Math.abs(x[2]-l)<1e-6 && l%1);
+  return m ? m[1] : n(l) ? Math.round(l)+'/16' : n(l*2) ? Math.round(l*2)+'/32' : n(l*1.5) ? Math.round(l*1.5)+'/16T' : Math.round(l*100)/100+'/16'; }
 function prSelOk(){ return prSel && prTr && prTr.events.indexOf(prSel)>=0 && prMode==='edit'; }
 function prRenderChrome(){
   const tr=prTr; if(!tr) return; const land=prLandOn();
@@ -79,6 +89,7 @@ function prRenderChrome(){
   prWin.style.setProperty('--c',tr.color);
   $id('prName').textContent=prName(tr); $id('prSub').textContent=prSubName(tr); $id('prDot').style.background=tr.color;
   const seg='<div class="pr-seg"><button data-pm="edit" class="'+(prMode==='edit'?'on':'')+'" aria-label="Bearbeiten">'+PR_IC.pen+'</button><button data-pm="play" class="'+(prMode==='play'?'on':'')+'" aria-label="Spielen">'+PR_IC.keys+'</button></div>';
+  const snap=prMode==='edit'?'<button class="pr-snap" data-pa="snap" aria-label="Noten-Raster" title="Noten-Raster" aria-expanded="'+prSnapOpen+'">'+PR_SNAP.find(x=>x[0]===prSnapId)[1]+'</button>':'';
   const zoom='<span id="prZoomL">'+prZoomTxt()+'</span>';
   const fit=prMode==='edit'?'<button class="ib" data-pa="fit" aria-label="Alles zeigen">'+PR_IC.fit+'</button>':'';
   const undo='<button class="ib" data-pa="undo" aria-label="Rückgängig">'+PR_IC.undo+'</button>', pf=pfBtnHtml(); // Einpfeifen (#55)
@@ -87,7 +98,7 @@ function prRenderChrome(){
     +'<button class="ib'+(tr.solo?' on':'')+'" data-pa="solo" aria-label="Solo">'+PR_IC.solo+'</button>';
   let selH='';
   if(prSelOk()){
-    selH='<div class="pr-info"><b>'+pitchNoteName(tr,prSel.n)+'</b><span>Takt '+prPosTxt(prSel.s)+' · '+prSel.l+'/16</span></div>'
+    selH='<div class="pr-info"><b>'+pitchNoteName(tr,prSel.n)+'</b><span>Takt '+prPosTxt(prSel.s)+' · '+prLenTxt(prSel.l)+'</span></div>'
       +'<button class="pr-tb'+(prSel.a?' on':'')+'" data-pa="acc" aria-label="Accent">A</button>'
       +(isPoly(tr)?'':'<button class="pr-tb'+(prSel.sl?' on':'')+'" data-pa="sld" aria-label="Slide">S</button>')
       +'<button class="pr-tb" data-pa="dup" aria-label="Duplizieren">'+PR_IC.dup+'</button>'
@@ -96,22 +107,33 @@ function prRenderChrome(){
   }
   if(land){
     $id('prTool').innerHTML=''; $id('prFoot').innerHTML='';
-    $id('prLand').innerHTML='<span class="pr-vd"></span>'+(selH || (seg+pf+'<span class="prsp"></span>'+trans+'<span class="pr-vd"></span>'+zoom+fit+undo));
+    $id('prLand').innerHTML='<span class="pr-vd"></span>'+(selH || (seg+pf+'<span class="prsp"></span>'+trans+'<span class="pr-vd"></span>'+snap+zoom+fit+undo));
   } else {
     $id('prLand').innerHTML='';
-    $id('prTool').innerHTML=seg+pf+'<span class="prsp"></span>'+zoom+fit+undo;
+    $id('prTool').innerHTML=seg+pf+snap+'<span class="prsp"></span>'+zoom+fit+undo;
     $id('prFoot').innerHTML=selH || (trans+'<span class="prsp"></span><span id="prPos">'+prPosTxt(isPlaying&&prPhStep>=0?prPhStep:0)+'</span>');
   }
 }
+// Auswahl unter der Raster-Taste
+function prSnapDraw(){
+  const p=$id('prSnapPop'), b=prWin.querySelector('.pr-snap'); if(!prSnapOpen || !b){ prSnapOpen=false; p.classList.remove('open'); if(b) b.setAttribute('aria-expanded','false'); return; }
+  b.setAttribute('aria-expanded','true');
+  p.innerHTML=PR_SNAP.map(x=>'<button data-sn="'+x[0]+'" class="'+(x[0]===prSnapId?'on':'')+'" aria-pressed="'+(x[0]===prSnapId)+'">'+x[1]+'</button>').join(''); p.classList.add('open');
+  const r=b.getBoundingClientRect(), w=prWin.getBoundingClientRect();
+  p.style.top=(r.bottom-w.top+8)+'px'; p.style.left=Math.max(8,Math.min(w.width-p.offsetWidth-8, r.left-w.left+r.width/2-p.offsetWidth/2))+'px';
+}
+document.addEventListener('pointerdown',e=>{ if(prSnapOpen && !e.target.closest('#prSnapPop,.pr-snap')){ prSnapOpen=false; prSnapDraw(); if(e.target.closest('#prView,#prVel')) e.stopPropagation(); } },true); // Tipp daneben schließt nur, setzt keine Note
 function prZoomTxt(){
   if(prMode==='play') return pitchNoteName(prTr,prKbFirst)+'–'+pitchNoteName(prTr,prKbLast);
   const v=prV(prTr); return v.cw ? Math.round(v.cw*16/prVW()*100)+'%' : '';
 }
 prWin.addEventListener('click',e=>{
   const m=e.target.closest('[data-pm]'); if(m){ if(m.dataset.pm!==prMode){ if(pfOpen()) pfClose(); prSetMode(m.dataset.pm); } return; }
+  const sn=e.target.closest('[data-sn]'); if(sn){ prSnapId=sn.dataset.sn; prSnapOpen=false; prRender(); prSnapDraw(); return; }
   const b=e.target.closest('[data-pa]'); if(!b || !prTr) return; const a=b.dataset.pa, tr=prTr;
   if(pfOpen() && (a==='undo'||a==='rec'||a==='klang'||a==='opt')) pfClose(); // Vorschau zurücknehmen, bevor anderes greift
-  if(a==='pf') pfShow(tr);
+  if(a==='snap'){ prSnapOpen=!prSnapOpen; prSnapDraw(); }
+  else if(a==='pf') pfShow(tr);
   else if(a==='play') $id('playBtn').click();
   else if(a==='rec'){ prRec=!prRec; prRecSnap=false; if(prRec && prMode==='edit') prSetMode('play'); else prRenderChrome(); }
   else if(a==='solo'){ toggleTrackSolo(tr); prRenderChrome(); }
@@ -123,7 +145,7 @@ prWin.addEventListener('click',e=>{
   else if(a==='acc'){ taSnapshot(); prSel.a=!prSel.a; prCommit(); }
   else if(a==='sld'){ taSnapshot(); prSel.sl=!prSel.sl; prCommit(); }
   else if(a==='dup'){
-    let s2=prSel.s+prSel.l; if(s2+prSel.l>PATTERN_LENGTH) s2=prSel.s-prSel.l; if(s2<0) return;
+    let s2=evQ(prSel.s+prSel.l); if(s2+prSel.l>PATTERN_LENGTH+1e-6) s2=evQ(prSel.s-prSel.l); if(s2<0) return;
     taSnapshot(); const n=Object.assign({},prSel,{s:s2}); tr.events.push(n); prMono(n); prSel=n; prEnsureVisible(n); prCommit();
   }
   else if(a==='del'){ taSnapshot(); tr.events=tr.events.filter(n=>n!==prSel); prSel=null; prCommit(); }
@@ -164,7 +186,10 @@ function prRenderGrid(){
   const L=PATTERN_LENGTH, W=L*v.cw, H=prR.length*v.rh; prCv.style.width=W+'px'; prCv.style.height=H+'px';
   let h='';
   prR.forEach((n,i)=>{ const rt=(((n%12)+12)%12)===0; h+='<div class="prr'+(rt?' rt':'')+(!prScaleOnly&&!pitchInScale(n,tr)?' ox':'')+'" style="top:'+(i*v.rh)+'px;height:'+v.rh+'px"></div>'; });
-  for(let c=1;c<L;c++){ if(v.cw<10 && c%4) continue; h+='<div class="prv'+(c%16===0?' bar':c%4===0?' b':'')+'" style="left:'+(c*v.cw)+'px"></div>'; }
+  const sg=prSnapG(); let gl='';
+  for(let c=4;c<L;c+=4) gl+='<div class="prv'+(c%16===0?' bar':' b')+'" style="left:'+(c*v.cw)+'px"></div>'; // Schläge immer, dazwischen das Noten-Raster
+  if(v.cw*sg>=10) for(let i=1;i*sg<L-1e-6;i++){ const c=evQ(i*sg); if(c%4) gl+='<div class="prv" style="left:'+(c*v.cw)+'px"></div>'; }
+  h+=gl;
   const km=trKeyMap(tr); // Tastenbelegung (#76): Sample-Name blass hinter der Zeile, bleibt beim seitlichen Scrollen links
   if(km && v.rh>=16){ const fs=Math.round(Math.max(11,Math.min(16,v.rh*0.42))); h+='<div id="prKNames">';
     prR.forEach((n,i)=>{ if(!km[n]) return; const ki=trKeyInfo(tr,n); h+='<span style="top:'+(i*v.rh)+'px;height:'+v.rh+'px;font-size:'+fs+'px">'+String(ki.name).replace(/[<&]/g,c=>c==='<'?'&lt;':'&amp;')+'</span>'; });
@@ -187,8 +212,8 @@ function prDraw(){
   h+=pfCurveHtml(v); // Einpfeifen: gehörte Tonhöhe (#55)
   box.innerHTML=h;
   const vh=prVel.clientHeight||40; let vb=''; const seen={};
-  tr.events.forEach(e=>{ const o=seen[e.s]||(seen[e.s]={v:0,sel:false}); o.v=Math.max(o.v,e.v); if(e===prSel) o.sel=true; });
-  Object.keys(seen).forEach(k=>{ const o=seen[k]; vb+='<i class="'+(o.sel?'selb':'')+'" style="left:'+(k*v.cw+v.cw*.22)+'px;width:'+Math.max(3,v.cw*.56)+'px;height:'+Math.round(o.v*(vh-6))+'px"></i>'; });
+  tr.events.forEach(e=>{ const o=seen[e.s]||(seen[e.s]={v:0,sel:false}); o.v=Math.max(o.v,e.v); o.w=Math.min(o.w||1,e.l); if(e===prSel) o.sel=true; });
+  Object.keys(seen).forEach(k=>{ const o=seen[k]; vb+='<i class="'+(o.sel?'selb':'')+'" style="left:'+(k*v.cw+v.cw*o.w*.22)+'px;width:'+Math.max(3,v.cw*o.w*.56)+'px;height:'+Math.round(o.v*(vh-6))+'px"></i>'; });
   $id('prVIn').innerHTML=vb; $id('prVIn').style.width=(PATTERN_LENGTH*v.cw)+'px'; $id('prVIn').style.height=vh+'px';
   prApplyScroll();
 }
@@ -219,8 +244,8 @@ function prMono(n){ if(!isPoly(prTr)) prTr.events=prTr.events.filter(o=>o===n||o
 // Gesten im Raster
 const prP=new Map();
 function prCellAt(x,y){ const r=prView.getBoundingClientRect(), v=prV(prTr);
-  const s=Math.max(0,Math.min(PATTERN_LENGTH-1,Math.floor((x-r.left+v.sx)/v.cw))), ri=Math.max(0,Math.min(prR.length-1,Math.floor((y-r.top+v.sy)/v.rh)));
-  return {s,ri,n:prR[ri]}; }
+  const g=prSnapG(), p=Math.max(0,Math.min(PATTERN_LENGTH-1e-3,(x-r.left+v.sx)/v.cw)), s=evQ(Math.floor(p/g+1e-6)*g), ri=Math.max(0,Math.min(prR.length-1,Math.floor((y-r.top+v.sy)/v.rh)));
+  return {s,p,ri,n:prR[ri]}; } // s = Rasterfeld, p = genaue Stelle
 function prEndNote(d){ prMono(d.n); if(d.t==='move' && !d.moved && d.was) prSel=null; prCommit(); }
 prView.addEventListener('pointerdown',e=>{
   if(!prTr) return; try{ prView.setPointerCapture(e.pointerId); }catch(err){}
@@ -237,8 +262,8 @@ prView.addEventListener('pointerdown',e=>{
     if(ri>=0){ const xr=r.left+(prSel.s+prSel.l)*v.cw-v.sx, room=(PATTERN_LENGTH-(prSel.s+prSel.l))*v.cw, kx=room<30?xr-14:xr+14, ky=r.top+(ri+.5)*v.rh-v.sy;
       if(Math.hypot(e.clientX-kx,e.clientY-ky)<=18){ prG={t:'size',n:prSel,x0:e.clientX,l0:prSel.l,snapped:hmConvert(tr)}; return; } }
   }
-  const hit=tr.events.find(n=>n.n===c.n && c.s>=n.s && c.s<n.s+n.l);
-  if(hit){ const conv=hmConvert(tr); prG={t:'move',n:hit,ds:c.s-hit.s,r0:prR.indexOf(hit.n),ri0:c.ri,moved:false,was:prSel===hit,snapped:conv}; prSel=hit; pitchPreview(tr,hit.n,hit.v); prDraw(); prRenderChrome(); return; }
+  const hit=tr.events.find(n=>n.n===c.n && c.p>=n.s && c.p<n.s+n.l);
+  if(hit){ const conv=hmConvert(tr); prG={t:'move',n:hit,s0:hit.s,c0:c.s,r0:prR.indexOf(hit.n),ri0:c.ri,moved:false,was:prSel===hit,snapped:conv}; prSel=hit; pitchPreview(tr,hit.n,hit.v); prDraw(); prRenderChrome(); return; }
   prG={t:'pan',x0:e.clientX,y0:e.clientY,sx0:v.sx,sy0:v.sy,c,moved:false};
 });
 prView.addEventListener('pointermove',e=>{
@@ -249,8 +274,8 @@ prView.addEventListener('pointermove',e=>{
   if(g.t==='pan'){ const dx=e.clientX-g.x0, dy=e.clientY-g.y0; if(!g.moved && Math.abs(dx)+Math.abs(dy)>8) g.moved=true; if(g.moved){ v.sx=g.sx0-dx; v.sy=g.sy0-dy; prClamp(v); prApplyScroll(); } return; }
   if(g.t==='idle') return;
   const c=prCellAt(e.clientX,e.clientY), n=g.n;
-  if(g.t==='size'){ const l=Math.max(1,Math.min(PATTERN_LENGTH-n.s,g.l0+Math.round((e.clientX-g.x0)/v.cw))); if(l!==n.l){ prSnap(g); n.l=l; } }
-  else { const ns=Math.max(0,Math.min(PATTERN_LENGTH-n.l,c.s-g.ds)), np=prR[Math.max(0,Math.min(prR.length-1,g.r0+c.ri-g.ri0))];
+  if(g.t==='size'){ const dx=e.clientX-g.x0, q=prSnapG(), l=Math.abs(dx)<4 ? g.l0 : evQ(Math.min(PATTERN_LENGTH-n.s,Math.max(q,prToSnap(n.s+g.l0+dx/v.cw)-n.s))); if(l!==n.l){ prSnap(g); n.l=l; } }
+  else { const ns=c.s===g.c0 ? g.s0 : evQ(Math.max(0,Math.min(PATTERN_LENGTH-n.l,prToSnap(g.s0+c.s-g.c0)))), np=prR[Math.max(0,Math.min(prR.length-1,g.r0+c.ri-g.ri0))];
     if(ns!==n.s || np!==n.n){ prSnap(g); g.moved=true; if(np!==n.n){ n.n=np; pitchPreview(prTr,np,n.v); } n.s=ns; } }
   evTouch(prTr); prDraw(); prRenderChrome();
 });
@@ -263,7 +288,7 @@ function prPointerEnd(e){
     if(prSelOk()){ prSel=null; prDraw(); prRenderChrome(); return; } // mit Auswahl: erst abwählen
     const conv=hmConvert(tr); if(!conv) taSnapshot();
     if(!isPoly(tr)) tr.events=tr.events.filter(n=>!(n.s<=g.c.s && g.c.s<n.s+n.l));
-    const n={s:g.c.s,n:g.c.n,l:1,v:.85,a:false,sl:false}; tr.events.push(n); prSel=n; pitchPreview(tr,n.n,.85); prCommit(); return;
+    const n={s:g.c.s,n:g.c.n,l:evQ(Math.min(prSnapG(),PATTERN_LENGTH-g.c.s)),v:.85,a:false,sl:false}; tr.events.push(n); prMono(n); prSel=n; pitchPreview(tr,n.n,.85); prCommit(); return;
   }
   prEndNote(g);
 }
@@ -272,7 +297,7 @@ prView.addEventListener('wheel',e=>{ if(!prTr) return; e.preventDefault(); const
   if(e.ctrlKey||e.metaKey){ const r=prView.getBoundingClientRect(), mx=e.clientX-r.left, ox=(v.sx+mx)/v.cw; v.cw*=e.deltaY<0?1.12:1/1.12; prClamp(v); v.sx=ox*v.cw-mx; prClamp(v); prRenderGrid(); }
   else { v.sx+=e.shiftKey?e.deltaY:e.deltaX; v.sy+=e.shiftKey?0:e.deltaY; prClamp(v); prApplyScroll(); } },{passive:false});
 // Velocity-Spur (pro Step; bei Akkorden für alle Noten des Steps, mit Auswahl nur für die ausgewählte)
-function prVelAt(e){ const r=prVel.getBoundingClientRect(), v=prV(prTr); return { s:Math.max(0,Math.min(PATTERN_LENGTH-1,Math.floor((e.clientX-r.left+v.sx)/v.cw))), v:Math.max(.1,Math.min(1,1-(e.clientY-r.top)/r.height)) }; }
+function prVelAt(e){ const r=prVel.getBoundingClientRect(), v=prV(prTr); const p=(e.clientX-r.left+v.sx)/v.cw; let s=-1; prTr.events.forEach(n=>{ if(n.s<=p && p<n.s+1 && n.s>s) s=n.s; }); return { s, v:Math.max(.1,Math.min(1,1-(e.clientY-r.top)/r.height)) }; }
 function prSetVel(e){ const c=prVelAt(e); let ns=prTr.events.filter(n=>n.s===c.s); if(!ns.length) return; if(prSelOk() && ns.indexOf(prSel)>=0) ns=[prSel]; if(!prVD.snapped){ taSnapshot(); prVD.snapped=true; } ns.forEach(n=>n.v=c.v); prDraw(); }
 prVel.addEventListener('pointerdown',e=>{ if(!prTr) return; prVD={snapped:hmConvert(prTr)}; try{ prVel.setPointerCapture(e.pointerId); }catch(err){} prSetVel(e); });
 prVel.addEventListener('pointermove',e=>{ if(prVD) prSetVel(e); });
@@ -385,14 +410,14 @@ function prRecStart(tr,n,vel,lag){
   if(!prRec || !isPlaying || arrOn()) return null;
   if(hmConvert(tr)) prRecSnap=true;
   if(!prRecSnap){ taSnapshot(); prRecSnap=true; }
-  const s=Math.round(prStepPos(lag))%PATTERN_LENGTH;
+  const s=prToSnap(prStepPos(lag))%PATTERN_LENGTH, g=prSnapG();
   tr.events = isPoly(tr) ? tr.events.filter(e=>!(e.s===s && e.n===n)) : tr.events.filter(e=>!(e.s<=s && s<e.s+e.l));
-  const ev={s,n,l:1,v:Math.max(0.1,Math.min(1,vel)),a:false,sl:false}; tr.events.push(ev); evTouch(tr); refreshTrackStepVisuals(tr);
+  const ev={s,n,l:evQ(Math.min(g,PATTERN_LENGTH-s)),v:Math.max(0.1,Math.min(1,vel)),a:false,sl:false}; tr.events.push(ev); evTouch(tr); refreshTrackStepVisuals(tr);
   return {ev,t0:prStepPos(lag),tr};
 }
 function prRecEnd(rc,lag){
   if(!rc) return; const L=seqLength(); let d=prStepPos(lag)-rc.t0; if(d<0) d+=L;
-  rc.ev.l=Math.max(1,Math.min(PATTERN_LENGTH-rc.ev.s,Math.round(d))); evTouch(rc.tr); refreshTrackStepVisuals(rc.tr);
+  rc.ev.l=evQ(Math.min(PATTERN_LENGTH-rc.ev.s,Math.max(prSnapG(),prToSnap(d)))); evTouch(rc.tr); refreshTrackStepVisuals(rc.tr);
 }
 function prKeyAt(x,y){ const e=document.elementFromPoint(x,y); return (e && e.dataset && e.dataset.n!==undefined && e.closest('#prKb')) ? e : null; }
 function prPress(id,el,y,glide){

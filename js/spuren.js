@@ -214,7 +214,7 @@ function dtAttach(d, grpSaved){
   let ti=0; TRACKS.forEach((t,i)=>{ const x=ROW_DT[t.id]; if(x && x!==d && x.kind===d.kind) ti=i+1; });
   d.rows.forEach(r=>{ const T=ROW_TPL[rowBase(r)];
     const tr=Object.assign({}, T, {id:r, _def:Object.assign({},T._def)});
-    tr.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); tr.notes=new Array(PATTERN_LENGTH).fill(0); tr.slides=new Array(PATTERN_LENGTH).fill(false);
+    drumBlank(tr);
     tr.muted=false; tr.solo=false; tr.pan=0; tr.feel=0; tr.reverbAmount=T._def.reverbAmount||0; tr.delaySend=T._def.delaySend||0;
     tr.eqLowGain=0; tr.eqMidGain=0; tr.eqHighGain=0; tr.eqOn=true; tr.eqLc=0; tr.eqMf=EQ_MF_DEF; tr.fx=[];
     TRACKS.splice(ti,0,tr); const nx=TRACKS[ti+1]; ovRowMake(tr, nx ? trUi(nx).ovRow : null); ti++; });
@@ -263,13 +263,13 @@ function dxAdd(d, o, id, xb){
   if(TRACKS.some(t=>t.id===id)) return null;
   xb=(o && o.t==='syn' && VOICE_FNS[o.v]) ? o.v : (VOICE_FNS[xb] ? xb : 'cl');
   const T=dxTpl(xb), tr=Object.assign({}, T, {id, _def:Object.assign({},T._def), xb, name:voiceName(xb), short:voiceShort(xb)});
-  tr.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); tr.notes=new Array(PATTERN_LENGTH).fill(0); tr.slides=new Array(PATTERN_LENGTH).fill(false);
+  drumBlank(tr);
   tr.muted=false; tr.solo=false; tr.pan=0; tr.feel=0; tr.reverbAmount=T._def.reverbAmount||0; tr.delaySend=T._def.delaySend||0;
   tr.eqLowGain=0; tr.eqMidGain=0; tr.eqHighGain=0; tr.eqOn=true; tr.eqLc=0; tr.eqMf=EQ_MF_DEF; tr.fx=[];
   const first=d.rows[0]; d.rows.push(id); ROW_DT[id]=d; dxSetVoice(tr, o);
   let at=TRACKS.length; TRACKS.forEach((t,i)=>{ if(ROW_DT[t.id]===d) at=i+1; });
   TRACKS.splice(at,0,tr); const nx=TRACKS[at+1]; ovRowMake(tr, nx ? trUi(nx).ovRow : null);
-  if(first && arr.clips[first]) arr.clips[id]=arr.clips[first].map(c=>{ const n=c.bars*16; return {start:c.start, bars:c.bars, steps:new Array(n).fill(0), notes:new Array(n).fill(0), slides:new Array(n).fill(false)}; }); // Song: leere Clips, damit die Zeile dort bearbeitbar ist
+  if(first && arr.clips[first]) arr.clips[id]=arr.clips[first].map(c=>{ const n=c.bars*4*clipG(c); return drumClip({g:c.g, steps:new Array(n).fill(0), notes:new Array(n).fill(0), slides:new Array(n).fill(false)}, c.start, c.bars, 0); }); // Song: leere Clips, damit die Zeile dort bearbeitbar ist
   if(audioCtx) ensureTrackBuses();
   if(o && o.t==='syn' && KITS[o.kitId] && KITS[o.kitId].samples && (!smp[o.kitId] || smp[o.kitId].state==='error')) smpLoad(o.kitId);
   return tr;
@@ -300,13 +300,13 @@ function dtAddNew(o){
   if(o.src){ d.set=Object.assign({}, o.src.set); }
   dtAttach(d, o.src && grps[o.src.id]);
   if(o.src) d.rows.forEach(r=>{ const sr=o.src.rows.find(x=>rowBase(x)===rowBase(r)), st=sr && TRACKS.find(t=>t.id===sr), tr=TRACKS.find(t=>t.id===r); if(!st) return;
-    const sv=Object.assign(trSave(st), {id:r}); if(!o.notes){ sv.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); sv.notes=undefined; }
+    const sv=Object.assign(trSave(st), {id:r}); if(!o.notes){ sv.steps=sv.steps.map(()=>VEL_OFF); sv.notes=undefined; }
     trLoadSaved(tr, sv); trApplyNodes(tr);
     if(drumSet.voices[sr]) drumSet.voices[r]=JSON.parse(JSON.stringify(drumSet.voices[sr]));
     if(o.notes && arr.clips[sr]) arr.clips[r]=JSON.parse(JSON.stringify(arr.clips[sr])); });
   if(o.src) o.src.rows.filter(rowIsX).forEach(sr=>{ const st=TRACKS.find(t=>t.id===sr); if(!st) return; // hinzugefügte Zeilen mitkopieren (#2)
     const t=dxAdd(d, drumSet.voices[sr] ? JSON.parse(JSON.stringify(drumSet.voices[sr])) : null, null, st.xb); if(!t) return;
-    const sv=Object.assign(trSave(st), {id:t.id}); if(!o.notes){ sv.steps=new Array(PATTERN_LENGTH).fill(VEL_OFF); sv.notes=undefined; }
+    const sv=Object.assign(trSave(st), {id:t.id}); if(!o.notes){ sv.steps=sv.steps.map(()=>VEL_OFF); sv.notes=undefined; }
     trLoadSaved(t, sv); if(o.notes && arr.clips[sr]) arr.clips[t.id]=JSON.parse(JSON.stringify(arr.clips[sr])); });
   if(o.src) drumSetLoadBuffers();
   if(audioCtx && FXG.g && FXG.g[d.id]){ grpFxRebuild(d.id); grpUpdate(d.id); }

@@ -19,6 +19,29 @@ const RH_TPL={
   crash:[['Auf die Eins','X...............']],
   perc:[['Clave 3-2','x..x..x...x.x...'],['Tresillo','x..x..x.x..x..x.'],['Offbeat','..x...x...x...x.'],['Achtel','x.x.x.x.x.x.x.x.']]
 };
+// Vorlagen im Triolen-Raster (6 Felder je Schlag) und im Quintolen-Raster (5), #81
+const RH_TPL_G={
+  6:{
+    kick:[['Four on the Floor','X.....X.....X.....X.....'],['Shuffle','X.........x.x...x.......'],['Halftime-Shuffle','X....x...x..........x...']],
+    snare:[['Backbeat','......X...........X.....'],['Shuffle + Ghosts','....g.X...g.....g.X...g.'],['Halftime-Shuffle','.g..g..g..g.Xg..g..g..g.']],
+    clap:[['Backbeat','......X...........X.....'],['Half-Time','............X...........']],
+    hat:[['Achtel-Shuffle','x...x.x...x.x...x.x...x.'],['16tel-Shuffle','x.xx.xx.xx.xx.xx.xx.xx.x'],['Achteltriolen','x.x.x.x.x.x.x.x.x.x.x.x.'],['16tel-Triolen','xgggggxgggggxgggggxggggg']],
+    openhat:[['Offbeat','...x.....x.....x.....x..'],['Letzte Triole','......................x.']],
+    ride:[['Jazz','x.....x...x.x.....x...x.'],['Shuffle','x...x.x...x.x...x.x...x.'],['Bell auf die Schläge','o...x.o...x.o...x.o...x.']],
+    crash:[['Auf die Eins','X.......................']],
+    perc:[['12/8-Glocke','x.x..xx..x.xx.x..xx..x.x'],['Achteltriolen','x.x.x.x.x.x.x.x.x.x.x.x.'],['3 gegen 2','x...x...x...x...x...x...']]
+  },
+  5:{
+    kick:[['Four on the Floor','X....X....X....X....'],['Versetzt','X......x..x...x.....'],['Half-Time','X........x..........']],
+    snare:[['Backbeat','.....X.........X....'],['Backbeat + Ghosts','...g.X..g....g.X..g.'],['Half-Time','..........X.........']],
+    clap:[['Backbeat','.....X.........X....'],['Half-Time','..........X.........']],
+    hat:[['Quintolen','xggggxggggxggggxgggg'],['3 + 2','x..x.x..x.x..x.x..x.'],['Schläge','x....x....x....x....']],
+    openhat:[['Vor dem Schlag','....x....x....x....x']],
+    ride:[['3 + 2','x..x.x..x.x..x.x..x.'],['Bell auf die Schläge','o..x.o..x.o..x.o..x.']],
+    crash:[['Auf die Eins','X...................']],
+    perc:[['3 + 2','x..x.x..x.x..x.x..x.'],['4 gegen 5','x...x...x...x...x...']]
+  }
+};
 const RH_IC={
   lib:'<svg viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="11" rx="2"/><path d="M6 6h12M8 3h8"/><path d="M8 14.5h1.5M11.5 14.5h1M15 14.5h1"/></svg>',
   save:'<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>',
@@ -45,17 +68,19 @@ function rhCodeToRh(name, code){
   for(const ch of code){ v.push(ch==='.'?VEL_OFF : ch==='X'?VEL_ACCENT : ch==='g'?VEL_GHOST : VEL_NORMAL); a.push(ch==='o'?1:0); }
   return {name, v, a, tpl:1};
 }
-function rhTplOf(tr){ return (RH_TPL[trRole(tr)]||RH_TPL.perc).map(([n,c])=>rhCodeToRh(n,c)); }
+function rhTplOf(tr){ const T=RH_TPL_G[gridN]||RH_TPL; return (T[trRole(tr)]||T.perc).map(([n,c])=>Object.assign(rhCodeToRh(n,c),{g:gridN})); } // passend zum Raster des Beats
+const rhG=r=>gridOk(r.g); // Raster des Rhythmus (fehlt = gerade)
 // Spur → Rhythmus (Bereich wie Würfel/Leeren)
 function rhGrab(tr){
-  const [from,to]=taRange(), v=[], a=[];
+  const [from,to]=taRange(tr), v=[], a=[];
   for(let s=from;s<to;s++){ v.push(+(tr.steps[s]||0).toFixed(3)); a.push(tr.notes&&tr.steps[s]?(tr.notes[s]||0):0); }
   return {v,a};
 }
 // Rhythmus → Spur (wiederholt bis zum Bereichsende); Spielweise nur, wenn die Stimme sie kennt
 function rhPut2Track(tr, r){
   taSnapshot();
-  const [from,to]=taRange(), n=r.v.length, arts=(ART[trVoice(tr)]||[]).length;
+  if(rhG(r)!==gridN){ const c=gridConv(r.v, r.a, rhG(r), gridN); r=Object.assign({}, r, {v:c.steps, a:c.notes, g:gridN}); } // ins Raster des Beats (#81)
+  const [from,to]=taRange(tr), n=r.v.length, arts=(ART[trVoice(tr)]||[]).length;
   for(let s=from;s<to;s++){ const i=(s-from)%n; tr.steps[s]=r.v[i]||VEL_OFF;
     if(tr.notes) tr.notes[s]= (r.v[i] && r.a && r.a[i]) ? stNote(stArt(r.a[i])<arts ? stArt(r.a[i]) : 0, stRat(r.a[i])) : 0; }
   rhLast=r; refreshTrackStepVisuals(tr);
@@ -89,14 +114,14 @@ function rhDiceMenu(){
     [RH_IC.lib,'Bibliothek …','speichern, auswählen',rhOpen,'','open']]);
 }
 function rhMini(r, col){
-  let h='<div class="rh-mini" style="--rc:'+col+'">';
-  for(let i=0;i<16;i++){ const v=r.v[i]||0, o=v && r.a && stArt(r.a[i]);
+  const g=rhG(r); let h='<div class="rh-mini g'+g+'" style="--rc:'+col+'">';
+  for(let i=0;i<g*4;i++){ const v=r.v[i]||0, o=v && r.a && stArt(r.a[i]);
     h+='<i class="'+(!v?'':o?'o':'on')+'"'+(v&&v<VEL_NORMAL?' style="opacity:.4"':'')+'></i>'; }
   return h+'</div>';
 }
 function rhRow(r, k, col){
-  const bars=Math.max(1,Math.round(r.v.length/16));
-  return '<div class="rh-row" data-k="'+k+'">'+rhMini(r,col)+'<div class="nm">'+escHtmlRh(r.name)+'<small>'+bars+(bars>1?' Takte':' Takt')+'</small></div>'
+  const bars=Math.max(1,Math.round(r.v.length/4/rhG(r)));
+  return '<div class="rh-row" data-k="'+k+'">'+rhMini(r,col)+'<div class="nm">'+escHtmlRh(r.name)+'<small>'+bars+(bars>1?' Takte':' Takt')+(rhG(r)!==gridN ? ' · '+GRID_NAME[rhG(r)]+' (wird umgerechnet)' : '')+'</small></div>'
     +(r.tpl?'':'<button class="mo" aria-label="Mehr">'+RH_IC.more+'</button>')+'</div>';
 }
 function escHtmlRh(s){ return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
@@ -136,7 +161,7 @@ async function rhSave(){
   const names=new Set((await rhOwnOf(tr)).map(r=>r.name));
   rhNameSheet('Rhythmus speichern · '+trLabel(tr), uniqueName(trShort(tr)+' '+(names.size+1), names), async n=>{
     const name=uniqueName(n, names);
-    await rhPut({id:genId(), kind:'rh', voice:rowBase(tr.id), name, v:g.v, a:g.a, savedAt:Date.now()});
+    await rhPut({id:genId(), kind:'rh', voice:rowBase(tr.id), name, v:g.v, a:g.a, g:gridN!==4 ? gridN : undefined, savedAt:Date.now()});
     hmToast('„'+name+'“ gespeichert');
   });
 }

@@ -87,7 +87,7 @@ function synResetParams(tr){ tr.synD={}; synApply(tr); }
 // ---------- Noten ----------
 function synKey(tr,n){ return Math.max(0,Math.min(127,33+(tr.rootNote||0)+n+12)); }
 // slide (#94): Note hält über den Anfang der nächsten hinaus (Legato) → Portamento „auto“ des Plugins gleitet. ½ Step Überlappung deckt Swing ab.
-function synNote(tr,t,n,v,l,slide){ const L=Math.max(1,l||1), k=synKey(tr,n), dur=Math.max(0.08, stepDuration()*(slide ? L+0.5 : L*0.96)), vel=Math.max(0.05,Math.min(1,v||0.8));
+function synNote(tr,t,n,v,l,slide){ const L=l||1, k=synKey(tr,n), dur=Math.max(0.08, stepDuration()*(slide ? L+0.5 : L*0.96)), vel=Math.max(0.05,Math.min(1,v||0.8));
   synGain(tr);
   synPost(tr,{n:[1,k,vel],t}); synPost(tr,{n:[0,k,0],t:t+dur}); }
 function synLive(tr,n,v){ const k=synKey(tr,n); synGain(tr); synPost(tr,{n:[1,k,Math.max(0.05,Math.min(1,v||0.8))]}); return {rel(){ synPost(tr,{n:[0,k,0]}); }}; }

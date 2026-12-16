@@ -66,6 +66,7 @@ let fillIntensity=0.5;   // 0..1 — steuert Dichte, Akzent-Häufigkeit und Zwis
 let loopCount=0;
 let currentLoopIsFill=false;
 let fillOverride=null;   // { trackId: {vel:[...]} } — nur für den aktuellen Fill-Durchlauf gültig
+let fillFirst=0;         // erstes Feld des Fill-Fensters im Raster der Drums (#81)
 let activeFillLength=0;  // beim Auslösen eingefrorene Fensterlänge — verhindert Inkonsistenz,
                           // falls fillLengthSteps während eines laufenden Fills live geändert wird
 
@@ -91,7 +92,8 @@ function onLoopRestart(){
   currentLoopIsFill = !arrOn() && fillEnabled && (loopCount % fillEveryN === 0) && fillLengthSteps <= PATTERN_LENGTH;
   if(currentLoopIsFill){
     activeFillLength = fillLengthSteps; // für diesen Durchlauf fest — Live-Änderungen wirken erst ab dem nächsten
-    fillOverride = generateFillOverride(activeFillLength);
+    fillFirst = Math.ceil((PATTERN_LENGTH-activeFillLength)/4*gridN-1e-9);
+    fillOverride = generateFillOverride(PATTERN_LENGTH/4*gridN-fillFirst);
   } else {
     activeFillLength = 0;
     fillOverride = null;
@@ -105,7 +107,10 @@ function onLoopRestart(){
 // echten Drummern oft gespielte Stil: nie zwei Instrumente gleichzeitig,
 // stattdessen wandert der Fill von einer Trommel/einem Becken zur nächsten.
 // Hi-Hat pausiert bei allen Stilen, Acid-Bass bleibt unangetastet.
+// len = Felder im Raster des Beats (gridN je Schlag, #81); Triole/Quintole: Trommelwechsel in 3er- bzw. 3+2-Gruppen,
+// Wirbel höchstens ×2 (die Felder sind schon schneller), Sparse entsprechend dünner.
 function generateFillOverride(len){
+  const g=gridN, inBeat=s=>(s-len%g+g)%g, alt=s=>g===4 ? s%2===0 : inBeat(s)<3, ratMax=g===4 ? 4 : 2;
   const enabledStyles=FILL_STYLE_INFO.map(s=>s.id).filter(id=>fillStyleEnabled[id]);
   const styles=enabledStyles.length>0 ? enabledStyles : FILL_STYLE_INFO.map(s=>s.id); // Sicherheitsnetz: falls doch mal alle aus sind
   const style=styles[Math.floor(Math.random()*styles.length)];
@@ -146,7 +151,7 @@ function generateFillOverride(len){
   } else if(style==='rollDense'){
     // Durchgehender Tom-Wirbel über beide Toms, Dichte/Accent-Chance skaliert mit Intensität
     for(let s=0;s<len;s++){
-      const track = s%2===0 ? lt : ht;
+      const track = alt(s) ? lt : ht;
       track[s] = Math.random()<(0.2+intensity*0.4) ? VEL_ACCENT : VEL_NORMAL;
       sprinkleMidCrash(s);
     }
@@ -169,6 +174,7 @@ function generateFillOverride(len){
   } else if(style==='alternateToms'){
     // Low/High-Tom im klaren Wechsel, Dichte skaliert mit Intensität
     for(let s=0;s<len;s++){
+      if(g!==4){ if(inBeat(s)%2===0 || Math.random()<intensity*0.5) (inBeat(s)<3?lt:ht)[s]=VEL_NORMAL; continue; }
       if(s%2===0 || Math.random()<intensity*0.5) (s%4===0?lt:ht)[s]=VEL_NORMAL;
     }
     if(len>=4) sd[len-2]=VEL_ACCENT; // kleiner Snare-Akzent kurz vorm Übergang
@@ -201,11 +207,12 @@ function generateFillOverride(len){
       sdRat[s]= pos>0.75 ? (Math.random()<0.5+intensity*0.5 ? 3 : 2) : (Math.random()<0.3+intensity*0.5 ? 2 : 1);
     }
     if(len>=2){ sd[len-2]=VEL_ACCENT; sdRat[len-2]=intensity>0.5 ? 4 : 3; }
+    for(let s=0;s<len;s++) sdRat[s]=Math.min(ratMax,sdRat[s]);
     bd[len-1]=VEL_NORMAL;
   } else { // 'sparse'
     // Wenige, dafür druckvolle Treffer statt eines Wirbels — Kick+Snare-Kombi
     for(let s=0;s<len;s++){
-      if(Math.random()<(0.3+intensity*0.35)){ sd[s]=VEL_ACCENT; }
+      if(Math.random()<(0.3+intensity*0.35)*4/g){ sd[s]=VEL_ACCENT; }
       if(s===len-1) bd[s]=VEL_NORMAL;
     }
   }
@@ -240,18 +247,15 @@ function setPatternLength(newLen){
   currentLoopIsFill=false; fillOverride=null; loopCount=0; // Sicherheit: alte Fill-Daten passen sonst nicht mehr zur neuen Länge
   TRACKS.forEach(tr=>{
     if(tr.type==='arp'){
-      const cut=list=>list.filter(e=>e.s<newLen).map(e=>e.s+e.l>newLen?Object.assign({},e,{l:newLen-e.s}):e);
+      const cut=list=>list.filter(e=>e.s<newLen).map(e=>e.s+e.l>newLen?Object.assign({},e,{l:evQ(newLen-e.s)}):e);
       if(tr.harmOwn) tr.harmOwn=cut(tr.harmOwn);
       tr.events=cut(tr.events); evTouch(tr); return;
     }
     const old=tr.steps, oldNotes=tr.notes, oldSlides=tr.slides;
-    const resized=new Array(newLen).fill(VEL_OFF);
-    const resizedNotes=new Array(newLen).fill(0);
-    const resizedSlides=new Array(newLen).fill(false);
-    for(let i=0;i<Math.min(old.length,newLen);i++){
-      resized[i]=old[i]; resizedNotes[i]=oldNotes[i]; resizedSlides[i]=oldSlides[i];
+    drumBlank(tr); // neue Länge im Raster des Beats (#81)
+    for(let i=0;i<Math.min(old.length,tr.steps.length);i++){
+      tr.steps[i]=old[i]; tr.notes[i]=oldNotes[i]; tr.slides[i]=oldSlides[i];
     }
-    tr.steps=resized; tr.notes=resizedNotes; tr.slides=resizedSlides;
   });
   { const oldLen=PATTERN_LENGTH_PREV, base=harmony.chords.filter(c=>c.step<oldLen); // Akkordfolge: beim Verlängern wiederholen, beim Kürzen abschneiden
     if(newLen>oldLen && base.length) for(let k=1;k*oldLen<newLen;k++) base.forEach(c=>{ if(c.step+k*oldLen<newLen) harmony.chords.push(Object.assign({},c,{step:c.step+k*oldLen})); });
@@ -262,10 +266,20 @@ function setPatternLength(newLen){
   renderPageNav();
   renderAllForPage();
 }
+// Raster des Beats umstellen (#81): Schläge aller Drum-/Perc-Spuren wandern aufs zeitlich nächste Feld. Läuft weiter, wenn gespielt wird.
+function gridLoss(g, skip){ return TRACKS.reduce((a,t)=>t.type==='arp' || (skip && skip.includes(t)) ? a : a+gridConv(t.steps,t.notes,gridN,g).lost, 0); }
+function setGrid(g){
+  g=gridOk(g); if(g===gridN) return;
+  taSnapshot();
+  const was=gridN; gridN=g;
+  currentLoopIsFill=false; fillOverride=null; // laufender Fill passt nicht zum neuen Raster
+  TRACKS.forEach(tr=>{ if(tr.type==='arp') return; const c=gridConv(tr.steps,tr.notes,was,g); tr.steps=c.steps; tr.notes=c.notes; tr.slides=new Array(c.steps.length).fill(false); });
+  renderLengthChips(); renderAllForPage();
+}
 // Aktualisiert Overview (alle Spuren) + großes Grid (aktive Spur) für die aktuelle Seite
 function renderAllForPage(){
   TRACKS.forEach(tr=>{
-    for(let s=0;s<16;s++){ updateStepVisual(trUi(tr).ovCells[s], tr.steps[currentPage*16+s]); ratMark(trUi(tr).ovCells[s],tr,currentPage*16+s); }
+    ovPaint(tr);
   });
   renderBigGrid();
 }

@@ -138,21 +138,26 @@ function ovActionsRender(){
 }
 // ---- Clip bearbeiten: Clip ins Arbeits-Pattern laden, im Pattern-Tab bearbeiten, zurückschreiben ----
 const clipBanner=$id('clipBanner'), cbName=$id('cbName');
-function clipEditStart(){
+function clipEditStart(sure){
   if(!ovSel) return;
   const g=ARR_GROUPS.find(x=>x.id===ovSel.gid), trs=arrGroupTracks(g.id), c0=arrClipAt(g.id, ovSel.start); if(!c0) return;
+  // #81: Das Pattern übernimmt das Raster des Clips. Fallen dabei Schläge anderer Drum-Spuren zusammen, erst fragen
+  const loss=dtById(g.id) && sure!==true ? gridLoss(clipG(c0), trs) : 0;
+  if(loss){ gridWarn('Der Clip steht im Raster „'+GRID_NAME[clipG(c0)]+'“. Im Pattern '+(loss===1 ? 'fällt dafür 1 Schlag' : 'fallen dafür '+loss+' Schläge')+' anderer Drum-Spuren mit einem Nachbarn zusammen. Der Song bleibt unverändert.', ()=>clipEditStart(true)); return; }
   if(isPlaying) stop();
   const n=c0.bars*16;
   if(n>PATTERN_LENGTH) setPatternLength(n); // erweitert nur, andere Spuren werden mit "aus" aufgefüllt
+  if(dtById(g.id)) setGrid(clipG(c0)); // Raster des Clips (#81)
   trs.forEach(tr=>{
     const c=(arr.clips[tr.id]||[]).find(x=>x.start===c0.start)||{steps:[],notes:[],slides:[]};
-    if(tr.type==='arp'){ hmReset(tr); tr.events=(c.events||[]).filter(e=>e.s<n).map(e=>Object.assign({},e,{l:Math.max(1,Math.min(e.l,n-e.s))})); evTouch(tr); return; }
-    for(let i=0;i<PATTERN_LENGTH;i++){
-      tr.steps[i]= i<n ? (c.steps[i]||0) : VEL_OFF;
-      if(tr.notes) tr.notes[i]= i<n ? ((c.notes&&c.notes[i])||0) : 0;
-      if(tr.slides) tr.slides[i]= i<n ? !!(c.slides&&c.slides[i]) : false;
+    if(tr.type==='arp'){ hmReset(tr); tr.events=(c.events||[]).filter(e=>e.s<n).map(e=>Object.assign({},e,{l:Math.max(EV_MIN,Math.min(e.l,evQ(n-e.s)))})); evTouch(tr); return; }
+    for(let i=0,m=n/4*gridN;i<tr.steps.length;i++){
+      tr.steps[i]= i<m ? (c.steps[i]||0) : VEL_OFF;
+      if(tr.notes) tr.notes[i]= i<m ? ((c.notes&&c.notes[i])||0) : 0;
+      if(tr.slides) tr.slides[i]= i<m ? !!(c.slides&&c.slides[i]) : false;
     }
   });
+  taResetUndo(); // sonst holt Rückgängig den Stand vor dem Clip und „Fertig“ schreibt ihn in den Song
   // #104: gleiche Clips nur auf ausdrücklichen Wunsch mit ändern; Ursprungs-Beat in der Bibliothek bleibt unberührt
   const list=arrGroupClips(g.id), me=list.find(c=>c.start===c0.start);
   editClip={gid:g.id, start:c0.start, bars:c0.bars, m:me.letter, twins:list.filter(c=>c.key===me.key && c.start!==c0.start).map(c=>c.start)};

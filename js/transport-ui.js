@@ -16,7 +16,7 @@ tempoClickToggle.addEventListener('click', ()=>{
 let scheduledSteps=[];
 transportOn('step', ev=>{ scheduledSteps.push(ev); });
 transportOn('start', ()=>{
-  pagePinned=false; renderPinChip(); scheduledSteps=[]; modVisAbs=0;
+  pagePinned=false; renderPinChip(); scheduledSteps=[]; modVisAbs=0; lastDisplayStep=-1; phCell=-1;
   playBtn.textContent='■'; playBtn.classList.add('playing'); prSyncPlay();
   requestAnimationFrame(visualLoop);
 });
@@ -52,18 +52,28 @@ function visualLoop(){
         renderPageNav();
       }
       document.querySelectorAll('.playcol').forEach(el=>el.classList.remove('playcol'));
-      if(page===currentPage){ TRACKS.forEach(tr=> trUi(tr).ovCells[rel].classList.add('playcol'));
-      bigCells[rel].classList.add('playcol'); }
-      if(page===currentPage && TRACKS[activeTrackIdx].steps[dstep]){
-        bigCells[rel].classList.add('flash');
-        setTimeout(()=>bigCells[rel].classList.remove('flash'),90);
-      }
+      if(page===currentPage) TRACKS.forEach(tr=>{ if(gridN===4 || tr.type==='arp') trUi(tr).ovCells[rel].classList.add('playcol'); });
+      if(page===currentPage && gridN===4) bigPlay(rel, dstep, true);
+      phNew=true; phT0=ev.time-(ev.step%2 ? stepDuration()*swing : 0);
       { const on=page===currentPage, pp=document.querySelector('#prPv .pph');
         if(prIsOpen()) prPlayhead(dstep);
         if(pp){ pp.style.display=on?'block':'none'; pp.style.left=(rel/16*100)+'%'; } }
       lastDisplayStep=dstep;
     }
   }
+  // Triole/Quintole (#81): Abspielkopf der Drum-Zeilen läuft in Feldern, also auch zwischen zwei Steps
+  if(gridN!==4 && lastDisplayStep>=0 && Math.floor(lastDisplayStep/16)===currentPage){
+    const p=Math.min(0.999, Math.max(0,(now-phT0)/stepDuration())), k=Math.floor((lastDisplayStep+p)/4*gridN+1e-6);
+    if(k!==phCell || phNew){ const fresh=k!==phCell; phCell=k; phNew=false; const rel=k-currentPage*gridN*4;
+      TRACKS.forEach(tr=>{ if(tr.type==='arp') return; const c=trUi(tr).ovCells, o=c.find(x=>x.classList.contains('playcol')); if(o) o.classList.remove('playcol'); if(c[rel]) c[rel].classList.add('playcol'); });
+      bigCells.forEach(c=>c.classList.remove('playcol')); bigPlay(rel, k, fresh); }
+  }
+}
+let phCell=-1, phT0=0, phNew=false;
+function bigPlay(rel, abs, flash){ // Feld im großen Raster markieren, gesetztes kurz aufblitzen lassen
+  const c=bigCells[rel], tr=TRACKS[activeTrackIdx]; if(!c) return;
+  c.classList.add('playcol');
+  if(flash && tr.type!=='arp' && tr.steps[abs]){ c.classList.add('flash'); setTimeout(()=>c.classList.remove('flash'),90); }
 }
 
 // =========================================================================

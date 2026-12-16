@@ -108,24 +108,12 @@ function scheduleStep(step,time){
   if(typeof DIAG!=='undefined' && DIAG.mute){ transportEmit('step',{step,time,isFill:false,abs:curAbsStep}); return; } // Diagnose #101: keine Noten
   if(metronomeClickEnabled && recMute<2 && step%4===0) playMetronomeClick(time, step%16===0);
   const anySolo=TRACKS.some(t=>t.solo);
-  const fillWindowStart=PATTERN_LENGTH-activeFillLength;
+  const fillWindowStart=PATTERN_LENGTH-activeFillLength, sd=stepDuration(), odd=step%2===1;
   const inFillWindow = currentLoopIsFill && fillOverride && step>=fillWindowStart;
   transportEmit('step',{step,time,isFill:inFillWindow,abs:curAbsStep});
   TRACKS.forEach(tr=>{
-    let v, art=0, rat=1;
-    if(inFillWindow && fillOverride[tr.id]){
-      const fo=fillOverride[tr.id]; v = fo.vel[step-fillWindowStart]; if(fo.rat) rat=fo.rat[step-fillWindowStart]||1;
-    } else if(tr.type==='arp'){
-      v = evStarts(tr,step).length ? 1 : 0;
-    } else {
-      const si=stepInfo(tr,step); v=si.v; art=stArt(si.note); rat=stRat(si.note);
-    }
-    if(v<=0) return;
-    if(typeof DIAG!=='undefined' && DIAG.cur) DIAG.notes++;
     if(recMute && (recMute===2 || tr.type==='arp')) return;
-    if(anySolo && !tr.solo) return;          // andere Spuren stumm, solange irgendwo soliert wird
-    if(!anySolo && tr.muted) return;          // normales Mute nur wirksam, wenn kein Solo aktiv ist
-
+    if(anySolo ? !tr.solo : tr.muted) return; // Solo sticht Mute: nur solierte Spuren; sonst gilt Mute
     // ---- Feel (systematischer Push/Pull pro Spur) + Humanize (zufälliger Jitter) ----
     // Feel: bewusster, fester Zeitversatz (ms) — z. B. Snare leicht hinter dem Beat für
     // ein "laid back"-Gefühl, oder Kick leicht davor für mehr Drive.
@@ -133,23 +121,32 @@ function scheduleStep(step,time){
     // die Unregelmäßigkeit eines echten Schlagzeugers. Wirkt nur auf die Wiedergabe,
     // nicht auf die im Pattern gespeicherte Velocity-Stufe (die bleibt unangetastet).
     const feelSec=(tr.feel||0)/1000;
-    const jitterSec = humanize>0 ? (Math.random()*2-1)*0.012*humanize : 0; // bis zu ±12ms bei voller Stärke
-    const hitTime = time + feelSec + jitterSec;
-    const playVel = humanize>0
-      ? Math.max(0.05, Math.min(1.5, v*(1 + (Math.random()*2-1)*0.12*humanize)))
-      : v;
-
     if(tr.type==='arp'){
-      evPlay(tr, step, hitTime, humanize>0 ? (1+(Math.random()*2-1)*0.12*humanize) : 1, curAbsStep);
-    } else if(inFillWindow && fillOverride[tr.id] && fillOverride[tr.id].chokeSteps && fillOverride[tr.id].chokeSteps[step-fillWindowStart]){
-      triggerChokedCrash(hitTime, tr, playVel); // kurz abgeschnittener statt lang ausklingender Crash
-    } else {
-      // Wirbel (#46): Treffer verteilt über die Länge dieses Steps (mit Swing: gerade länger, ungerade kürzer)
-      if(rat>1) triggerRat(tr, hitTime, playVel, art, rat, stepDuration()*(step%2===1 ? 1-swing : 1+swing));
+      if(!evStarts(tr,step).length) return;
+      if(typeof DIAG!=='undefined' && DIAG.cur) DIAG.notes++;
+      evPlay(tr, step, time+feelSec+humJit(), humanize>0 ? (1+(Math.random()*2-1)*0.12*humanize) : 1, curAbsStep);
+      return;
+    }
+    // Drums/Perc: alle Felder des Rasters, die in diesem Step beginnen (gerade = genau eins, #81)
+    const fo=inFillWindow ? fillOverride[tr.id] : null, src=drumSrc(tr,step), g=src.g, i0=src.i, steps=src.steps, notes=src.notes;
+    const hits=GRID_HITS[g][step&3], t0=g===4 ? time : time-(odd ? sd*swing : 0); // Swing nur im geraden Raster
+    for(let h=0;h<hits.length;h++){
+      const i=i0+hits[h].k; let v, art=0, rat=1, choke=false;
+      const fi=fo ? i-fillFirst : -1;
+      if(fi>=0){ v=fo.vel[fi]; if(fo.rat) rat=fo.rat[fi]||1; choke=!!(fo.chokeSteps && fo.chokeSteps[fi]); }
+      else { v=steps[i]||0; const n=(notes&&notes[i])||0; art=stArt(n); rat=stRat(n); }
+      if(!(v>0)) continue;
+      if(typeof DIAG!=='undefined' && DIAG.cur) DIAG.notes++;
+      const hitTime=t0+hits[h].off*sd+feelSec+humJit();
+      const playVel=humanize>0 ? Math.max(0.05, Math.min(1.5, v*(1+(Math.random()*2-1)*0.12*humanize))) : v;
+      if(choke) triggerChokedCrash(hitTime, tr, playVel); // kurz abgeschnittener statt lang ausklingender Crash
+      // Wirbel (#46): Treffer verteilt über die Länge dieses Felds (mit Swing: gerade länger, ungerade kürzer)
+      else if(rat>1) triggerRat(tr, hitTime, playVel, art, rat, g===4 ? sd*(odd ? 1-swing : 1+swing) : sd*4/g);
       else triggerTrack(tr, hitTime, playVel, art);
     }
   });
 }
+function humJit(){ return humanize>0 ? (Math.random()*2-1)*0.012*humanize : 0; } // bis zu ±12ms bei voller Stärke
 function scheduler(){
   const tj=BG.on ? performance.now() : 0; if(BG.on) bgTick();
   // Hing der Hauptthread länger fest, liegen Steps schon in der Vergangenheit:

@@ -62,7 +62,7 @@ function shareRecvOpen(kind, d){
   const ch=shEl('div','sh-chips');
   if(isFinite(+d.bpm)) ch.appendChild(shEl('span','sh-chip ok', Math.round(+d.bpm)+' BPM'));
   if(song) ch.appendChild(shEl('span','sh-chip','Song'));
-  else ch.appendChild(shEl('span','sh-chip', (+d.patternLength||16)+' Steps'));
+  else ch.appendChild(shEl('span','sh-chip', (+d.patternLength||16)+' Steps'+(gridOk(d.grid)!==4 ? ' · '+GRID_NAME[d.grid] : '')));
   const names=['DRUMS','PERC'].concat((Array.isArray(d.drt)?d.drt:[]).map(x=>x&&(x.name||x.id)))
     .concat((Array.isArray(d.mel)?d.mel:[{inst:'arp'},{inst:'cosmic'},{inst:'piano'}]).map(m=>m&&(m.label||(INSTR[m.inst]&&INSTR[m.inst].name)||m.inst)));
   names.filter(Boolean).slice(0,12).forEach(n=>ch.appendChild(shEl('span','sh-chip',String(n).toUpperCase().slice(0,12))));

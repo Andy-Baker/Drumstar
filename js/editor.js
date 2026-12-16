@@ -8,28 +8,32 @@ let stepRat=1; // gewählter Wirbel beim Setzen (#46), gilt für alle Drum-Spure
 const bigGrid=document.getElementById('bigGrid');
 const bigCells=[];
 const bigCellNums=[];
-for(let s=0;s<16;s++){
-  const c=document.createElement('div');
-  c.className='bstep'+(s%4===0?' beat-start':'');
-  const num=document.createElement('span'); num.className='num'; num.textContent=s+1;
-  c.appendChild(num);
-  { const r=document.createElement('span'); r.className='rt'; r.innerHTML='<i></i><i></i><i></i><i></i>'; c.appendChild(r); } // Wirbel-Striche (#46)
-  bigCellNums.push(num);
-  // Tap zyklisiert die Velocity dieses Steps für die aktuell aktive Spur:
-  // aus → normal → accent → ghost → ghost soft → aus. s ist relativ zur aktuellen
-  // Seite; die absolute Position im (ggf. längeren) Pattern ergibt sich aus currentPage.
-  c.addEventListener('click', ()=>{
-    const tr=TRACKS[activeTrackIdx];
-    const abs=currentPage*16+s;
-    const sn=stNote(ART[trVoice(tr)] ? stepArt[tr.id]|0 : 0, stepRat);
-    const cur=ART[trVoice(tr)] ? tr.notes[abs]|0 : stNote(0,stRat(tr.notes[abs])); // ohne Spielweisen: alte Spielweise nach Stimmentausch zählt nicht
-    if(tr.steps[abs]===stepBrush && cur===sn) tr.steps[abs]=VEL_OFF;
-    else { tr.steps[abs]=stepBrush; if(tr.notes) tr.notes[abs]=sn; }
-    updateStepVisual(c, tr.steps[abs]); c.dataset.a=artLetter(tr,abs); ratMark(c,tr,abs);
-    if(trUi(tr).ovCells){ updateStepVisual(trUi(tr).ovCells[s], tr.steps[abs]); ratMark(trUi(tr).ovCells[s],tr,abs); }
-  });
-  bigGrid.appendChild(c); bigCells.push(c);
+// Eine Zeile je Schlag mit gridN Feldern (4 · 6 · 5, #81); neu gebaut, wenn das Raster wechselt
+function bigGridMake(){
+  bigGrid.innerHTML=''; bigCells.length=0; bigCellNums.length=0; bigGrid.style.setProperty('--gn', gridN); bigGrid.dataset.g=gridN;
+  for(let s=0;s<gridN*4;s++){
+    const c=document.createElement('div');
+    c.className='bstep'+(s%gridN===0?' beat-start':'');
+    const num=document.createElement('span'); num.className='num';
+    c.appendChild(num);
+    { const r=document.createElement('span'); r.className='rt'; r.innerHTML='<i></i><i></i><i></i><i></i>'; c.appendChild(r); } // Wirbel-Striche (#46)
+    bigCellNums.push(num);
+    // Tap setzt die gewählte Stärke (stepBrush) samt Spielweise/Wirbel bzw. löscht sie. s ist relativ zur aktuellen
+    // Seite; die absolute Position im (ggf. längeren) Pattern ergibt sich aus currentPage.
+    c.addEventListener('click', ()=>{
+      const tr=TRACKS[activeTrackIdx];
+      const abs=currentPage*trBar(tr)+s;
+      const sn=stNote(ART[trVoice(tr)] ? stepArt[tr.id]|0 : 0, stepRat);
+      const cur=ART[trVoice(tr)] ? tr.notes[abs]|0 : stNote(0,stRat(tr.notes[abs])); // ohne Spielweisen: alte Spielweise nach Stimmentausch zählt nicht
+      if(tr.steps[abs]===stepBrush && cur===sn) tr.steps[abs]=VEL_OFF;
+      else { tr.steps[abs]=stepBrush; if(tr.notes) tr.notes[abs]=sn; }
+      updateStepVisual(c, tr.steps[abs]); c.dataset.a=artLetter(tr,abs); ratMark(c,tr,abs);
+      const oc=trUi(tr).ovCells; if(oc && oc[s]){ updateStepVisual(oc[s], tr.steps[abs]); ratMark(oc[s],tr,abs); }
+    });
+    bigGrid.appendChild(c); bigCells.push(c);
+  }
 }
+bigGridMake();
 function updateStepVisual(el, v){
   el.classList.remove('vel-ghost-soft','vel-ghost','vel-normal','vel-accent','on');
   const cls=velClass(v);
@@ -38,11 +42,12 @@ function updateStepVisual(el, v){
 function renderBigGrid(){
   const tr=TRACKS[activeTrackIdx];
   bigGrid.style.setProperty('--tc', tr.color);
-  for(let s=0;s<16;s++){
+  if(bigCells.length!==gridN*4) bigGridMake();
+  if(tr.type!=='arp') for(let s=0,o=currentPage*gridN*4;s<bigCells.length;s++){
     bigCells[s].style.setProperty('--tc', tr.color);
-    bigCellNums[s].textContent = currentPage*16+s+1; // absolute Step-Nummer im Pattern
-    updateStepVisual(bigCells[s], tr.steps[currentPage*16+s]);
-    bigCells[s].dataset.a=artLetter(tr,currentPage*16+s); ratMark(bigCells[s],tr,currentPage*16+s);
+    bigCellNums[s].textContent = gridN===4 ? o+s+1 : s%gridN ? '·' : (o+s)/gridN+1; // gerade: Step-Nummer, sonst Schlag
+    updateStepVisual(bigCells[s], tr.steps[o+s]);
+    bigCells[s].dataset.a=artLetter(tr,o+s); ratMark(bigCells[s],tr,o+s);
   }
   renderEditorArea(tr);
 }

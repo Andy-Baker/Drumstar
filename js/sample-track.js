@@ -4,12 +4,13 @@
 // =========================================================================
 // Generiert ein neues Zufalls-Pattern für EINE Spur — genutzt vom globalen
 // Random-Button (über alle Nicht-Arp-Spuren) und vom Pro-Spur-🎲-Button.
-function randomizeTrackPattern(tr, from=0, to=PATTERN_LENGTH){
+function randomizeTrackPattern(tr, from=0, to=trCells(tr)){
   const km=trKeyMap(tr); // Tastenbelegung (#76): Treffer nur auf belegten Tasten, betonte Zählzeiten häufiger
   if(km){ const keys=Object.keys(km).map(Number); tr.events=tr.events.filter(e=>e.s<from || e.s>=to);
     if(keys.length) for(let s=from;s<to;s++){ const p=s%4===0 ? 0.7 : s%2===0 ? 0.35 : 0.2; if(Math.random()<p) tr.events.push({s, n:keys[Math.floor(Math.random()*keys.length)], l:1, v:s%4===0 ? 0.95 : 0.7, a:false}); }
     tr._idx=null; evTouch(tr); return; }
   if(tr.type==='arp'){ generateAcidBassline(tr, from, to); return; }
+  if(gridN!==4){ randomizeGrid(tr, from, to); return; }
   for(let s=from;s<to;s++){
     const beatPos = s%16; // Rhythmus-Gewichtung bleibt pro Takt (16 Steps) gleich
     const role=trRole(tr); // nach Rolle statt fester ID (#2)
@@ -21,6 +22,23 @@ function randomizeTrackPattern(tr, from=0, to=PATTERN_LENGTH){
     // gelegentlich ein Ghost-Note statt vollem Hit für lebendigere Zufalls-Patterns
     tr.steps[s]= hit ? (Math.random()<0.15 ? VEL_GHOST : VEL_NORMAL) : VEL_OFF;
     if(tr.notes) tr.notes[s]= (trVoice(tr)==='rd' && hit && beatPos%4===0 && Math.random()<0.25) ? 1 : 0; // Ride: ab und zu Bell auf der Zählzeit
+  }
+}
+// Würfeln im Triolen-/Quintolen-Raster (#81): Hi-Hat/Ride ziehen je Wurf einen Puls (Triole: Achtel-Shuffle 1·5, 16tel-Shuffle 1·3·4·6
+// oder durchlaufende Achteltriolen; Quintole: alle fünf oder 3+2), dazwischen selten; Kick/Snare auf den Schlägen, Ghosts dazwischen.
+const RND_PULSE={6:[[0,4],[0,2,3,5],[0,2,4]], 5:[[0,1,2,3,4],[0,3]]};
+function randomizeGrid(tr, from, to){
+  const g=gridN, role=trRole(tr), P=RND_PULSE[g], pulse=P[Math.floor(Math.random()*P.length)];
+  for(let s=from;s<to;s++){
+    const k=s%g, b=Math.floor(s/g)%4, on=pulse.includes(k); let p, ghost=0.15;
+    if(role==='kick'){ p=k===0 ? (b%2===0?0.85:0.3) : on ? 0.15 : 0.03; }
+    else if(role==='snare'){ p=k===0 ? (b%2===1?0.9:0.03) : 0.1; if(k) ghost=0.8; }
+    else if(role==='hat') p=on ? 0.9 : 0.05;
+    else if(role==='ride') p=on ? 0.85 : 0.04;
+    else p=on ? 0.14 : 0.04;
+    const hit=Math.random()<p;
+    tr.steps[s]=hit ? (Math.random()<ghost ? VEL_GHOST : VEL_NORMAL) : VEL_OFF;
+    if(tr.notes) tr.notes[s]=(trVoice(tr)==='rd' && hit && k===0 && Math.random()<0.25) ? 1 : 0;
   }
 }
 // =========================================================================
