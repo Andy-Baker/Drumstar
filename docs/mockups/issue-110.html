@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup #110 – Rhythmus für Akkorde</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #110. Die echte App läuft im Rahmen; nur Rhythmus-Auswahl und Muster sind zur Laufzeit ergänzt.
+   Klang, Wiedergabe, Piano Roll = App. Der Rhythmus wird nicht mit dem Beat gespeichert. */
+:root{color-scheme:dark;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#050507;color:var(--white);font:500 15px/1.4 'Rajdhani',system-ui,sans-serif}
+#mbar{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 7px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45)}
+#mbar .g{display:flex;gap:5px;max-width:520px;width:100%;margin:0 auto}
+#mbar button{flex:1;min-width:0;min-height:36px;padding:0 4px;border-radius:7px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font:700 13px 'Rajdhani',sans-serif;color:var(--blue-2);cursor:pointer;white-space:nowrap}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar button.sm{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+#mbar .sp{flex:0 0 6px}
+#mbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+iframe{border:0;display:block;width:100%;max-width:520px;margin:0 auto;height:calc(100dvh - 128px);min-height:560px;background:#050507}
+#txt{max-width:520px;margin:0 auto;padding:14px 16px 48px;color:#b9c2cf}
+#txt h2{font-size:16px;margin:0 0 6px;color:var(--white)}
+#txt ul{margin:0 0 14px;padding-left:18px} #txt li{margin:4px 0} #txt b{color:var(--white)}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+@media (min-width:900px) and (min-height:900px){iframe{width:390px;height:780px;margin-top:14px;border-radius:26px;outline:8px solid #1a1e26}}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <div class="g"><button data-v="cur">Aktuell</button><button data-v="A">A · Tasten</button><button data-v="B" class="on">B · Mit Bild</button>
+    <button class="sm on" id="mark" aria-label="Neues markieren" aria-pressed="true" title="Neues markieren"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg></button></div>
+  <div class="g"><button data-b="1" class="on">♫ Mit Drums</button><button data-b="0">♫ Nur Akkorde</button></div>
+</div>
+<iframe id="fR" src="../../index.html" title="Drumstar mit Akkord-Rhythmus"></iframe>
+<div id="txt">
+  <h2>Neu gegenüber dem aktuellen Stand</h2>
+  <ul>
+    <li><span class="n">NEU</span> <b>Rhythmus</b> unter der Spielweise, bei „Akkord“ und „Akkord + Bass“. Wechselt beim Spielen sofort.</li>
+    <li><b>Offbeat:</b> Akkorde auf den Und-Schlägen, der Bass liegt durch.</li>
+    <li><b>Bass · Offbeat:</b> Bass auf dem Schlag, Akkord dazwischen.</li>
+    <li><b>Bass · Akkord:</b> dasselbe halb so schnell, für ruhige Sachen.</li>
+    <li><b>Stabs, House-Piano, Achtel, Reggae:</b> weitere Muster zum Vergleichen.</li>
+  </ul>
+  <h2>A oder B?</h2>
+  <ul>
+    <li><b>A · Tasten:</b> nur Namen, darunter das Bild des gewählten Musters. Braucht weniger Platz.</li>
+    <li><b>B · Mit Bild:</b> jedes Muster zeigt, wo Akkord und Bass spielen. Man findet schneller das passende, die Karte wird aber höher.</li>
+    <li>Empfehlung: <b>B</b>.</li>
+  </ul>
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li>Die zwei Wechsel-Muster gibt es nur bei „Akkord + Bass“.</li>
+    <li>Einstimmige Spuren (Acid) behalten ihre Grundton-Muster.</li>
+    <li>Welche Muster taugen und welche können weg?</li>
+  </ul>
+</div>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  // Muster je Takt (16 Steps): [Step, Länge, Stärke]; 99 = bis zum Akkordwechsel. c = Akkord, b = Bass (nur bei „Akkord + Bass“)
+  const O=[2,6,10,14], on=(a,l,v)=>a.map((s,i)=>[s,l,Array.isArray(v)?v[i%v.length]:v||.85]);
+  const R=[
+    {id:'hold',n:'Gehalten',t:'wie bisher',hold:1,c:[],b:[]},
+    {id:'off',n:'Offbeat',t:'Bass liegt',c:on(O,1,.85),b:'hold'},
+    {id:'alt',n:'Bass · Offbeat',t:'im Wechsel',bass:1,c:on(O,1,.8),b:on([0,4,8,12],2,[1,.85])},
+    {id:'bal',n:'Bass · Akkord',t:'im Wechsel, ruhig',bass:1,c:on([4,12],3,.75),b:on([0,8],4,[1,.85])},
+    {id:'stab',n:'Stabs',t:'3 + 3 + 2',c:on([0,3,6,8,11,14],1,[1,.8,.8]),b:on([0,8],6,[1,.85])},
+    {id:'sync',n:'House-Piano',t:'synkopiert',c:on([0,3,6,10,13],2,[1,.8,.85,.85,.75]),b:on([0,6,10],3,[1,.8,.8])},
+    {id:'eig',n:'Achtel',t:'treibend',c:on([0,2,4,6,8,10,12,14],1,[.9,.55,.7,.55]),b:on([0,8],7,[1,.85])},
+    {id:'skank',n:'Reggae',t:'auf 2 und 4',c:on([4,12],1,.9),b:on([0,6,10],3,[1,.8,.85])}
+  ];
+  let V='B', beat=true; const of=tr=>R.find(r=>r.id===hmEnsure(tr).rhy)||R[0], poly=tr=>/^chord/.test(hmEnsure(tr).mode);
+  // Klang: erzeugte Noten nach Muster, alles Weitere (Wiedergabe, Vorschau, Piano Roll) ist die App
+  const oGen=hmGen;
+  hmGen=tr=>{ const h=hmEnsure(tr), r=of(tr); if(V==='cur'||!poly(tr)||r.hold||!hmSorted().length) return oGen(tr);
+    const L=PATTERN_LENGTH, out=[], put=(s,n,l,v)=>out.push({s,n,l:Math.max(1,l),v,a:v>=1,sl:false,h:1});
+    hmVoiced(tr).forEach(v=>{ const a=v.c.step, e=Math.min(L,a+v.c.len), run=(P,f)=>{ for(let b=Math.floor(a/16)*16;b<e;b+=16) P.forEach(([s,l,x])=>{ if(b+s>=a&&b+s<e) f(b+s,Math.min(l,e-b-s),x); }); };
+      run(r.c,(s,l,x)=>v.notes.forEach(n=>put(s,n,l,x)));
+      if(h.mode==='chordbass'){ if(r.b==='hold') put(a,v.root-12,e-a,.85); else run(r.b,(s,l,x)=>put(s,v.root-12,l,x)); } });
+    return out; };
+  const st=document.createElement('style'); st.textContent=`
+  .mk-hide{display:none!important}
+  .mk-g{display:grid;gap:5px} .mk-g.A{grid-template-columns:repeat(3,1fr)} .mk-g.B{grid-template-columns:1fr 1fr}
+  .mk-g button{min-height:44px;min-width:0;padding:0 4px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:var(--panel-inset);color:var(--dim);font:700 13px 'Rajdhani',sans-serif;cursor:pointer}
+  .mk-g.B button{padding:8px 9px;text-align:left} .mk-g button.on{background:rgba(63,169,255,.2);color:var(--blue-2);border-color:rgba(63,169,255,.55)}
+  .mk-g small{font:600 11px 'Rajdhani',sans-serif;color:var(--dim);margin-left:5px}
+  .mk-m{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:9px 6px;gap:2px 1px;margin-top:7px}
+  .mk-m i{border-radius:2px;background:rgba(255,255,255,.07)} .mk-m i:nth-child(4n+1){background:rgba(255,255,255,.14)}
+  .mk-m i.c{background:#ffd166} .mk-m i.b{background:var(--blue)} .mk-m i.k{opacity:.45}
+  .mk-leg{display:flex;gap:12px;font:600 11px 'Rajdhani',sans-serif;color:var(--dim);margin-top:6px} .mk-leg i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px}
+  .mkmark .mk-n{position:relative;outline:2px dashed #8be86a;outline-offset:4px;border-radius:6px}
+  .mkmark .mk-n::after{content:'NEU';position:absolute;top:-11px;right:4px;z-index:5;font:700 10px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;pointer-events:none}`;
+  document.head.appendChild(st);
+  const box=document.createElement('div'); box.className='mk-n'; box.style.marginTop='16px'; $id('hmModes').after(box);
+  const mini=(r,bass)=>{ const cell=(P,k)=>{ const a=new Array(16).fill(''); if(P==='hold'||r.hold) a.forEach((_,i)=>a[i]=k+(i?' k':'')); else P.forEach(([s,l])=>{ for(let i=0;i<l&&s+i<16;i++) if(!i||!a[s+i]) a[s+i]=k+(i?' k':''); }); return a.map(x=>'<i class="'+x+'"></i>').join(''); };
+    return '<div class="mk-m">'+cell(r.c,'c')+(bass?cell(r.b,'b'):'')+'</div>'; };
+  const oRender=hmRender;
+  hmRender=()=>{ oRender(); const tr=TRACKS[activeTrackIdx], show=V!=='cur'&&tr&&tr.type==='arp'&&poly(tr); box.classList.toggle('mk-hide',!show); if(!show) return;
+    const bass=hmEnsure(tr).mode==='chordbass', cur=of(tr), L=R.filter(r=>bass||!r.bass);
+    box.innerHTML='<div class="hm-lab" style="margin-top:0">Rhythmus</div><div class="mk-g '+V+'">'+L.map(r=>'<button type="button" data-r="'+r.id+'" class="'+(r===cur?'on':'')+'">'+r.n+(V==='B'?mini(r,bass):'')+'</button>').join('')+'</div>'+(V==='A'?mini(cur,bass):'')+'<div class="mk-leg"><span><i style="background:#ffd166"></i>Akkord</span>'+(bass?'<span><i style="background:var(--blue)"></i>Bass</span>':'')+'<span style="margin-left:auto">'+cur.t+'</span></div>'; };
+  box.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const tr=TRACKS[activeTrackIdx]; taSnapshot(); hmEnsure(tr).rhy=b.dataset.r; hmAfterChange(); };
+  const oMode=hmSetMode; hmSetMode=(tr,m)=>{ const h=hmEnsure(tr); if(m==='chord'&&of(tr).bass) h.rhy='off'; oMode(tr,m); };
+  function drums(){ ['bd','sd','ch','oh','cp'].forEach(id=>{ const t=TRACKS.find(x=>x.id===id); if(!t) return; drumBlank(t); if(beat) for(let i=0;i<t.steps.length;i++) if(id==='bd'?i%4===0:id==='sd'?i%8===4:id==='ch'?i%4===2:false) t.steps[i]=VEL_NORMAL; }); renderAllForPage(); }
+  const card=()=>setTimeout(()=>{ (box.classList.contains('mk-hide')?$id('hmPanel'):box).scrollIntoView({block:'center'}); parent.scrollTo(0,0); },60);
+  const tr=TRACKS.find(t=>t.id==='piano'); try{ localStorage.setItem('mrm44-hm-intro','1'); }catch(e){}
+  fillEnabled=false; setPatternLength(64); setBpm(118); harmony.key={root:9,scale:'minor'}; hmPut(hmSeqTpl(HM_PROGS.minor[0],16)); hmEnsure(tr).rhy='alt'; hmOpen=true; selectTrack(TRACKS.indexOf(tr)); hmSetMode(tr,'chordbass'); drums(); hmAfterChange(); card();
+  window.__mk={set:v=>{ V=v; hmAfterChange(); card(); }, beat:b=>{ beat=b; drums(); hmRender(); }, mark:m=>document.body.classList.toggle('mkmark',m), ev:()=>tr.events.filter(e=>e.s<16).map(e=>e.s+':'+e.n+'+'+e.l).join(' ')};
+}
+// ===== Rahmen =====
+const fR=document.getElementById('fR'), $$=s=>[...document.querySelectorAll(s)]; let M=true;
+const mk=()=>{ try{ return fR.contentWindow.__mk; }catch(e){ return null; } };
+function inj(){ const w=fR.contentWindow;
+  try{ if(w.eval('typeof hmSeqTpl==="function" && typeof hmRenderTpl==="function" && typeof metSched==="function"')){ w.eval('('+MK.toString()+')()'); w.__mk.mark(M); return; } }catch(e){ console.error(e); if(w.__mk) return; }
+  setTimeout(inj,300); }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+const sel=(q,b)=>$$(q).forEach(x=>x.classList.toggle('on',x===b));
+$$('[data-v]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-v]',b); mk().set(b.dataset.v); });
+$$('[data-b]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-b]',b); mk().beat(b.dataset.b==='1'); });
+document.getElementById('mark').onclick=e=>{ M=!M; const b=e.currentTarget; b.classList.toggle('on',M); b.setAttribute('aria-pressed',M); mk()&&mk().mark(M); };
+</script>
+</body>
+</html>
