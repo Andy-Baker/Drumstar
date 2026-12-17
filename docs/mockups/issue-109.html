@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup #109 – Eigene Akkordfolgen</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #109. Die echte App läuft im Rahmen; Harmonie-Karte und Vorlagen-Sheet werden nur zur Laufzeit
+   ergänzt. Klang, Piano Roll, Spielweisen = App. Eigene Folgen liegen nur im Speicher der Seite (kein Speichern). */
+:root{color-scheme:dark;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#050507;color:var(--white);font:500 15px/1.4 'Rajdhani',system-ui,sans-serif}
+#mbar{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 7px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45)}
+#mbar .g{display:flex;gap:5px;max-width:520px;width:100%;margin:0 auto}
+#mbar button{flex:1;min-width:0;min-height:36px;padding:0 4px;border-radius:7px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font:700 13px 'Rajdhani',sans-serif;color:var(--blue-2);cursor:pointer;white-space:nowrap}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar button.sm{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+#mbar .sp{flex:0 0 6px}
+#mbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+iframe{border:0;display:block;width:100%;max-width:520px;margin:0 auto;height:calc(100dvh - 128px);min-height:560px;background:#050507}
+#txt{max-width:520px;margin:0 auto;padding:14px 16px 48px;color:#b9c2cf}
+#txt h2{font-size:16px;margin:0 0 6px;color:var(--white)}
+#txt ul{margin:0 0 14px;padding-left:18px} #txt li{margin:4px 0} #txt b{color:var(--white)}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+@media (min-width:900px) and (min-height:900px){iframe{width:390px;height:780px;margin-top:14px;border-radius:26px;outline:8px solid #1a1e26}}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <div class="g"><button data-v="cur">Aktuell</button><button data-v="A">A · Im Sheet</button><button data-v="B" class="on">B · Auf der Karte</button>
+    <button class="sm on" id="mark" aria-label="Neues markieren" aria-pressed="true" title="Neues markieren"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg></button></div>
+  <div class="g"><button data-s="card">Karte</button><button data-s="list">Folgen</button><button data-s="chord">Akkord</button><span class="sp"></span>
+    <button data-l="16">1 Takt</button><button data-l="64" class="on">4 Takte</button></div>
+</div>
+<iframe id="fR" src="../../index.html" title="Drumstar mit eigenen Akkordfolgen"></iframe>
+<div id="txt">
+  <h2>Neu gegenüber dem aktuellen Stand</h2>
+  <ul>
+    <li><span class="n">NEU</span> <b>Meine Folgen:</b> Akkordfolge speichern, umbenennen, löschen. Gespeichert wird in Stufen, sie passt also in jede Tonart. Der Rhythmus der Wechsel bleibt erhalten.</li>
+    <li><span class="n">NEU</span> <b>Stern</b> an jeder Vorlage: legt sie mit einem Tipp zu „Meine Folgen“.</li>
+    <li><span class="n">NEU</span> <b>Akkordwechsel</b> alle ½ Takt, jeden Takt oder alle 2 Takte, auch nachträglich.</li>
+    <li><span class="n">NEU</span> <b>Mehr Vorlagen:</b> 9 statt 3 in Dur, 13 statt 9 in Moll.</li>
+    <li><span class="n">NEU</span> <b>Passt zur Tonart</b> beim Bearbeiten eines Akkords: die sieben Akkorde der Tonart mit einem Tipp (Zusatzidee).</li>
+    <li><span class="c">GEÄNDERT</span> Tonart wechseln transponiert die Folge mit. Heute ersetzt die Vorlage deine geänderten Akkorde.</li>
+    <li><span class="c">GEÄNDERT</span> Von 1 auf 4 Takte verlängern behält das Tempo der Wechsel und spielt die ganze Folge statt nur der ersten zwei Akkorde.</li>
+  </ul>
+  <h2>A oder B?</h2>
+  <ul>
+    <li><b>A · Im Sheet:</b> Die Karte bleibt wie sie ist, alles Neue liegt im Vorlagen-Sheet. Dafür wird das Sheet lang, zu den Folgen muss man scrollen.</li>
+    <li><b>B · Auf der Karte:</b> Speichern und Akkordwechsel direkt bei den Akkorden. „Folgen“ öffnet nur die Liste (Meine | Vorlagen), ein Tipp auf die Tonart nur die Tonart. Kürzere Wege, dafür eine Zeile mehr auf der Karte.</li>
+    <li>Empfehlung: <b>B</b>.</li>
+  </ul>
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li>Im Mockup sind zwei Beispiele unter „Meine Folgen“ angelegt. Gespeichertes ist nach dem Neuladen weg.</li>
+    <li>Haben die Akkorde verschiedene Längen, leuchtet beim Akkordwechsel nichts. Ein Tipp macht alle gleich lang (Rückgängig geht).</li>
+  </ul>
+</div>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='B', tab='tpl', view='all', seq=null; // seq = {span, c:[{s,l,o,t}]}: Folge in Halbtönen ab Grundton der Tonart
+  const OLD={minor:HM_PROGS.minor.slice(), major:HM_PROGS.major.slice()};
+  const P=(rn,...st)=>({rn,steps:st.map(x=>[parseInt(x),x.replace(/^\d+:?/,'')])});
+  const ADD={
+    major:[P('I–vi–IV–V','0','9m','5','7'),P('I–iii–IV–V','0','4m','5','7'),P('IV–V–iii–vi','5','7','4m','9m'),P('ii7–V7–Imaj7–vi7','2m7','7:7','0maj7','9m7'),P('I–♭VII–IV–I','0','10','5','0'),P('I–IV','0','5')],
+    minor:[P('i–VII–VI–V','0m','10','8','7'),P('i–iv–VI–V','0m','5m','8','7'),P('i–IV','0m','5'),P('i–♭II','0m','1')]
+  };
+  const fromTpl=(p,l)=>({span:p.steps.length*l, c:p.steps.map((x,i)=>({s:i*l,l,o:x[0],t:x[1]}))});
+  const own=[
+    {id:1,name:'BEISPIEL: NACHTFAHRT',scale:'minor',seq:fromTpl(P('','0m7','5m7','8maj7','7:7'),16)},
+    {id:2,name:'BEISPIEL: SOMMER',scale:'major',seq:{span:64,c:[{s:0,l:16,o:0,t:''},{s:16,l:8,o:4,t:'m'},{s:24,l:8,o:9,t:'m'},{s:32,l:32,o:5,t:'maj7'}]}}
+  ];
+  const cl=x=>JSON.parse(JSON.stringify(x)), esc=escHtmlRh;
+  const STAR='<svg viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.6 9.7l5.8-.8z"/></svg>';
+
+  // ---- Folge <-> Akkorde des Beats ----
+  function layout(q,L){ const out=[]; if(!q||!q.c.length) return out;
+    for(let k=0;k*q.span<L;k++) q.c.forEach(c=>{ const s=k*q.span+c.s; if(s<L) out.push({step:s,len:Math.min(c.l,L-s),root:hmMod(harmony.key.root+c.o,12),type:c.t}); }); return out; }
+  const key=a=>a.map(c=>[c.step,Math.min(c.len,PATTERN_LENGTH-c.step),c.root,c.type].join()).join('|');
+  const same=(a,b)=>key(a)===key(b);
+  const uni=q=>{ if(!q||!q.c.length) return 0; const l=q.c[0].l; return q.c.every((c,i)=>c.l===l&&c.s===i*l)&&q.span===l*q.c.length?l:0; };
+  const relay=(q,l)=>({span:q.c.length*l,c:q.c.map((c,i)=>({s:i*l,l,o:c.o,t:c.t}))});
+  const sig=q=>q?q.c.map(c=>c.o+c.t).join('|'):'';
+  function sync(){
+    const now=hmSorted(); if(!now.length){ seq=null; return; }
+    if(seq&&same(layout(seq,PATTERN_LENGTH),now)) return;
+    const l=now[0].len, list=HM_PROGS[harmony.key.scale];
+    for(const p of [list[hmTpl]].concat(list)){ if(!p) continue; const q=fromTpl(p,l); if(same(layout(q,PATTERN_LENGTH),now)){ seq=q; return; } }
+    for(let span=8;span<=PATTERN_LENGTH;span*=2){
+      const q={span,c:now.filter(c=>c.step<span).map(c=>({s:c.step,l:c.len,o:hmMod(c.root-harmony.key.root,12),t:c.type}))};
+      if((span>=PATTERN_LENGTH||PATTERN_LENGTH%span===0) && (span>=PATTERN_LENGTH || q.c.every(c=>c.s+c.l<=span)) && same(layout(q,PATTERN_LENGTH),now)){ seq=q; return; }
+    }
+    seq={span:PATTERN_LENGTH,c:now.map(c=>({s:c.step,l:Math.min(c.len,PATTERN_LENGTH-c.step),o:hmMod(c.root-harmony.key.root,12),t:c.type}))};
+  }
+  const rate=()=>{ sync(); return uni(seq)||hmSeg(); };
+  function put(q){ seq=cl(q); harmony.chords=layout(seq,PATTERN_LENGTH); }
+  function setRate(l){ sync(); if(!seq) return; taSnapshot(); put(relay(seq,l)); hmAfterChange(); if(sheet.classList.contains('open')) hmRenderTpl(); }
+
+  // ---- Stufen ----
+  const RN={minor:['I','♭II','II','III','♮III','IV','♯IV','V','VI','♯VI','VII','♯VII'],major:['I','♭II','II','♭III','III','IV','♯IV','V','♭VI','VI','♭VII','VII']};
+  const rn=(c,sc)=>{ let n=RN[sc][c.o]; const t=c.t; if(/^m(?!aj)|dim/.test(t)) n=n.toLowerCase(); return n+(t==='dim'?'°':t==='madd9'?'add9':t.replace(/^m(?!aj)/,'')); };
+  const rns=(q,sc)=>q.c.map(c=>rn(c,sc)).join('–');
+  const names=q=>q.c.map(c=>hmChordName({root:hmMod(harmony.key.root+c.o,12),type:c.t})).join(' ');
+
+  // ---- Markup ----
+  const st=document.createElement('style'); st.textContent=`
+  .mk-hide{display:none!important}
+  .mk-seg{display:flex;align-items:center;gap:8px;margin-top:10px}
+  .mk-seg>span{font:600 11px 'Rajdhani',sans-serif;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;white-space:nowrap}
+  .mk-seg .am-seg{flex:1;margin:0!important} .mk-seg .am-seg button:disabled{opacity:.3}
+  .mk-seg .am-seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+  .mk-ic{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:var(--dim);cursor:pointer;border-radius:9px;padding:0}
+  .mk-ic svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .mk-ic.on{color:#ffd166} .mk-ic.on svg{fill:currentColor}
+  .mk-acts{display:flex;gap:6px;align-items:center} .mk-acts .mk-ic{border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.08);color:var(--blue-2)}
+  .mk-r{display:flex;align-items:center;gap:2px;margin-bottom:4px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:var(--panel-inset);min-height:52px}
+  .mk-r.on{border-color:var(--blue);background:rgba(63,169,255,.14)}
+  .mk-r>.go{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;border:0;background:none;color:var(--white);text-align:left;padding:6px 0 6px 12px;min-height:50px;cursor:pointer}
+  .mk-r.own>.go{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  .mk-r b{font:400 22px/1.1 'VT323',monospace;color:var(--lcd-fg);white-space:nowrap} .mk-r span{font:11px/1.4 'JetBrains Mono',monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .mk-r.own b{max-width:100%;overflow:hidden;text-overflow:ellipsis} .mk-r.long b{font-size:19px}
+  .hm-cell.mk-s{font-size:19px} .hm-cell.mk-xs{font-size:15px}
+  #mkDia{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  #mkDia button{min-height:48px;border-radius:7px;border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.1);color:var(--lcd-fg);font:20px/1 'VT323',monospace;cursor:pointer;padding:0} #mkDia button.on{background:rgba(63,169,255,.3);border-color:var(--blue)}
+  #mkDia small{display:block;font:11px 'JetBrains Mono',monospace;color:var(--dim);margin-top:2px}
+  .mkmark .mk-n,.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+  .mkmark .mk-c{outline-color:#c792ff}
+  .mkmark .mk-n::after,.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:4px;z-index:5;font:700 10px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;pointer-events:none}
+  .mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}`;
+  document.head.appendChild(st);
+  const el=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.firstElementChild; };
+  const sheet=$id('hmTplSheet'), progs=$id('hmProgs'), gProg=progs.previousElementSibling, gKey=$id('hmKRoots').previousElementSibling, head=sheet.querySelector('.sh span'), oldHead=[...head.childNodes];
+  const mkSeg=()=>{ const s=el('<div class="mk-seg mk-n"><span>Wechsel</span><div class="am-seg"><button type="button" data-r="8">½ Takt</button><button type="button" data-r="16">1 Takt</button><button type="button" data-r="32">2 Takte</button></div></div>');
+    s.onclick=e=>{ const b=e.target.closest('button'); if(b&&!b.disabled) setRate(+b.dataset.r); }; return s; };
+  const paintSeg=s=>{ sync(); const u=uni(seq); s.querySelectorAll('button').forEach(b=>{ b.classList.toggle('on',+b.dataset.r===u); b.disabled=+b.dataset.r>PATTERN_LENGTH||!seq; }); };
+  // Karte (B)
+  const segC=mkSeg(); $id('hmBars').after(segC);
+  const saveC=el('<button type="button" class="mk-ic mk-n" aria-label="Akkordfolge speichern">'+RH_IC.save+'</button>'), tplB=$id('hmTplBtn'), acts=el('<div class="mk-acts"></div>');
+  tplB.before(acts); acts.append(saveC,tplB); saveC.onclick=()=>save();
+  // Sheet
+  const segS=mkSeg(), saveS=el('<div class="acts mk-n" style="margin-top:10px"><button type="button" class="act">'+RH_IC.save+'Aktuelle Folge speichern</button></div>'), tabs=el('<div class="mk-n" style="border-radius:8px"><div class="am-seg" style="margin:0"><button type="button" data-t="own">Meine</button><button type="button" data-t="tpl">Vorlagen</button></div></div>');
+  saveS.firstElementChild.onclick=()=>save(); gProg.before(segS,saveS); sheet.querySelector('.sh').after(tabs);
+  tabs.onclick=e=>{ const b=e.target.closest('button'); if(b){ tab=b.dataset.t; hmRenderTpl(); } };
+  // Akkord-Sheet: Akkorde der Tonart
+  const dia=el('<div class="mk-n" style="margin-top:8px;border-radius:7px"><div class="grp" style="margin:0 0 6px">Passt zur Tonart</div><div id="mkDia"></div></div>'); $id('hmAff').after(dia);
+  const DIA={major:['','m','m','','','m','dim'],minor:['m','dim','','m','m','','']};
+
+  // ---- Speichern ----
+  function save(){
+    sync(); if(!seq){ hmToast('Keine Akkorde – nichts zu speichern'); return; }
+    const from=sheet.classList.contains('open'), q=cl(seq), used=new Set(own.map(o=>o.name)); let n=1; while(used.has('FOLGE '+n)) n++;
+    rhNameSheet('Folge speichern · '+esc(names(q)),'FOLGE '+n,nm=>{ own.unshift({id:Date.now(),name:uniqueName(nm,used),scale:harmony.key.scale,seq:q}); tab='own'; hmToast('„'+nm+'“ gespeichert'); if(from) open(view); else hmRender(); });
+  }
+  function open(v){ view=v; hmRenderTpl(); openSheet('hmTplSheet'); }
+  function more(e,o){ rhPop(e.clientX-200,e.clientY+10,[
+    [RH_IC.pen,'Umbenennen','',()=>rhNameSheet('Umbenennen',o.name,n=>{ o.name=n; delete o.rn; open(view); })],
+    [RH_IC.del,'Löschen','',()=>{ const i=own.indexOf(o); own.splice(i,1); hmRenderTpl(); hmToast('„'+o.name+'“ gelöscht',true,()=>{ own.splice(i,0,o); hmRenderTpl(); }); },'del']]); }
+  function use(q,sc,msg){ taSnapshot(); if(sc) harmony.key.scale=sc; put(q); hmRenderTpl(); hmAfterChange(); hmPreviewChord(hmSorted()[0]); hmToast(msg,true); }
+
+  // ---- App-Funktionen umhängen ----
+  const oTpl=hmRenderTpl, oApply=hmApplyTpl, oRender=hmRender, oLane=hmRenderLane, oLen=setPatternLength, oSync=hmSyncChord;
+  hmApplyTpl=i=>{ if(V==='cur') return oApply(i); const r=rate(), L=HM_PROGS[harmony.key.scale]; i=Math.max(0,Math.min(L.length-1,i)); put(fromTpl(L[i],r)); hmTpl=i; };
+  setPatternLength=n=>{ if(V==='cur'||n===PATTERN_LENGTH) return oLen(n); sync(); const q=cl(seq); oLen(n); if(q){ put(q); hmAfterChange(); } };
+  hmRenderLane=()=>{ oLane(); const c=[...$id('hmLane').children]; if(V!=='cur') c.forEach(x=>{ const w=x.clientWidth||90, n=x.textContent.length; x.classList.toggle('mk-s',n*10>w-2&&n*8<=w-2); x.classList.toggle('mk-xs',n*8>w-2); }); };
+  hmRender=()=>{ oRender(); const b=V==='B'; saveC.classList.toggle('mk-hide',!b); segC.classList.toggle('mk-hide',!b); tplB.textContent=b?'Folgen':'Vorlage'; if(b) paintSeg(segC); };
+  hmSyncChord=()=>{ oSync(); dia.classList.toggle('mk-hide',V==='cur'); const c=harmony.chords[hmSelIdx]; if(V==='cur'||!c) return;
+    const sc=harmony.key.scale, g=$id('mkDia'); g.innerHTML='';
+    HM_SCALES[sc].forEach((o,i)=>{ const t=DIA[sc][i], r=hmMod(harmony.key.root+o,12), b=document.createElement('button'); b.type='button';
+      b.innerHTML=hmChordName({root:r,type:t==='dim'?'':t}).replace('#','♯')+(t==='dim'?'°':'')+'<small>'+rn({o,t},sc)+'</small>'; b.className=c.root===r&&c.type===t?'on':'';
+      b.onclick=()=>{ hmChordSnap(); c.root=r; c.type=t; hmSyncChord(); hmAfterChange(); hmPreviewChord(c); }; g.appendChild(b); }); };
+  hmRenderTpl=()=>{
+    const cur=V==='cur', B=V==='B', keyV=B&&view==='key', listV=B&&view==='list', mine=listV&&tab==='own', sc=harmony.key.scale, hide=(x,h)=>x.classList.toggle('mk-hide',h);
+    hide(tabs,!listV); hide(gKey,listV); hide($id('hmKRoots'),listV); hide($id('hmKScale'),mine); hide(segS,V!=='A'); hide(saveS,cur||keyV||(listV&&!mine)); hide(gProg,listV||keyV); hide(progs,keyV);
+    gProg.textContent=cur?'Verlauf · pro Takt ein Akkord':'Meine Folgen';
+    head.replaceChildren(...oldHead); oTpl(); if(cur) return;
+    head.textContent=(keyV?'Tonart · ':B?'Folgen · ':'Vorlage · ')+NOTE_NAMES[harmony.key.root]+(sc==='minor'?'-Moll':'-Dur');
+    sync(); paintSeg(segS); tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===tab));
+    progs.innerHTML='';
+    const row=(q,scale,o,p,i)=>{ const nm=names(q), act=sig(q)===sig(seq)&&scale===sc, fav=!o&&own.find(x=>x.scale===scale&&sig(x.seq)===sig(q));
+      const r=el('<div class="mk-r'+(o?' own':'')+(act?' on':'')+(nm.length>15?' long':'')+'"><button type="button" class="go"><b>'+esc(nm)+'</b><span>'+(o?esc(o.name)+' · ':'')+(p?p.rn:rns(q,scale))+'</span></button><button type="button" class="mk-ic'+(fav?' on':'')+'" aria-label="'+(o?'Mehr':fav?'Aus Meine Folgen entfernen':'Zu Meine Folgen')+'">'+(o?RH_IC.more:STAR)+'</button></div>');
+      if(p&&i>=OLD[scale].length) r.classList.add('mk-n');
+      r.children[0].onclick=()=>{ if(p) hmTpl=i; use(q,scale,o?'„'+o.name+'“ eingesetzt':'Vorlage übernommen'); };
+      r.children[1].onclick=e=>{ if(o) return more(e,o); if(fav){ own.splice(own.indexOf(fav),1); hmToast('Aus „Meine Folgen“ entfernt'); } else { own.unshift({id:Date.now(),name:p.rn,scale,seq:fromTpl(p,16),rn:1}); hmToast('Zu „Meine Folgen“ gelegt'); } hmRenderTpl(); };
+      if(o&&o.rn) r.querySelector('span').textContent=o.name;
+      progs.appendChild(r); };
+    if(!B||tab==='own'){ if(!own.length) progs.appendChild(el('<div class="rh-empty">Noch nichts gespeichert. Speichere deine Folge oder tippe bei einer Vorlage auf den Stern.</div>')); own.forEach(o=>row(o.seq,o.scale,o)); }
+    if(!B) progs.appendChild(el('<div class="grp" style="margin:10px 0 6px">Vorlagen</div>'));
+    if(!B||tab==='tpl'){ const l=rate(); HM_PROGS[sc].forEach((p,i)=>row(fromTpl(p,l),sc,null,p,i)); }
+  };
+  // Tasten der App abfangen, bevor deren Listener laufen
+  const cap=(x,f)=>x.parentNode.addEventListener('click',e=>{ if(V!=='cur'&&x.contains(e.target)) f(e); },true);
+  cap(tplB,()=>{ view=V==='B'?'list':'all'; }); cap($id('hmKey'),()=>{ view=V==='B'?'key':'all'; });
+  cap($id('hmKRoots'),e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); sync(); taSnapshot(); harmony.key.root=+b.dataset.v; if(seq) put(seq); hmRenderTpl(); hmAfterChange(); hmPreviewChord(hmSorted()[0]); });
+  cap($id('hmKScale'),e=>{ const b=e.target.closest('button'); if(!b) return; e.stopPropagation(); if(b.dataset.v===harmony.key.scale) return; sync(); taSnapshot();
+    const isT=HM_PROGS[harmony.key.scale].some(p=>sig(fromTpl(p,16))===sig(seq)), r=rate(); harmony.key.scale=b.dataset.v; if(isT||!seq){ hmTpl=0; put(fromTpl(HM_PROGS[harmony.key.scale][0],r)); } hmRenderTpl(); hmAfterChange(); });
+
+  function set(v){ V=v; ['major','minor'].forEach(k=>HM_PROGS[k].splice(0,99,...OLD[k],...(v==='cur'?[]:ADD[k]))); if(hmTpl>=HM_PROGS[harmony.key.scale].length) hmTpl=0;
+    const o=sheet.classList.contains('open'); if(o&&view!=='all'||o&&v==='B') view=v==='B'?(view==='key'?'key':'list'):'all'; hmRender(); if(o) hmRenderTpl(); if($id('hmChordSheet').classList.contains('open')) hmSyncChord(); }
+  function card(){ setTimeout(()=>{ $id('hmPanel').scrollIntoView({block:'center'}); parent.scrollTo(0,0); },60); }
+  function show(s){ closeSheets(); hmSelIdx=-1; hmRender(); if(s==='list') open(V==='B'?'list':'all'); else if(s==='chord') hmOpenChord(harmony.chords.indexOf(hmSorted()[1]||hmSorted()[0])); else card(); }
+  // Start: Keys spielt Akkorde, A-Dur
+  const tr=TRACKS.find(t=>t.id==='piano'); setPatternLength(64); harmony.key={root:9,scale:'major'}; harmony.chords=[]; seq=null; set('B'); put(fromTpl(HM_PROGS.major[0],16)); hmTpl=0;
+  hmEnsure(tr); hmOpen=true; selectTrack(TRACKS.indexOf(tr)); hmSetMode(tr,'chordbass'); hmAfterChange(); $id('hmIntro').style.setProperty('display','none','important'); card();
+  window.__mk={set,show,len:n=>setPatternLength(n),mark:m=>document.body.classList.toggle('mkmark',m),dbg:()=>({seq,ch:key(hmSorted()),own})};
+}
+// ===== Rahmen =====
+const fR=document.getElementById('fR'), $$=s=>[...document.querySelectorAll(s)]; let M=true;
+const mk=()=>{ try{ return fR.contentWindow.__mk; }catch(e){ return null; } };
+function inj(){ const w=fR.contentWindow;
+  try{ if(w.eval('typeof hmRenderTpl==="function" && typeof metSched==="function" && typeof rhNameSheet==="function"')){ w.eval('('+MK.toString()+')()'); w.__mk.mark(M); return; } }catch(e){ console.error(e); if(w.__mk) return; }
+  setTimeout(inj,300); }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+const sel=(q,b)=>$$(q).forEach(x=>x.classList.toggle('on',x===b));
+$$('[data-v]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-v]',b); mk().set(b.dataset.v); });
+$$('[data-s]').forEach(b=>b.onclick=()=>{ if(mk()) mk().show(b.dataset.s); });
+$$('[data-l]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-l]',b); mk().len(+b.dataset.l); });
+document.getElementById('mark').onclick=e=>{ M=!M; const b=e.currentTarget; b.classList.toggle('on',M); b.setAttribute('aria-pressed',M); mk()&&mk().mark(M); };
+
+</script>
+</body>
+</html>
