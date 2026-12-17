@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mockup #84 – Offene Hi-Hat als Spielweise</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #84. Die echte App läuft im Rahmen; Spielweise „Offen“, das Umziehen der OH-Zeile und das
+   Ausblenden von Zeile/Kanal sind nur zur Laufzeit ergänzt. Klang = Kit, Effekte, Mixer der App. Kein Speichern. */
+:root{color-scheme:dark;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:#050507;color:var(--white);font:500 15px/1.4 'Rajdhani',system-ui,sans-serif}
+#mbar{position:sticky;top:0;z-index:20;display:flex;flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 7px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45)}
+#mbar .g{display:flex;gap:5px;max-width:520px;width:100%;margin:0 auto}
+#mbar button{flex:1;min-width:0;min-height:36px;padding:0 4px;border-radius:7px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);font:700 13px 'Rajdhani',sans-serif;color:var(--blue-2);cursor:pointer;white-space:nowrap}
+#mbar button.on{background:var(--blue);color:#042c53}
+#mbar button.sm{flex:0 0 40px;display:flex;align-items:center;justify-content:center}
+#mbar .sp{flex:0 0 6px}
+#mbar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2}
+iframe{border:0;display:block;width:100%;max-width:520px;margin:0 auto;height:calc(100dvh - 128px);min-height:560px;background:#050507}
+#txt{max-width:520px;margin:0 auto;padding:14px 16px 48px;color:#b9c2cf}
+#txt h2{font-size:16px;margin:0 0 6px;color:var(--white)}
+#txt ul{margin:0 0 14px;padding-left:18px} #txt li{margin:4px 0} #txt b{color:var(--white)}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+@media (min-width:900px) and (min-height:900px){iframe{width:390px;height:780px;margin-top:14px;border-radius:26px;outline:8px solid #1a1e26}}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <div class="g"><button data-v="cur">Aktuell</button><button data-v="A">A · Umziehen</button><button data-v="B" class="on">B · OH bleibt</button>
+    <button class="sm on" id="mark" aria-label="Neues markieren" aria-pressed="true" title="Neues markieren"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg></button></div>
+  <div class="g"><button data-s="ov" class="on">Übersicht</button><button data-s="grid">Steps</button><button data-s="mix">Mixer</button><span class="sp"></span>
+    <button data-b="new" class="on">♫ Neu</button><button data-b="old">♫ Alt</button></div>
+</div>
+<iframe id="fR" src="../../index.html" title="Drumstar mit offener Hi-Hat als Spielweise"></iframe>
+<div id="txt">
+  <h2>Neu gegenüber dem aktuellen Stand</h2>
+  <ul>
+    <li><span class="n">NEU</span> Hi-Hat-Zeile: vierte Spielweise <b>Offen</b> (Buchstabe O im Step).</li>
+    <li><span class="n">NEU</span> Übersicht: offene Schläge in der Hi-Hat-Zeile mit dunklem Punkt, damit man sie ohne eigene Zeile noch erkennt.</li>
+    <li><span class="c">GEÄNDERT</span> Neue Beats: keine Zeile <b>OH</b> mehr, im Mixer kein Kanal OH. Der offene Schlag auf der 16 sitzt jetzt in der Hi-Hat-Zeile.</li>
+  </ul>
+  <h2>A oder B?</h2>
+  <p>Unterschied nur bei alten Beats mit Noten auf OH. „♫ Alt“ = der Werks-Beat „Swingig“: Seine offene Hi-Hat ist viel leiser gestellt als die geschlossene, und auf drei Steps spielen beide gleichzeitig.</p>
+  <ul>
+    <li><b>A · Umziehen:</b> OH-Noten wandern beim Laden in die Hi-Hat-Zeile, „Offen“ gewinnt. Überall ein Aufbau, aber Lautstärke und Effekte der OH-Zeile gehen verloren: alte Beats klingen anders (Play drücken und mit „Aktuell“ vergleichen).</li>
+    <li><b>B · OH bleibt in alten Beats:</b> Ein alter Beat mit OH-Noten behält die Zeile samt Kanal und klingt wie bisher. Ohne OH-Noten ist sie weg. Eine eigene OH-Zeile geht weiter über „Zeile hinzufügen“ im Set-Editor, z. B. für Hall nur auf der offenen Hi-Hat.</li>
+    <li>Empfehlung: <b>B</b>.</li>
+  </ul>
+  <h2>Gut zu wissen</h2>
+  <ul>
+    <li>In einer Zeile passt pro Step nur ein Hi-Hat-Schlag, wie bei einer echten Hi-Hat.</li>
+    <li>„Offen“ hat dieselbe Lautstärke, Tonhöhe und dieselben Effekte wie die restliche Hi-Hat. Leiser geht über die Stärke des Steps.</li>
+    <li>Im Mockup: kein Speichern, kein Song. Set-Editor und Würfeln kennen „Offen“ noch nicht.</li>
+  </ul>
+</div>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(OLD){
+  if(window.__mk) return;
+  let V='B', beat='new', screen='ov', gone=false;
+  const T=id=>TRACKS.find(t=>t.id===id), OPEN={k:'O',n:'Offen',v:'oh'}, NEW=JSON.parse(JSON.stringify(nbDefault));
+  const st=document.createElement('style'); st.textContent=`
+  .mk-hide{display:none!important}
+  .ov-cell.mk-o{position:relative}
+  .ov-cell.mk-o::after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#06121d}
+  .mkmark .mk-n,.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+  .mkmark .mk-c{outline-color:#c792ff}
+  .mkmark .mk-n::after,.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:4px;z-index:5;font:700 10px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;pointer-events:none}
+  .mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+  .mkmark .mix-strip.mk-c::after{top:52%;right:3px}`;
+  document.head.appendChild(st);
+
+  // Klang: Sample-Kits spielen „Offen“ über ART[..].v schon richtig, Synth-Kits brauchen die Stimme oh des Kits
+  const oTrig=triggerTrack;
+  triggerTrack=function(tr,time,vel,art){
+    const ov=drumSet.voices[tr.id], kid=voiceKitId(tr.id);
+    if(V==='cur' || trVoice(tr)!=='ch' || art!==3 || (ov&&ov.t==='smp') || (KITS[kid].samples&&smpSet(kid,'oh'))) return oTrig(tr,time,vel,art);
+    currentTrackBus=tr.bus||master; chokeKey=ROW_DT[tr.id].id; chokeOpenSample(time);
+    hitPlay('oh',time,tr.vol,tr.tune,vel,KITS[kid].voices.oh);
+  };
+  // OH-Noten in die Hi-Hat-Zeile, Offen gewinnt
+  function move(){ const c=T('ch'), o=T('oh'); o.steps.forEach((v,i)=>{ if(v>0){ c.steps[i]=v; c.notes[i]=stNote(3,stRat(o.notes[i])); o.steps[i]=0; o.notes[i]=0; } }); }
+
+  const oArt=artRender;
+  artRender=function(tr){ oArt(tr); const b=$id('artRow').querySelector('[data-a="3"]'); if(b&&trVoice(tr)==='ch') b.classList.add('mk-n'); };
+  const oPaint=ovPaint;
+  function dots(tr){ const u=trUi(tr), n=trBar(tr), o=currentPage*n; if(trVoice(tr)!=='ch') return;
+    u.ovCells.forEach((c,s)=>c.classList.toggle('mk-o', V!=='cur' && tr.steps[o+s]>0 && stArt(tr.notes[o+s])===3)); }
+  ovPaint=function(tr){ oPaint(tr); dots(tr); };
+  bigGrid.addEventListener('click',()=>{ const tr=TRACKS[activeTrackIdx]; if(tr.type!=='arp') dots(tr); });
+  const oMix=buildMixerChannels;
+  buildMixerChannels=function(){ oMix(); const u=trUi(T('oh')), s=u.mixFaderEl&&u.mixFaderEl.closest('.mix-strip'); if(s) s.classList.toggle('mk-hide',gone);
+    const c=trUi(T('ch')), h=c.mixFaderEl&&c.mixFaderEl.closest('.mix-strip'); if(h) h.classList.toggle('mk-c',gone); };
+
+  function apply(){
+    const play=isPlaying, d=JSON.parse(JSON.stringify(beat==='new'?NEW:OLD));
+    const L=ART.ch; if(V==='cur'){ L.length=3; if(stepArt.ch===3) stepArt.ch=0; } else if(L.length<4) L.push(OPEN);
+    applyPatternData(d);
+    if(beat==='new'){ const X=VEL_ACCENT,M=VEL_NORMAL,G=VEL_GHOST, put=(id,o)=>{ const t=T(id); drumBlank(t); Object.keys(o).forEach(i=>t.steps[i]=o[i]); };
+      put('bd',{0:X,8:X}); put('sd',{4:M,12:M}); put('ch',{0:M,2:M,4:M,6:G,8:M,10:M,12:M,14:M}); put('oh',{15:M}); }
+    fillEnabled=false;
+    gone=V==='A' || (V==='B' && beat==='new'); if(gone) move();
+    if(V!=='cur') stepArt.ch=3;
+    trUi(T('oh')).ovRow.classList.toggle('mk-hide',gone); trUi(T('ch')).ovRow.classList.toggle('mk-c',gone);
+    renderAllForPage(); selectTrack(TRACKS.indexOf(T('ch'))); buildMixerChannels();
+    if(play) start();
+    show(screen);
+  }
+  function show(s){ screen=s;
+    if(s==='mix'){ mxGrpOpen.drums=true; switchTab('mixer'); buildMixerChannels(); setTimeout(()=>{ const u=trUi(T('ht')); if(u.mixFaderEl) mixerChannels.scrollLeft=Math.max(0,u.mixFaderEl.closest('.mix-strip').offsetLeft-mixerChannels.offsetLeft-4); },120); }
+    else { switchTab('pattern'); setTimeout(()=>(s==='ov'?overviewEl:bigGrid).scrollIntoView({block:s==='ov'?'center':'end'}),80); } }
+  window.__mk={set:v=>{ V=v; apply(); }, beat:b=>{ beat=b; apply(); }, show, mark:m=>document.body.classList.toggle('mkmark',m)};
+}
+// ===== Rahmen =====
+const fR=document.getElementById('fR'), $$=s=>[...document.querySelectorAll(s)]; let M=true;
+const mk=()=>{ try{ return fR.contentWindow.__mk; }catch(e){ return null; } };
+const oldP=fetch('../../default-beats.json').then(r=>r.json()).then(d=>d.patterns.find(p=>p.name==='Swingig'));
+async function inj(){ const w=fR.contentWindow, old=await oldP;
+  try{ if(w.eval('typeof nbDefault==="object" && !!nbDefault && typeof metSched==="function"')){ w.__old=old; w.eval('('+MK.toString()+')(window.__old)'); w.__mk.mark(M); w.__mk.set('B'); return; } }catch(e){ console.error(e); }
+  setTimeout(inj,300); }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+const sel=(q,b)=>$$(q).forEach(x=>x.classList.toggle('on',x===b));
+$$('[data-v]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-v]',b); mk().set(b.dataset.v); });
+$$('[data-s]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-s]',b); mk().show(b.dataset.s); });
+$$('[data-b]').forEach(b=>b.onclick=()=>{ if(!mk()) return; sel('[data-b]',b); mk().beat(b.dataset.b); });
+document.getElementById('mark').onclick=e=>{ M=!M; const b=e.currentTarget; b.classList.toggle('on',M); b.setAttribute('aria-pressed',M); mk()&&mk().mark(M); };
+</script>
+</body>
+</html>
