@@ -41,7 +41,7 @@ Zusammengeführt am 28.10.2026 aus DECISIONS-2/-3, ARCHITECTURE-11/-12 und ROADM
   - Jede Stimme hat eine Rolle (Kick, Snare, Hi-Hat, Tom, Becken, Perc); Fill, Würfeln und Kit-Wechsel arbeiten über die Rolle statt über feste IDs.
   - Kit-Wechsel: Noten ohne passende Stimme im neuen Kit werden gemerkt (nicht gelöscht) und kommen beim Zurückwechseln wieder; gespeichert wird nur, was hörbar ist.
   - Höchstens 16 Stimmen pro Kit.
-  - Umgesetzt in v72 (Schritt 1): Ride als neue Drum-Zeile (Fläche/Bell), Hi-Hat mit Zu/Locker/Pedal. Spielweise liegt im sonst leeren `tr.notes[s]` der Drum-Spuren (zieht überall mit). Offene Hi-Hat bleibt vorerst eigene Zeile (Synth-Kits, Fill, Mixer, eigene Sets hängen an `oh`). Noch offen (Schritt 2): Issue #2.
+  - Umgesetzt in v72 (Schritt 1): Ride als neue Drum-Zeile (Fläche/Bell), Hi-Hat mit Zu/Locker/Pedal. Spielweise liegt im sonst leeren `tr.notes[s]` der Drum-Spuren (zieht überall mit). Offene Hi-Hat bleibt eigene Zeile (entschieden 17.12., #84, siehe „Verworfen“). Noch offen (Schritt 2): Issue #2.
   - Crash bekommt doch Spielweisen (5.11., #56): Crash · Kurz · 1/16 · 1/8 = frei ausklingen bzw. mit der Hand abstoppen, Greifzeit folgt dem Tempo. Beim späten Greifen klingt der Hall weiter (wie im Raum), nur „Kurz“ duckt die Sends.
   - „Locker“ = halb offen. Studio hat keine halb offene Aufnahme → offene Hi-Hat abgedämpft.
 
@@ -99,6 +99,7 @@ Stand 24.11.: `audio`, `fx`, `voices`, `events`, `scheduler`, `wav-export`, `tra
 - Sample-Quellen aus den Drums streichen (höchstens Aufräumschritt, nachdem der Sampler steht).
 - Farben/Themes wählbar machen (1.11., Mockup Presets bzw. Presets + Anpassen; liegt in der Git-Historie, #47).
 - Piano/Rhodes-Klangvarianten (15.11., #3, Hörvergleich `docs/mockups/issue-3.html`: Filz-Anschlag, Anschlag-Dynamik, Saiten, Rhodes-Bark, Stereo-Tremolo): Originalklang gefällt am besten, bleibt so.
+- Offene Hi-Hat als Spielweise der Hi-Hat-Zeile statt eigener Zeile (17.12., #84, Mockup `docs/mockups/issue-84.html`): OH bleibt eigene Zeile mit eigenem Mixer-Kanal. Gründe: getrennte Lautstärke wird genutzt (in 5 von 8 Werks-Beats mit OH-Noten verstellt), Wechsel Zu/Offen bräuchte am Handy jedes Mal die Spielweisen-Taste, eigene Zeile ist übersichtlicher, GM-MIDI trennt Zu (42) und Offen (46) ebenfalls; dazu Umbau-Risiko (Laden, Song-Clips, Sets) ohne Klanggewinn. Auch verworfen: „Offen“ zusätzlich zur OH-Zeile (zwei Wege für dasselbe).
 - Eigenes Sampler-Instrument aus vielen Aufnahmen bauen (23.11., #72, Mockup `docs/mockups/issue-72.html`): am Handy nicht sinnvoll (Mikro, viele Aufnahmen); abgedeckt durch Werk-Instrumente (#71), Tastenbelegung (#76) und gestimmtes Einzelsample. Stattdessen Keyboard-Teilung (#79).
 
 ## Lektionen
