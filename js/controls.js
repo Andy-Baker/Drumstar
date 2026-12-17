@@ -360,7 +360,7 @@ let taUndo=null; // ein Schritt: Snapshot der aktiven Spur (steps + notes + slid
 function taResetUndo(){ taUndo=null; taUndoBtn.disabled=true; }
 function taSnapshot(){
   taUndo={ len:PATTERN_LENGTH, grid:gridN, tracks:TRACKS.map(t=>({steps:t.steps.slice(), notes:t.notes?t.notes.slice():null, slides:t.slides?t.slides.slice():null, events:t.events?JSON.parse(JSON.stringify(t.events)):null, cutoff:t.cutoff, resonance:t.resonance, envMod:t.envMod, decay:t.decay, inst:Object.fromEntries((trInst(t)||{undo:[]}).undo.map(k=>[k,t[k]])), harm:t.harm?JSON.parse(JSON.stringify(t.harm)):null, harmOwn:t.harmOwn?JSON.parse(JSON.stringify(t.harmOwn)):null})),
-    harmony:JSON.parse(JSON.stringify(harmony)), hmTpl };
+    harmony:JSON.parse(JSON.stringify(harmony)) };
   taUndoBtn.disabled=false;
 }
 function taRange(tr=TRACKS[activeTrackIdx]){ // in Feldern der Spur (#81)
@@ -392,7 +392,7 @@ taUndoBtn.addEventListener('click', ()=>{
   TRACKS.forEach((tr,i)=>{ const d=u.tracks[i]; tr.steps=d.steps; if(d.events){ tr.events=d.events; delete tr.notes; delete tr.slides; tr._idx=null; } else { tr.notes=d.notes; tr.slides=d.slides; }
     if(tr.type==='arp'){ tr.harm=d.harm; if(d.harmOwn) tr.harmOwn=d.harmOwn; else delete tr.harmOwn; }
     if(tr.type==='arp' && d.cutoff!=null){ tr.cutoff=d.cutoff; tr.resonance=d.resonance; tr.envMod=d.envMod; tr.decay=d.decay; Object.assign(tr,d.inst); } });
-  if(u.harmony){ harmony=u.harmony; hmTpl=u.hmTpl||0; }
+  if(u.harmony){ harmony=u.harmony; }
   renderLengthChips(); renderPageNav(); renderAllForPage(); if(prIsOpen()) prRender();
 });
 taScopeEl.querySelectorAll('button').forEach(b=>b.addEventListener('click', ()=>{

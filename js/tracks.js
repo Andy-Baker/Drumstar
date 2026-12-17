@@ -242,7 +242,7 @@ function setPatternLength(newLen){
   if(newLen===PATTERN_LENGTH) return;
   if(typeof taSnapshot==='function') taSnapshot();
   if(isPlaying) stop();
-  const PATTERN_LENGTH_PREV=PATTERN_LENGTH;
+  const hmFolge=hmSync(); // vor der neuen Länge
   PATTERN_LENGTH=newLen;
   currentLoopIsFill=false; fillOverride=null; loopCount=0; // Sicherheit: alte Fill-Daten passen sonst nicht mehr zur neuen Länge
   TRACKS.forEach(tr=>{
@@ -257,9 +257,7 @@ function setPatternLength(newLen){
       tr.steps[i]=old[i]; tr.notes[i]=oldNotes[i]; tr.slides[i]=oldSlides[i];
     }
   });
-  { const oldLen=PATTERN_LENGTH_PREV, base=harmony.chords.filter(c=>c.step<oldLen); // Akkordfolge: beim Verlängern wiederholen, beim Kürzen abschneiden
-    if(newLen>oldLen && base.length) for(let k=1;k*oldLen<newLen;k++) base.forEach(c=>{ if(c.step+k*oldLen<newLen) harmony.chords.push(Object.assign({},c,{step:c.step+k*oldLen})); });
-    harmony.chords=harmony.chords.filter(c=>c.step<newLen).map(c=>c.step+c.len>newLen?Object.assign({},c,{len:newLen-c.step}):c); }
+  hmPut(hmFolge); // Akkordfolge: Tempo der Wechsel bleibt, beim Verlängern kommen die restlichen Akkorde der Folge dazu (#109)
   TRACKS.forEach(tr=>hmRegen(tr));
   currentPage=0;
   renderLengthChips();

@@ -164,7 +164,7 @@ function applyTrackAndFillData(data){
     drumBlank(tr);
   });
   data.tracks.forEach(saved=>{ const tr=TRACKS.find(t=>t.id===saved.id); if(tr) trLoadSaved(tr, saved, data.accentSteps); });
-  { const h=hmSanHarmony(data.harmony); if(h){ harmony=h; hmTpl=0; } else hmDefault(); }
+  { const h=hmSanHarmony(data.harmony); if(h)harmony=h; else hmDefault(); }
   TRACKS.forEach(tr=>{ if(hmOn(tr)){ tr.harmOwn=tr.events; hmRegen(tr); } });
   refreshSoloVisuals(); // Mute/Solo mehrerer Spuren gerade geändert -> Solo-Dimming einmal gesamt neu berechnen
   fxLoadGlobal(data);

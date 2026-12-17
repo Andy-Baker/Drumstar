@@ -1,7 +1,7 @@
 "use strict";
 // =========================================================================
 // BACKUP (#95, Mockup docs/mockups/issue-95.html A): alles, was nur im Browser liegt, in einer Datei.
-// Inhalt: IndexedDB-Stores patterns (Beats), songs, beats (Spur-Beats + Rhythmen kind:'rh'), drumsets (eigene Sets),
+// Inhalt: IndexedDB-Stores patterns (Beats), songs, beats (Spur-Beats + Rhythmen kind:'rh' + Akkordfolgen kind:'hm'), drumsets (eigene Sets),
 // sampleLibrary (Einträge mit Audio) + Pad-Belegung (localStorage mrm44_padSampleIds).
 // Datei = ZIP ohne Kompression (WAV wird kaum kleiner): backup.json + samples/<n>.<ext>. Eigener Schreiber/Leser, kein Fremdcode.
 // Wiederherstellen ergänzt nur: gleiche id = schon da (bleibt, wie es ist). Beats/Songs mit gleichem Namen und anderem
@@ -15,6 +15,7 @@ const BK_CAT=[ // [Schlüssel im Backup, Store, Anzeige, Icon]
   ['samples', IDB_SAMPLES, 'Samples', '<path d="M3 12h2l2-6 3 12 3-9 2 6 2-3h4"/>'],
   ['drumsets', IDB_DRUMSETS, 'Eigene Sets', '<circle cx="8" cy="15" r="4"/><circle cx="17" cy="9" r="3"/><path d="M4 5h6"/>'],
   ['rh', IDB_BEATS, 'Rhythmen', '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/>'],
+  ['hm', IDB_BEATS, 'Akkordfolgen', '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14M15 5v14"/>'],
   ['beats', IDB_BEATS, 'Spur-Beats', '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 7v10M11 7v10M15 7v10"/>']];
 const BK_IC={save:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>', load:'<path d="M12 20V9M7 14l5-5 5 5M5 4h14"/>', file:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>'};
 const bkIc=p=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
@@ -29,11 +30,11 @@ async function bkPut(store, v){
   const db=await idbOpen();
   return new Promise((res,rej)=>{ const tx=db.transaction(store,'readwrite'); tx.objectStore(store).put(v, v.id); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); });
 }
-// Alles lesen: {patterns, songs, samples, drumsets, rh, beats} (Spur-Beats und Rhythmen liegen im selben Store)
+// Alles lesen: {patterns, songs, samples, drumsets, rh, hm, beats} (Spur-Beats, Rhythmen, Akkordfolgen liegen im selben Store)
 async function bkCollect(){
   const beats=await bkStoreAll(IDB_BEATS);
   return { patterns:await bkStoreAll(IDB_PATTERNS), songs:await bkStoreAll(IDB_SONGS), samples:await bkStoreAll(IDB_SAMPLES),
-    drumsets:await bkStoreAll(IDB_DRUMSETS), rh:beats.filter(b=>b && b.kind==='rh'), beats:beats.filter(b=>b && b.kind!=='rh') };
+    drumsets:await bkStoreAll(IDB_DRUMSETS), rh:beats.filter(b=>b && b.kind==='rh'), hm:beats.filter(b=>b && b.kind==='hm'), beats:beats.filter(b=>b && b.kind!=='rh' && b.kind!=='hm') };
 }
 function bkPads(){ try{ const a=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
 function bkLastGet(){ try{ return +localStorage.getItem(BK_LAST)||0; }catch(e){ return 0; } }
@@ -88,7 +89,7 @@ async function bkBuild(onStep){
     return m; });
   const appVer=(document.querySelector('script[src*="js/main.js"]')||{}).src||'', v=(appVer.match(/[?&]v=(\d+)/)||[])[1]||'';
   const meta={app:'MRM-44', kind:BK_KIND, formatVersion:1, appVer:v, exportedAt:Date.now(),
-    patterns:A.patterns, songs:A.songs, beats:[...A.beats, ...A.rh], drumsets:A.drumsets, samples, pads:bkPads()};
+    patterns:A.patterns, songs:A.songs, beats:[...A.beats, ...A.rh, ...A.hm], drumsets:A.drumsets, samples, pads:bkPads()};
   files.unshift({name:'backup.json', blob:new Blob([JSON.stringify(meta)], {type:'application/json'})});
   const blob=await bkZip(files, onStep);
   const counts={}; BK_CAT.forEach(([k])=>counts[k]=A[k].length);
@@ -104,14 +105,14 @@ async function bkRead(file){
   const add=(k, st, neu)=>{ const r=rows[k]||(rows[k]={neu:0, da:0}); if(neu) r.neu++; else r.da++; };
   // Samples, Sets, Spur-Beats/Rhythmen: über die id (Verweise bleiben gültig)
   const have=(arr)=>new Set(arr.map(x=>x && x.id));
-  const sIds=have(L.samples), dIds=have(L.drumsets), bIds=have([...L.beats, ...L.rh]);
+  const sIds=have(L.samples), dIds=have(L.drumsets), bIds=have([...L.beats, ...L.rh, ...L.hm]);
   (M.samples||[]).forEach(m=>{ if(!m || !m.id) return;
     if(sIds.has(m.id)){ add('samples',0,false); return; }
     const b=m.file && Z.get(m.file); if(!b) return; // Audio fehlt in der Datei
     const e=Object.assign({}, m); delete e.file; delete e.type; e.blob=new Blob([b], {type:m.type||'audio/wav'});
     plan.push({store:IDB_SAMPLES, v:e, smp:m.id}); add('samples',0,true); });
   (M.drumsets||[]).forEach(d=>{ if(!d || !d.id) return; const neu=!dIds.has(d.id); if(neu) plan.push({store:IDB_DRUMSETS, v:d}); add('drumsets',0,neu); });
-  (M.beats||[]).forEach(b=>{ if(!b || !b.id) return; const k=b.kind==='rh' ? 'rh' : 'beats', neu=!bIds.has(b.id); if(neu) plan.push({store:IDB_BEATS, v:b}); add(k,0,neu); });
+  (M.beats||[]).forEach(b=>{ if(!b || !b.id) return; const k=b.kind==='rh' || b.kind==='hm' ? b.kind : 'beats', neu=!bIds.has(b.id); if(neu) plan.push({store:IDB_BEATS, v:b}); add(k,0,neu); });
   // Beats/Songs: gleiche id + gleicher Inhalt oder gleicher Name + gleicher Inhalt = schon da; sonst neu (Name ggf. „(2)“)
   [['patterns', IDB_PATTERNS, p=>Array.isArray(p.tracks)], ['songs', IDB_SONGS, s=>Array.isArray(s.tracks) && s.arrangement]].forEach(([k, st, valid])=>{
     const loc=L[k], ids=new Set(loc.map(x=>x.id)), names=new Set(loc.map(x=>x.name)), sigs=new Set(loc.map(x=>x.name+'\u0000'+bkSig(x)));
@@ -127,6 +128,7 @@ async function bkRead(file){
 async function bkApply(R){
   const newSmp=new Set();
   for(const p of R.plan){ await bkPut(p.store, p.v); if(p.smp) newSmp.add(p.smp); }
+  RH_OWN=null; HM_OWN=null;
   // Pads: nur leere belegen, wenn das Sample jetzt da ist
   let pads=0; const P=Array.isArray(R.M.pads) ? R.M.pads : [];
   for(let i=0;i<PAD_COUNT;i++){ const id=P[i]; if(!id || padSampleId[i]) continue;
@@ -151,7 +153,7 @@ async function bkHome(){
   bkBody.innerHTML=
     '<div class="bk-last'+(ok?' ok':'')+'"><i></i><span>'+(!last ? 'Noch kein Backup' : 'Letztes Backup: '+bkSince(last)+(since ? ' · seitdem '+since+' neu oder geändert' : ' · alles drin'))+'</span></div>'+
     '<div class="bk-inv">'+BK_CAT.map(([k,,n,ic])=>'<div>'+bkIc(ic)+'<span>'+n+(k==='samples' && size ? ' · '+bkMB(size) : '')+'</span><b>'+A[k].length+'</b></div>').join('')+'</div>'+
-    bkOpt(BK_IC.save,'pri','Alles sichern','Eine Datei mit allem oben: Beats, Songs, Samples mit Schnitten und Grundton, Sets, Rhythmen, Pad-Belegung.','bkSave')+
+    bkOpt(BK_IC.save,'pri','Alles sichern','Eine Datei mit allem oben: Beats, Songs, Samples mit Schnitten und Grundton, Sets, Rhythmen, Akkordfolgen, Pad-Belegung.','bkSave')+
     bkOpt(BK_IC.load,'','Wiederherstellen …','Backup-Datei wählen. Vorhandenes bleibt, nur Fehlendes kommt dazu.','bkLoad')+
     '<div class="hl">Ohne Backup liegt alles nur in diesem Browser. Chrome-Daten löschen = weg.</div>';
   $id('bkSave').onclick=bkDoSave; $id('bkLoad').onclick=()=>$id('bkFile').click();

@@ -1,7 +1,7 @@
 "use strict";
 // =========================================================================
 // HARMONIE (v62) — gemeinsame Akkordfolge pro Pattern + Spielweise pro melodischer Spur. Ersetzt den Arpeggio-Generator.
-//   harmony = {key:{root,scale}, chords:[{step,len,root,type}]}   root = Tonklasse 0..11 (C=0), step/len in Steps
+//   harmony = {key:{root,scale}, chords:[{step,len,root,type}], seq}   seq = Folge in Stufen (js/akkordfolgen.js)   root = Tonklasse 0..11 (C=0), step/len in Steps
 //   tr.harm  = {mode:'off'|'chord'|'chordbass'|'root'|'arp', seed, fill, arp:{style,dir,rate,oct,dens}, bass:{bstyle,lage}}
 // Folgt eine Spur (mode≠'off'), liegen ihre eigenen Noten in tr.harmOwn und tr.events enthält die ERZEUGTEN Noten (e.h=1).
 // Dadurch laufen Wiedergabe, Vorschau, Übersicht, Export und Clips ohne Sonderfall. Gespeichert werden die eigenen Noten (trOwnEvents).
@@ -12,31 +12,11 @@ const HM_TYPES=[{id:'',n:'Dur',iv:[0,4,7]},{id:'m',n:'Moll',iv:[0,3,7]},{id:'7',
   {id:'m7',n:'m7',iv:[0,3,7,10]},{id:'madd9',n:'m add9',iv:[0,3,7,14]},{id:'sus2',n:'sus2',iv:[0,2,7]},{id:'sus4',n:'sus4',iv:[0,5,7]},{id:'dim',n:'dim',iv:[0,3,6]}];
 const HM_MODES=[{id:'off',n:'Aus'},{id:'chord',n:'Akkord'},{id:'chordbass',n:'Akkord + Bass'},{id:'root',n:'Grundton'},{id:'arp',n:'Arpeggio'}];
 const HM_SCALES={minor:[0,2,3,5,7,8,10],major:[0,2,4,5,7,9,11]};
-// Verläufe wie im früheren Arpeggio-Generator: [Halbtöne ab Grundton der Tonart, 'm'=Moll/''=Dur]
-const HM_PROGS={
-  minor:[
-    {rn:'i–VI–III–VII',steps:[[0,'m'],[8,''],[3,''],[10,'']]},
-    {rn:'i–VII–VI–VII',steps:[[0,'m'],[10,''],[8,''],[10,'']]},
-    {rn:'i–iv–VII–III',steps:[[0,'m'],[5,'m'],[10,''],[3,'']]},
-    {rn:'i–VI–VII–i',steps:[[0,'m'],[8,''],[10,''],[0,'m']]},
-    {rn:'i–III–VII–VI',steps:[[0,'m'],[3,''],[10,''],[8,'']]},
-    {rn:'i–v–VI–iv',steps:[[0,'m'],[7,'m'],[8,''],[5,'m']]},
-    {rn:'VI–VII–i–i',steps:[[8,''],[10,''],[0,'m'],[0,'m']]},
-    {rn:'i–VII',steps:[[0,'m'],[10,'']]},
-    {rn:'i–iv–v–i',steps:[[0,'m'],[5,'m'],[7,'m'],[0,'m']]}
-  ],
-  major:[
-    {rn:'I–V–vi–IV',steps:[[0,''],[7,''],[9,'m'],[5,'']]},
-    {rn:'vi–IV–I–V',steps:[[9,'m'],[5,''],[0,''],[7,'']]},
-    {rn:'I–IV–V–IV',steps:[[0,''],[5,''],[7,''],[5,'']]}
-  ]
-};
-const hmMod=(a,n)=>((a%n)+n)%n;
 const hmType=id=>HM_TYPES.find(t=>t.id===id)||HM_TYPES[0];
 const hmChordName=c=>NOTE_NAMES[c.root]+(c.type==='madd9'?'m(add9)':c.type);
 const hmTrName=tr=>{ const n=prName(tr); return n[0]+n.slice(1).toLowerCase(); };
 function hmPcOf(tr){ return hmMod(9+(tr.rootNote||0),12); } // Tonklasse von n=0 dieser Spur
-let harmony={key:{root:9,scale:'minor'},chords:[]}, hmTpl=0, hmOpen=false, hmMoreOpen=false, hmSelIdx=-1, hmSheetSnap=false;
+let harmony={key:{root:9,scale:'minor'},chords:[],seq:null}, hmOpen=false, hmMoreOpen=false, hmSelIdx=-1, hmSheetSnap=false;
 function hmDefaultTrack(tr){ const I=trInst(tr)||{}; return {mode:'off', seed:1+Math.floor(Math.random()*1e6), fill:false,
   arp:{style:I.arpStyle||'classic', dir:'up', rate:1, oct:2, dens:75}, bass:{bstyle:I.bass||'hold', lage:0}}; }
 function hmEnsure(tr){ if(!tr.harm) tr.harm=hmDefaultTrack(tr); return tr.harm; }
@@ -55,18 +35,12 @@ function hmSanHarmony(h){
   const key={root:hmMod(Math.round(+h.key.root||0),12), scale:h.key.scale==='major'?'major':'minor'};
   const chords=h.chords.filter(c=>c && Number.isFinite(c.step) && Number.isFinite(c.len) && Number.isFinite(c.root))
     .map(c=>({step:Math.max(0,Math.round(c.step)), len:Math.max(1,Math.round(c.len)), root:hmMod(Math.round(c.root),12), type:hmType(c.type).id}));
-  return {key, chords};
-}
-function hmSeg(){ return PATTERN_LENGTH>=32 ? 16 : 8; } // bei nur einem Takt Akkordwechsel alle 8 Steps (wie bisher)
-function hmApplyTpl(i){
-  const list=HM_PROGS[harmony.key.scale]; i=Math.max(0,Math.min(list.length-1,i));
-  const p=list[i], seg=hmSeg(); harmony.chords=[];
-  for(let s=0,k=0;s<PATTERN_LENGTH;s+=seg,k++){ const st=p.steps[k%p.steps.length]; harmony.chords.push({step:s,len:Math.min(seg,PATTERN_LENGTH-s),root:hmMod(harmony.key.root+st[0],12),type:st[1]}); }
-  hmTpl=i;
+  const s=hmSanSeq(h.seq);
+  return {key, chords, seq:s && hmSame(hmLayout(s,key.root,PATTERN_LENGTH),chords.slice().sort((a,b)=>a.step-b.step),PATTERN_LENGTH) ? s : hmDerive(chords,key.root,PATTERN_LENGTH)};
 }
 function hmDefault(){
   const a=TRACKS.find(t=>t.id==='arp');
-  harmony={key:{root:a?hmPcOf(a):9, scale:a&&a.scale==='major'?'major':'minor'}, chords:[]}; hmApplyTpl(0);
+  harmony={key:{root:a?hmPcOf(a):9, scale:a&&a.scale==='major'?'major':'minor'}, chords:[],seq:null}; hmPut(hmSeqTpl(HM_PROGS[harmony.key.scale][0],PATTERN_LENGTH>=32?16:8));
 }
 const hmSorted=()=>harmony.chords.filter(c=>c.step<PATTERN_LENGTH).slice().sort((a,b)=>a.step-b.step);
 // Voicing im n-Raum der Spur (n=0 = Grundton der Spur, Lage 0..24): Umkehrung mit kürzestem Weg zum vorherigen Akkord
@@ -209,6 +183,9 @@ function hmRenderLane(){
     d.onclick=()=>c?hmOpenChord(harmony.chords.indexOf(c)):hmNewChord(st,len); lane.appendChild(d); };
   const fill=(a,b)=>{ let x=a; while(x<b){ const nb=Math.min(b,(Math.floor(x/16)+1)*16); add(x,nb-x,null); x=nb; } };
   let s=0; hmSorted().forEach(c=>{ if(c.step>s) fill(s,c.step); const len=Math.min(c.len,L-c.step); add(c.step,len,c); s=c.step+len; }); if(s<L) fill(s,L);
+  const cells=[...lane.children], wd=cells.map(x=>x.clientWidth); // viele kurze Akkorde: Schrift kleiner statt abgeschnitten
+  cells.forEach((x,i)=>{ if(!wd[i]) return; const n=x.textContent.length; x.classList.toggle('s',n*10>wd[i]-2 && n*8<=wd[i]-2); x.classList.toggle('xs',n*8>wd[i]-2); });
+  const u=hmUni(hmSync()); $id('hmRateSeg').querySelectorAll('button').forEach(b=>{ b.classList.toggle('on',+b.dataset.v===u); b.disabled=!harmony.seq || +b.dataset.v>PATTERN_LENGTH; });
   const bars=$id('hmBars'); bars.innerHTML=''; for(let b=0;b<L/16;b++){ const sp=document.createElement('span'); sp.textContent='T'+(b+1); bars.appendChild(sp); }
 }
 $id('hmTog').addEventListener('click',()=>{ hmOpen=!hmOpen; hmRender(); });
@@ -232,6 +209,9 @@ function hmSyncChord(){
   $id('hmChT').textContent=hmChordName(c)+' · Takt '+(Math.floor(c.step/16)+1)+(c.step%16?' (2. Hälfte)':'');
   const oth=TRACKS.filter(t=>t!==tr && hmOn(t)).map(hmTrName), aff=$id('hmAff');
   aff.style.display=oth.length?'':'none'; aff.textContent=(hmOn(tr)?'Ändert auch: ':'Ändert: ')+oth.join(', ');
+  const sc=harmony.key.scale, dia=$id('hmDia'); dia.innerHTML=''; // Dreiklänge der Tonart (#109)
+  HM_SCALES[sc].forEach((o,i)=>{ const t=HM_DIA[sc][i], r=hmMod(harmony.key.root+o,12), b=document.createElement('button'); b.type='button'; b.dataset.r=r; b.dataset.t=t;
+    b.innerHTML=NOTE_NAMES[r]+(t==='dim'?'°':t)+'<small>'+hmRn(o,t,sc)+'</small>'; b.className=c.root===r && c.type===t?'on':''; dia.appendChild(b); });
   $id('hmRoots').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===c.root));
   $id('hmTypes').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.type));
   $id('hmLens').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===c.len));
@@ -250,6 +230,7 @@ function hmNewChord(step,len){
 function hmCloseChord(){ hmSelIdx=-1; closeSheets(); hmRender(); }
 $id('hmChX').addEventListener('click',hmCloseChord); $id('hmDone').addEventListener('click',hmCloseChord);
 $id('hmDel').addEventListener('click',()=>{ hmChordSnap(); harmony.chords.splice(hmSelIdx,1); hmCloseChord(); hmAfterChange(); });
+$id('hmDia').addEventListener('click',e=>{ const b=e.target.closest('button'), c=harmony.chords[hmSelIdx]; if(!b||!c) return; hmChordSnap(); c.root=+b.dataset.r; c.type=b.dataset.t; hmSyncChord(); hmAfterChange(); hmPreviewChord(c); });
 $id('hmRoots').addEventListener('click',e=>{ const b=e.target.closest('button'), c=harmony.chords[hmSelIdx]; if(!b||!c) return; hmChordSnap(); c.root=+b.dataset.v; hmSyncChord(); hmAfterChange(); hmPreviewChord(c); });
 $id('hmTypes').addEventListener('click',e=>{ const b=e.target.closest('button'), c=harmony.chords[hmSelIdx]; if(!b||!c) return; hmChordSnap(); c.type=b.dataset.v; hmSyncChord(); hmAfterChange(); hmPreviewChord(c); });
 $id('hmLens').addEventListener('click',e=>{
@@ -258,24 +239,52 @@ $id('hmLens').addEventListener('click',e=>{
   harmony.chords=harmony.chords.filter(o=>o===c || o.step+o.len<=c.step || o.step>=c.step+len); hmSelIdx=harmony.chords.indexOf(c); c.len=len;
   hmSyncChord(); hmAfterChange();
 });
-// ---- Vorlage-Sheet (Tonart + Verläufe) ----
-function hmRenderTpl(){
-  $id('hmTplT').textContent=NOTE_NAMES[harmony.key.root]+(harmony.key.scale==='minor'?'-Moll':'-Dur');
+// ---- Folgen-Sheet (#109): Liste Meine | Vorlagen bzw. nur die Tonart ----
+let hmView='list', hmTab='tpl';
+const HM_STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8L3.6 9.7l5.8-.8z"/></svg>';
+const hmSeqNames=q=>q.c.map(c=>hmChordName({root:hmMod(harmony.key.root+c.o,12),type:c.t})).join(' ');
+const hmTplOpen=()=>$id('hmTplSheet').classList.contains('open');
+async function hmRenderTpl(){
+  const key=hmView==='key', own=await hmOwnAll().catch(()=>[]), mine=!key && hmTab==='own', sc=harmony.key.scale, cur=hmSig(hmSync());
+  $id('hmTplT').textContent=(key?'Tonart · ':'Folgen · ')+NOTE_NAMES[harmony.key.root]+(sc==='minor'?'-Moll':'-Dur');
+  $id('hmTabs').hidden=key; $id('hmKRoots').hidden=!key; $id('hmKScale').hidden=mine; $id('hmSaveRow').hidden=!mine;
+  $id('hmTabs').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===hmTab));
   $id('hmKRoots').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.v===harmony.key.root));
-  $id('hmKScale').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===harmony.key.scale));
-  const box=$id('hmProgs'); box.innerHTML='';
-  HM_PROGS[harmony.key.scale].forEach((p,i)=>{
-    const b=document.createElement('button'); b.type='button'; b.className='hm-prog'+(i===hmTpl?' on':'');
-    b.innerHTML='<b>'+p.steps.slice(0,4).map(st=>hmChordName({root:hmMod(harmony.key.root+st[0],12),type:st[1]})).join(' ')+'</b><span>'+p.rn+'</span>';
-    b.onclick=()=>{ taSnapshot(); hmApplyTpl(i); hmRenderTpl(); hmAfterChange(); hmPreviewChord(hmSorted()[0]); hmToast('Vorlage übernommen',true); };
-    box.appendChild(b);
-  });
+  $id('hmKScale').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===sc));
+  const box=$id('hmProgs'); box.hidden=key; box.innerHTML=''; if(key) return;
+  const row=(q,scale,o)=>{
+    const nm=hmSeqNames(q), rn=hmRns(q,scale), fav=!o && own.find(x=>x.scale===scale && hmSig(x.seq)===hmSig(q)), d=document.createElement('div');
+    d.className='hm-prog'+(o?' own':'')+(scale===sc && hmSig(q)===cur?' on':'')+(nm.length>15?' long':'');
+    d.innerHTML='<button type="button" class="go"><b>'+nm+'</b><span>'+(o && o.name!==rn?escHtmlRh(o.name)+' · ':'')+rn+'</span></button><button type="button" class="mo'+(fav?' on':'')+'" aria-label="'+(o?'Mehr':fav?'Aus Meine Folgen entfernen':'Zu Meine Folgen')+'">'+(o?RH_IC.more:HM_STAR)+'</button>';
+    d.firstChild.onclick=()=>{ taSnapshot(); harmony.key.scale=scale; hmPut(q); hmRenderTpl(); hmAfterChange(); hmPreviewChord(hmSorted()[0]); hmToast(o?'„'+o.name+'“ eingesetzt':'Vorlage übernommen',true); };
+    d.lastChild.onclick=async e=>{
+      if(o) return hmOwnMore(e,o);
+      if(fav){ await hmOwnDel(fav.id); hmToast('Aus „Meine“ entfernt',true,async()=>{ await hmOwnPut(fav); if(hmTplOpen()) hmRenderTpl(); }); }
+      else { await hmOwnPut(hmOwnNew(rn,scale,q)); hmToast('Zu „Meine“ gelegt'); }
+      hmRenderTpl(); };
+    box.appendChild(d); };
+  if(!mine){ const l=hmRate(); HM_PROGS[sc].forEach(p=>row(hmSeqTpl(p,l),sc)); return; }
+  if(!own.length){ const d=document.createElement('div'); d.className='rh-empty'; d.textContent='Noch nichts gespeichert. Speichere deine Folge oder tippe bei einer Vorlage auf den Stern.'; box.appendChild(d); }
+  own.forEach(o=>row(o.seq,o.scale,o));
 }
-function hmOpenTpl(){ hmRenderTpl(); openSheet('hmTplSheet'); }
-$id('hmTplBtn').addEventListener('click',hmOpenTpl); $id('hmKey').addEventListener('click',hmOpenTpl);
+function hmOwnMore(e,o){
+  rhPop(e.clientX-200, e.clientY+10, [
+    [RH_IC.pen,'Umbenennen','',()=>rhNameSheet('Folge umbenennen',o.name,async n=>{ await hmOwnPut(Object.assign({},o,{name:n})); hmOpenTpl('list'); })],
+    [RH_IC.del,'Löschen','',async()=>{ await hmOwnDel(o.id); hmRenderTpl(); hmToast('„'+o.name+'“ gelöscht',true,async()=>{ await hmOwnPut(o); if(hmTplOpen()) hmRenderTpl(); }); },'del']]);
+}
+async function hmSaveSeq(){
+  const q=hmSync(); if(!q){ hmToast('Keine Akkorde – nichts zu speichern'); return; }
+  const back=hmTplOpen(), scale=harmony.key.scale, names=new Set((await hmOwnAll()).map(o=>o.name)); let n=1; while(names.has('FOLGE '+n)) n++;
+  rhNameSheet('Akkordfolge speichern','FOLGE '+n,async v=>{ const name=uniqueName(v,names); await hmOwnPut(hmOwnNew(name,scale,q)); hmTab='own'; hmToast('„'+name+'“ gespeichert'); if(back) hmOpenTpl('list'); });
+}
+function hmOpenTpl(v){ hmView=v; hmRenderTpl(); openSheet('hmTplSheet'); }
+$id('hmTplBtn').addEventListener('click',()=>hmOpenTpl('list')); $id('hmKey').addEventListener('click',()=>hmOpenTpl('key'));
+$id('hmSaveBtn').addEventListener('click',hmSaveSeq); $id('hmSaveRow').querySelector('button').addEventListener('click',hmSaveSeq);
 $id('hmTplX').addEventListener('click',()=>{ closeSheets(); hmRender(); });
-$id('hmKRoots').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; taSnapshot(); harmony.key.root=+b.dataset.v; hmApplyTpl(hmTpl); hmRenderTpl(); hmAfterChange(); });
-$id('hmKScale').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b || b.dataset.v===harmony.key.scale) return; taSnapshot(); harmony.key.scale=b.dataset.v; hmApplyTpl(0); hmRenderTpl(); hmAfterChange(); });
+$id('hmTabs').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ hmTab=b.dataset.t; hmRenderTpl(); } });
+$id('hmRateSeg').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b || b.disabled || hmUni(hmSync())===+b.dataset.v) return; taSnapshot(); hmSetRate(+b.dataset.v); hmAfterChange(); });
+$id('hmKRoots').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; taSnapshot(); hmSetRoot(+b.dataset.v); hmRenderTpl(); hmAfterChange(); hmPreviewChord(hmSorted()[0]); });
+$id('hmKScale').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b || b.dataset.v===harmony.key.scale) return; taSnapshot(); hmSetScale(b.dataset.v); hmRenderTpl(); hmAfterChange(); });
 // ---- Rückfrage bei "Leeren", während die Spur folgt ----
 function hmAskClear(tr){
   $id('hmCfT').textContent='Harmonie für '+hmTrName(tr)+' ausschalten?';

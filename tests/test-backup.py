@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8768/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '.'; res=[]
 def ok(n,c,x=''): res.append(('PASS ' if c else 'FAIL ')+n+(' '+str(x) if x else '')); print(res[-1],flush=True)
 
-COUNT="""(async()=>{ const A=await bkCollect(); const o={}; for(const k of ['patterns','songs','samples','drumsets','rh','beats']) o[k]=A[k].length; return o; })()"""
+COUNT="""(async()=>{ const A=await bkCollect(); const o={}; for(const k of ['patterns','songs','samples','drumsets','rh','hm','beats']) o[k]=A[k].length; return o; })()"""
 SEED="""(async()=>{
   const sr=44100, b=new AudioBuffer({length:sr/4, numberOfChannels:1, sampleRate:sr}), d=b.getChannelData(0);
   for(let i=0;i<d.length;i++) d[i]=Math.sin(i*2*Math.PI*220/sr)*0.5;
@@ -13,6 +13,7 @@ SEED="""(async()=>{
   await saveSampleLibraryEntry(e);
   await dsPut({id:'p_bkset', kind:'drums', name:'Backup-Set', savedAt:Date.now(), voices:{bd:{t:'smp', sampleId:'p_bktest1'}}});
   await beatPut({id:'p_bkrh', kind:'rh', voice:'bd', name:'Backup-Rhythmus', v:[1,0,0,0], a:[0,0,0,0], savedAt:Date.now()});
+  await beatPut({id:'p_bkhm', kind:'hm', name:'Backup-Folge', scale:'major', seq:{span:16,c:[{s:0,l:16,o:0,t:''}]}, savedAt:Date.now()});
   await beatPut({id:'p_bkbeat', group:'drums', name:'Backup-Spurbeat', tracks:[], savedAt:Date.now()});
   await songPut({id:'p_bksong', kind:'song', name:'Backup-Song', tracks:[], arrangement:{}, savedAt:Date.now()});
   await applySampleToPad(0, e);
@@ -28,14 +29,14 @@ async def main():
     await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(1800)
     await pg.evaluate(SEED); await pg.wait_for_timeout(300)
     c0=await pg.evaluate(COUNT)
-    ok('Testdaten angelegt', c0['samples']>=1 and c0['drumsets']>=1 and c0['rh']>=1 and c0['beats']>=1 and c0['songs']>=1 and c0['patterns']>=1, c0)
+    ok('Testdaten angelegt', c0['samples']>=1 and c0['drumsets']>=1 and c0['rh']>=1 and c0['hm']>=1 and c0['beats']>=1 and c0['songs']>=1 and c0['patterns']>=1, c0)
     await pg.click('#lcdPatternBtn'); await pg.wait_for_timeout(400)
     r=await pg.evaluate("(()=>{ const t=document.getElementById('pbTop'), bs=[...t.querySelectorAll('button')]; return {ids:bs.map(b=>b.id).join(), top:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().top))).size, right:Math.max(...bs.map(b=>b.getBoundingClientRect().right))}; })()")
     ok('Beats: Kachel Backup in der Leiste oben, eine Reihe, passt', r['ids']=='pbNewBtn,patternImportBtn,patternExportAllBtn,pbBackupBtn' and r['top']==1 and r['right']<=390, r)
     await pg.click('#pbBackupBtn'); await pg.wait_for_timeout(500)
     ok('Backup-Sheet offen', await pg.evaluate("document.getElementById('bkSheet').classList.contains('open')"))
     inv=await pg.evaluate("[...document.querySelectorAll('#bkBody .bk-inv b')].map(b=>+b.textContent)")
-    ok('Bestand zeigt alle Arten', inv==[c0[k] for k in ['patterns','songs','samples','drumsets','rh','beats']], inv)
+    ok('Bestand zeigt alle Arten', inv==[c0[k] for k in ['patterns','songs','samples','drumsets','rh','hm','beats']], inv)
     ok('Noch kein Backup', 'Noch kein Backup' in await pg.text_content('#bkBody .bk-last'))
     await pg.screenshot(path=OUT+'/backup_home.png')
     async with pg.expect_download() as dl:
@@ -47,7 +48,7 @@ async def main():
     z=zipfile.ZipFile(path); bad=z.testzip(); M=json.loads(z.read('backup.json'))
     ok('ZIP gültig (Prüfsummen)', bad is None, bad)
     sm=[s for s in M['samples'] if s['id']=='p_bktest1']
-    ok('backup.json: alle Arten + Pads', len(M['patterns'])==c0['patterns'] and len(M['songs'])==c0['songs'] and len(M['drumsets'])==c0['drumsets'] and len(M['beats'])==c0['rh']+c0['beats'] and M['pads'][0]=='p_bktest1', M['pads'][:2])
+    ok('backup.json: alle Arten + Pads', len(M['patterns'])==c0['patterns'] and len(M['songs'])==c0['songs'] and len(M['drumsets'])==c0['drumsets'] and len(M['beats'])==c0['rh']+c0['hm']+c0['beats'] and M['pads'][0]=='p_bktest1', M['pads'][:2])
     ok('Sample mit Metadaten + Audio', sm and sm[0].get('root')==57 and sm[0].get('cuts')==[0.1] and z.read(sm[0]['file'])[:4]==b'RIFF', sm and sm[0].get('file'))
     # Speicher leeren, neu laden
     await pg.evaluate(WIPE); await pg.reload(wait_until='domcontentloaded'); await pg.wait_for_timeout(1800)
@@ -56,7 +57,7 @@ async def main():
     await pg.click('#lcdPatternBtn'); await pg.wait_for_timeout(300); await pg.click('#pbBackupBtn'); await pg.wait_for_timeout(300)
     await pg.set_input_files('#bkFile', path); await pg.wait_for_timeout(800)
     rows=await pg.evaluate("[...document.querySelectorAll('#bkBody .bk-tbl div:not(.h)')].map(d=>d.textContent)")
-    ok('Vorschau: alles neu (Standard-Beats schon da)', len(rows)==6 and rows[0]=='Beats–'+str(c0['patterns']) and all('+1' in x for x in rows[1:]), rows)
+    ok('Vorschau: alles neu (Standard-Beats schon da)', len(rows)==7 and rows[0]=='Beats–'+str(c0['patterns']) and all('+1' in x for x in rows[1:]), rows)
     await pg.screenshot(path=OUT+'/backup_preview.png')
     await pg.click('#bkGo'); await pg.wait_for_timeout(1200)
     c2=await pg.evaluate(COUNT); ok('Alles wiederhergestellt', c2==c0, (c2,c0))

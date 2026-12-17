@@ -301,7 +301,7 @@
   .hm-sub{border-top:1px solid rgba(255,255,255,.06);margin-top:12px}
   .hm-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #hmPanel .am-seg{margin-bottom:0}
-  #hmPanel .am-seg button+button,#hmKScale button+button{border-left:1px solid rgba(255,255,255,.06)}
+  #hmPanel .am-seg button+button,#hmKScale button+button,#hmTabs button+button{border-left:1px solid rgba(255,255,255,.06)}
   #hmMore{width:100%;margin-top:12px;min-height:38px;border-radius:7px;border:1px dashed rgba(255,255,255,.14);background:none;color:var(--blue-2);font:700 12px 'Rajdhani',sans-serif;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
   #hmMore .am-chev{width:14px;height:14px;transition:transform .15s}
   #hmMore[aria-expanded="true"] .am-chev{transform:rotate(180deg)}
@@ -323,10 +323,29 @@
   .sheet .act.hm-del{border-color:rgba(255,120,80,.45);background:rgba(255,120,80,.08);color:#ff9a76}
   #hmTplSheet{max-height:88dvh;overflow:auto}
   #hmTplSheet>*,#hmChordSheet>*{flex-shrink:0}
-  .hm-prog{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--panel-inset);border:1px solid rgba(255,255,255,.1);border-radius:8px;padding:8px 12px;margin-bottom:4px;cursor:pointer;color:var(--white);text-align:left}
-  .hm-prog b{font:400 22px 'VT323',monospace;color:var(--lcd-fg)}
-  .hm-prog span{font:11px 'JetBrains Mono',monospace;color:var(--dim)}
+  #hmTplSheet [hidden]{display:none}
+  #hmTplSheet .am-seg{margin:0}
+  #hmTplSheet .acts{margin:4px 0}
+  #hmProgs{margin-top:4px}
+  .hm-prog{display:flex;align-items:center;gap:2px;background:var(--panel-inset);border:1px solid rgba(255,255,255,.1);border-radius:8px;margin-bottom:4px;min-height:52px}
+  .hm-prog .go{flex:1;min-width:0;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 0 6px 12px;border:0;background:none;color:var(--white);text-align:left;cursor:pointer}
+  .hm-prog.own .go{flex-direction:column;align-items:flex-start;justify-content:center;gap:0}
+  .hm-prog b{font:400 22px/1.1 'VT323',monospace;color:var(--lcd-fg);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .hm-prog.long b{font-size:19px}
+  .hm-prog span{font:11px/1.4 'JetBrains Mono',monospace;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
   .hm-prog.on{border-color:var(--blue);background:rgba(63,169,255,.14)}
+  .hm-prog .mo{width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:var(--dim);cursor:pointer}
+  .hm-prog .mo svg,.hm-chip.ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .hm-prog .mo.on{color:#ffd166} .hm-prog .mo.on svg{fill:currentColor}
+  .hm-fo{display:flex;gap:6px} .hm-fo .hm-chip{min-height:44px} .hm-chip.ic{width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+  .hm-rate{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .hm-rate>span{font:600 11px 'Rajdhani',sans-serif;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+  .hm-rate .am-seg{flex:1} .hm-rate button:disabled{opacity:.3;cursor:default}
+  .hm-cell.s{font-size:19px} .hm-cell.xs{font-size:15px}
+  #hmDia{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  #hmDia button{min-height:48px;padding:0;border-radius:7px;border:1px solid rgba(63,169,255,.35);background:rgba(63,169,255,.1);color:var(--lcd-fg);font:20px/1 'VT323',monospace;cursor:pointer}
+  #hmDia button.on{background:rgba(63,169,255,.3);border-color:var(--blue)}
+  #hmDia small{display:block;margin-top:2px;font:11px 'JetBrains Mono',monospace;color:var(--dim)}
   #hmToast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:12px;background:#0b0d12;border:1px solid rgba(63,169,255,.4);color:var(--blue-2);font:11px 'JetBrains Mono',monospace;padding:8px 12px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;max-width:calc(100vw - 24px)}
   #hmToast.on{opacity:1;pointer-events:auto}
   #hmToast button{background:none;border:0;color:var(--blue);font:700 12px 'Rajdhani',sans-serif;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;padding:0}
