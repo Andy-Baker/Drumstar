@@ -71,3 +71,23 @@ async function hmOwnAll(){
 async function hmOwnPut(o){ await beatPut(o); HM_OWN=null; }
 async function hmOwnDel(id){ await beatDelete(id); HM_OWN=null; }
 const hmOwnNew=(name,scale,seq)=>({id:genId(), kind:'hm', name, scale, seq:JSON.parse(JSON.stringify(seq)), savedAt:Date.now()});
+// ---- Rhythmus für Akkorde (#110, Mockup docs/mockups/issue-110.html B) ----
+// Muster je Takt, Einträge [Step, Länge, Stärke] (Stärke 1 = Akzent): c = Akkord, b = Bass (nur Spielweise „Akkord + Bass“, 'hold' = liegt durch);
+// wechsel = Bass und Akkord im Wechsel, ohne Bass sinnlos. Ab Akkordwechsel gilt der neue Akkord, das Muster läuft im Takt weiter.
+const HM_RHY=(()=>{ const on=(a,l,v)=>a.map((s,i)=>[s,l,v[i%v.length]]), O=[2,6,10,14]; return [
+  {id:'hold', n:'Gehalten', c:'hold', b:'hold', t:'liegt bis zum nächsten Akkord'},
+  {id:'off', n:'Offbeat', c:on(O,1,[.85]), b:'hold', t:'zwischen den Schlägen'},
+  {id:'alt', n:'Bass · Offbeat', wechsel:1, c:on(O,1,[.8]), b:on([0,4,8,12],2,[1,.85]), t:'im Wechsel'},
+  {id:'bal', n:'Bass · Akkord', wechsel:1, c:on([4,12],3,[.75]), b:on([0,8],4,[1,.85]), t:'im Wechsel, ruhig'},
+  {id:'stab', n:'Stabs', c:on([0,3,6,8,11,14],1,[1,.8,.8]), b:on([0,8],6,[1,.85]), t:'3 + 3 + 2'},
+  {id:'sync', n:'House-Piano', c:on([0,3,6,10,13],2,[1,.8,.85,.85,.75]), b:on([0,6,10],3,[1,.8,.8]), t:'synkopiert'},
+  {id:'eig', n:'Achtel', c:on([0,2,4,6,8,10,12,14],1,[.9,.55,.7,.55]), b:on([0,8],7,[1,.85]), t:'treibend'},
+  {id:'skank', n:'Reggae', c:on([4,12],1,[.9]), b:on([0,6,10],3,[1,.8,.85]), t:'auf 2 und 4'}
+]; })();
+const hmRhyFor=mode=>HM_RHY.filter(r=>mode==='chordbass' || !r.wechsel);
+const hmRhyOf=h=>hmRhyFor(h.mode).find(r=>r.id===h.rhy) || (h.rhy==='alt' || h.rhy==='bal' ? HM_RHY[1] : HM_RHY[0]);
+// Treffer eines Musters zwischen den Steps a und e: f(step, länge, stärke)
+function hmRhyRun(P,a,e,f){
+  if(P==='hold') return f(a,e-a,.85);
+  for(let b=Math.floor(a/16)*16;b<e;b+=16) P.forEach(([s,l,v])=>{ if(b+s>=a && b+s<e) f(b+s,Math.min(l,e-b-s),v); });
+}

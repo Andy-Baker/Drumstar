@@ -298,6 +298,14 @@
   #hmModes{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
   #hmModes button{min-height:38px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:var(--panel-inset);color:var(--dim);font:700 12px 'Rajdhani',sans-serif;cursor:pointer}
   #hmModes button.on{background:rgba(63,169,255,.2);color:var(--blue-2);border-color:rgba(63,169,255,.5)}
+  #hmRhyG{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+  #hmRhyG button{min-width:0;min-height:44px;padding:8px 9px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:var(--panel-inset);color:var(--dim);font:700 13px 'Rajdhani',sans-serif;text-align:left;cursor:pointer}
+  #hmRhyG button.on{background:rgba(63,169,255,.2);color:var(--blue-2);border-color:rgba(63,169,255,.55)}
+  .hm-mini{display:grid;grid-template-columns:repeat(16,1fr);grid-template-rows:9px;grid-auto-rows:6px;gap:2px 1px;margin-top:7px}
+  .hm-mini i{border-radius:2px;background:rgba(255,255,255,.07)} .hm-mini i:nth-child(4n+1){background:rgba(255,255,255,.14)}
+  #hmRhy i.c{background:var(--rc)} #hmRhy i.b{background:var(--blue)} #hmRhy i.k{opacity:.45}
+  #hmRhyL{display:flex;gap:12px;margin-top:7px;font:600 11px 'Rajdhani',sans-serif;color:var(--dim)}
+  #hmRhyL i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px} #hmRhyL em{margin-left:auto;font-style:normal}
   .hm-sub{border-top:1px solid rgba(255,255,255,.06);margin-top:12px}
   .hm-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   #hmPanel .am-seg{margin-bottom:0}

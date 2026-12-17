@@ -17,7 +17,7 @@ const hmChordName=c=>NOTE_NAMES[c.root]+(c.type==='madd9'?'m(add9)':c.type);
 const hmTrName=tr=>{ const n=prName(tr); return n[0]+n.slice(1).toLowerCase(); };
 function hmPcOf(tr){ return hmMod(9+(tr.rootNote||0),12); } // Tonklasse von n=0 dieser Spur
 let harmony={key:{root:9,scale:'minor'},chords:[],seq:null}, hmOpen=false, hmMoreOpen=false, hmSelIdx=-1, hmSheetSnap=false;
-function hmDefaultTrack(tr){ const I=trInst(tr)||{}; return {mode:'off', seed:1+Math.floor(Math.random()*1e6), fill:false,
+function hmDefaultTrack(tr){ const I=trInst(tr)||{}; return {mode:'off', rhy:'hold', seed:1+Math.floor(Math.random()*1e6), fill:false,
   arp:{style:I.arpStyle||'classic', dir:'up', rate:1, oct:2, dens:75}, bass:{bstyle:I.bass||'hold', lage:0}}; }
 function hmEnsure(tr){ if(!tr.harm) tr.harm=hmDefaultTrack(tr); return tr.harm; }
 function hmOn(tr){ return !!(tr && tr.type==='arp' && tr.harm && tr.harm.mode!=='off'); }
@@ -26,7 +26,7 @@ function hmModesFor(tr){ return isPoly(tr) ? HM_MODES : HM_MODES.filter(m=>m.id!
 function hmSanTrack(tr,h){
   const d=hmDefaultTrack(tr); if(!h || typeof h!=='object') return d;
   const ok=(v,list,def)=>list.indexOf(v)>=0?v:def, a=h.arp||{}, b=h.bass||{};
-  return {mode:ok(h.mode,hmModesFor(tr).map(m=>m.id),'off'), seed:Number.isFinite(h.seed)?h.seed:d.seed, fill:!!h.fill,
+  return {mode:ok(h.mode,hmModesFor(tr).map(m=>m.id),'off'), rhy:ok(h.rhy,HM_RHY.map(r=>r.id),'hold'), seed:Number.isFinite(h.seed)?h.seed:d.seed, fill:!!h.fill,
     arp:{style:ok(a.style,['cosmic','classic','flow'],d.arp.style), dir:ok(a.dir,['up','down','updown','rand'],'up'), rate:ok(a.rate,[1,2],1), oct:ok(a.oct,[1,2,3],2), dens:ok(a.dens,[55,75,92,100],75)},
     bass:{bstyle:ok(b.bstyle,['hold','off','roll','pulse'],d.bass.bstyle), lage:ok(b.lage,[0,12],0)}};
 }
@@ -100,8 +100,11 @@ function hmGen(tr){
   if(!has) return out;
   hmVoiced(tr).forEach(v=>{
     const c=v.c, len=Math.min(c.len,L-c.step);
-    if(h.mode==='chord' || h.mode==='chordbass') v.notes.forEach(n=>put(c.step,n,len,'n'));
-    if(h.mode==='chordbass') put(c.step,v.root-12,len,'n');
+    if(h.mode==='chord' || h.mode==='chordbass'){ // Rhythmus (#110)
+      const r=hmRhyOf(h), hit=(s,n,l,x)=>out.push({s, n, l:Math.max(1,l), v:x, a:x>=1, sl:false, h:1});
+      hmRhyRun(r.c,c.step,c.step+len,(s,l,x)=>v.notes.forEach(n=>hit(s,n,l,x)));
+      if(h.mode==='chordbass') hmRhyRun(r.b,c.step,c.step+len,(s,l,x)=>hit(s,v.root-12,l,x));
+    }
     if(h.mode==='root'){
       const b=h.bass, rb=v.root+b.lage;
       if(b.bstyle==='hold'){ put(c.step,rb,len,'n'); return; }
@@ -162,6 +165,10 @@ function hmRender(){
   $id('hmModeLab').textContent='Spielweise · '+hmTrName(tr);
   const mb=$id('hmModes'); mb.innerHTML='';
   hmModesFor(tr).forEach(m=>{ const b=document.createElement('button'); b.type='button'; b.textContent=m.n; if(h.mode===m.id) b.className='on'; b.onclick=()=>hmSetMode(tr,m.id); mb.appendChild(b); });
+  const poly=h.mode==='chord' || h.mode==='chordbass'; $id('hmRhy').style.display=poly?'':'none';
+  if(poly){ const bass=h.mode==='chordbass', cur=hmRhyOf(h); $id('hmRhy').style.setProperty('--rc',tr.color);
+    $id('hmRhyG').innerHTML=hmRhyFor(h.mode).map(r=>'<button type="button" data-r="'+r.id+'"'+(r===cur?' class="on"':'')+'>'+r.n+hmRhyMini(r,bass)+'</button>').join('');
+    $id('hmRhyL').innerHTML='<span><i class="c"></i>Akkord</span>'+(bass?'<span><i class="b"></i>Bass</span>':'')+'<em>'+cur.t+'</em>'; }
   $id('hmArp').style.display=h.mode==='arp'?'':'none';
   $id('hmBass').style.display=h.mode==='root'?'':'none';
   $id('hmActs').style.display=(h.mode==='arp' || (h.mode==='root' && h.bass.bstyle!=='hold'))?'':'none';
@@ -176,6 +183,12 @@ function hmRender(){
   $id('hmHint').textContent=hint[h.mode];
   hmRenderLane();
 }
+// Bild eines Musters: 16 Steps, oben Akkord, unten Bass; heller = Anschlag, blasser = klingt noch
+function hmRhyMini(r,bass){
+  const line=(P,k)=>{ const a=new Array(16).fill(''); hmRhyRun(P,0,16,(s,l)=>{ for(let i=0;i<l;i++) a[s+i]=k+(i?' k':''); }); return a.map(x=>'<i class="'+x+'"></i>').join(''); };
+  return '<span class="hm-mini" aria-hidden="true">'+line(r.c,'c')+(bass?line(r.b,'b'):'')+'</span>';
+}
+$id('hmRhyG').addEventListener('click',e=>{ const b=e.target.closest('button'), tr=TRACKS[activeTrackIdx], h=hmEnsure(tr); if(!b || hmRhyOf(h).id===b.dataset.r) return; taSnapshot(); h.rhy=b.dataset.r; hmAfterChange(); });
 function hmRenderLane(){
   const lane=$id('hmLane'), L=PATTERN_LENGTH; lane.innerHTML='';
   const add=(st,len,c)=>{ const d=document.createElement('button'); d.type='button'; d.className='hm-cell'+(c?'':' empty'); d.style.flex=len+' 1 0';
