@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Drumstar Vox-Labor</title>
+<style>
+:root{--bg:#0f1216;--card:#181c22;--line:#262b33;--txt:#e8ecf2;--dim:#8a93a0;--acc:#3d8bff;--vox:#ff5c8a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px calc(32px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:baseline;gap:10px;margin:4px 2px 20px}
+header h1{margin:0;font-size:20px;letter-spacing:.06em}
+header h1 b{color:var(--vox)}
+.tag{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:99px;padding:2px 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 10px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+textarea{width:100%;background:#0f1216;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:16px/1.4 ui-monospace,Menlo,Consolas,monospace;resize:vertical}
+textarea:focus{outline:none;border-color:var(--acc)}
+.hint{font-size:12px;color:var(--dim);margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{background:#0f1216;color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{border-color:var(--acc);color:#fff;background:rgba(61,139,255,.15)}
+canvas{width:100%;height:170px;display:block;background:#0f1216;border-radius:10px}
+#syl{font:13px ui-monospace,Menlo,monospace;color:var(--vox);margin-top:10px;word-break:break-word}
+#info{font-size:12px;color:var(--dim);margin-top:6px}
+#info .warn{color:#ffb347}
+.transport{display:flex;gap:10px;align-items:center}
+.play{flex:1;height:52px;border-radius:14px;border:0;background:var(--acc);color:#fff;font:600 16px system-ui;cursor:pointer}
+.play.on{background:var(--vox)}
+.play:disabled{opacity:.5}
+.btn{height:52px;padding:0 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--txt);font:inherit;cursor:pointer}
+.btn.on{border-color:var(--acc);color:var(--acc)}
+#status{font-size:12px;color:var(--dim);min-height:18px;margin:8px 2px 16px}
+.seg{display:flex;background:#0f1216;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;color:var(--dim);font:inherit;font-size:13px;padding:9px 0;border-radius:8px;cursor:pointer}
+.seg button.on{background:var(--acc);color:#fff}
+.sl{display:grid;grid-template-columns:110px 1fr 64px;align-items:center;gap:10px;margin:10px 0;font-size:13px}
+.sl span{color:var(--dim)}
+.sl output{text-align:right;font-variant-numeric:tabular-nums}
+.sl.off{display:none}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+.bar{height:6px;background:#0f1216;border-radius:3px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--vox);transition:width .2s}
+#mdl{font-size:13px;color:var(--dim)}
+#mdl b{color:var(--txt);font-weight:600}
+summary{cursor:pointer;color:var(--dim);font-size:13px}
+details li{font-size:13px;color:var(--dim)}
+code{color:var(--txt)}
+</style>
+</head>
+<body>
+<main>
+<header><h1>DRUMSTAR · <b>VOX</b></h1><span class="tag">Labor</span></header>
+
+<section class="card">
+  <h2>Engine</h2>
+  <div class="seg" id="eng"><button data-e="voc">Vocoder</button><button data-e="fmt">Formant</button></div>
+  <div id="mdlBox">
+    <div class="row"><div id="mdl">Stimme <b>Thorsten</b> (Piper, CC0) · 63 MB, einmalig</div><button class="chip" id="mdlBtn">Laden</button></div>
+    <div class="bar"><i id="mdlBar"></i></div>
+  </div>
+  <div class="hint" id="engHint"></div>
+</section>
+
+<section class="card">
+  <h2>Text</h2>
+  <textarea id="text" rows="2"></textarea>
+  <div class="hint">Bindestrich setzt Silbengrenzen selbst: <code>Ro-bo-ter</code></div>
+</section>
+
+<section class="card">
+  <h2>Melodie</h2>
+  <textarea id="mel" rows="2" spellcheck="false"></textarea>
+  <div class="hint"><code>C4 Eb4 F#3</code> · <code>:4</code> = Länge in 16teln (Standard 2) · <code>-</code> Pause · <code>~</code> vor Note = Silbe halten</div>
+  <div class="chips" id="songs"></div>
+</section>
+
+<section class="card">
+  <canvas id="cv"></canvas>
+  <div id="syl"></div>
+  <div id="info"></div>
+</section>
+
+<div class="transport">
+  <button class="play" id="play">▶ Abspielen</button>
+  <button class="btn on" id="loop">Loop</button>
+  <button class="btn" id="wav">WAV</button>
+</div>
+<div id="status"></div>
+
+<section class="card">
+  <h2>Stimme</h2>
+  <div class="chips" id="voices" style="margin:0 0 14px"></div>
+  <div class="seg" id="wave">
+    <button data-w="saw">Saw</button><button data-w="square">Square</button><button data-w="pulse">Puls</button><button data-w="glottal">Kehle</button>
+  </div>
+  <div class="row"><span style="font-size:13px;color:var(--dim)">Unison (3 Stimmen)</span><button class="chip" id="uni">aus</button></div>
+  <div id="sliders"></div>
+</section>
+
+<section class="card">
+  <details>
+    <summary>Wie es funktioniert</summary>
+    <ul>
+      <li>Text → deutsche Laute (eigene Regeln, kein eSpeak) → Silben → je Silbe eine Note.</li>
+      <li><b>Vocoder:</b> Thorsten (neuronale Sprachausgabe, läuft im Browser) spricht jede Silbe. Daraus wird die Klangfarbe in Bändern gemessen, der Vokal auf die Notenlänge gedehnt (Konsonanten bleiben kurz) und auf einen Synth-Träger in der Melodie gelegt. Stimmlose Laute (s, sch, t, k) bekommen Rauschen statt Synth.</li>
+      <li><b>Formant:</b> reine Synthese ohne Download, nach Kraftwerk-Art.</li>
+      <li>Alles wird offline gerechnet → WAV für den Sampler.</li>
+    </ul>
+  </details>
+</section>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+<script>
+// ============ ENGINE START (ohne DOM) ============
+// ---------- Text → Laute → Silben ----------
+const VOWELS={a:[730,1090,2440,3400],e:[390,2300,2800,3500],E:[550,1800,2500,3500],i:[270,2290,3010,3700],
+  o:[450,800,2830,3500],O:[570,840,2410,3400],u:[300,870,2240,3300],y:[270,1800,2200,3300],
+  '2':[400,1500,2300,3300],'@':[500,1500,2500,3400],'6':[620,1250,2500,3400]};
+const DIPH={aI:['a','i'],aU:['a','u'],OY:['O','y']};
+const vBase=p=>p.replace(/[+-]$/,'');
+const isVow=p=>!!p&&(vBase(p) in VOWELS||vBase(p) in DIPH);
+const ONSETS=new Set(['Sp','St','Sv','Sl','Sm','Sn','Sr','Str','Spr','pl','bl','kl','gl','fl','pr','br','tr','dr','kr','gr','fr','kv','ts','pf']);
+const LBL={S:'sch',x:'ch',N:'ng',E:'ä','2':'ö',y:'ü','@':'e','6':'er',aI:'ei',aU:'au',OY:'eu',v:'w'};
+const isVl=c=>'aeiouyäöü'.includes(c);
+
+function g2p(word){
+  const w=word.toLowerCase().replace(/[^a-zäöüß]/g,'');const out=[];let i=0;
+  const mark=f=>{for(let k=out.length-1;k>=0;k--){if(isVow(out[k])){if(!/[+-]$/.test(out[k])&&!DIPH[out[k]])out[k]+=f;return}}};
+  const two={ng:['N'],nk:['N','k'],ph:['f'],qu:['k','v'],th:['t'],pf:['p','f'],
+    ei:['aI'],ai:['aI'],ey:['aI'],ay:['aI'],au:['aU'],eu:['OY'],'äu':['OY'],ie:['i+'],ee:['e+'],aa:['a+'],oo:['o+']};
+  while(i<w.length){
+    const r=w.slice(i),prev=w[i-1];
+    if(r.startsWith('sch')){out.push('S');i+=3;continue}
+    if(i===0&&/^s[pt]/.test(r)){out.push('S',r[1]);i+=2;continue}
+    if(r.startsWith('ch')){out.push(i===0?'k':'x');i+=2;continue}
+    if(r.startsWith('ck')){mark('-');out.push('k');i+=2;continue}
+    if(r.startsWith('tz')){mark('-');out.push('t','s');i+=2;continue}
+    const d=two[r.slice(0,2)];if(d){out.push(...d);i+=2;continue}
+    const c=w[i];
+    if(isVl(c)){out.push({a:'a',e:'e',i:'i',o:'o',u:'u',y:'y','ä':'E','ö':'2','ü':'y'}[c]);i++;continue}
+    if(c===prev){mark('-');i++;continue}
+    if(c==='h'){if(i===0||!isVl(prev))out.push('h');else mark('+');i++;continue}
+    const m={b:'b',c:'k',d:'d',f:'f',g:'g',j:'j',k:'k',l:'l',m:'m',n:'n',p:'p',r:'r',s:'s',t:'t',v:'f',w:'v',x:['k','s'],z:['t','s'],'ß':'s'}[c];
+    if(m)Array.isArray(m)?out.push(...m):out.push(m);i++;
+  }
+  const dev={b:'p',d:'t',g:'k',v:'f'},L=out.length-1;
+  if(dev[out[L]])out[L]=dev[out[L]];
+  if(w.endsWith('ig')&&L>0)out[L]='x';
+  return out;
+}
+function syllabify(ph){
+  const vi=[];ph.forEach((p,i)=>{if(isVow(p))vi.push(i)});
+  if(!vi.length)return ph.length?[{onset:ph,nucleus:null,coda:[]}]:[];
+  const syl=[];let start=0;
+  vi.forEach((v,k)=>{
+    let end=ph.length;
+    if(k+1<vi.length){
+      const next=vi[k+1],cons=ph.slice(v+1,next);
+      let toNext=cons.length<=1?cons.length:(cons.length>=3&&ONSETS.has(cons.slice(-3).join('')))?3:ONSETS.has(cons.slice(-2).join(''))?2:1;
+      if(toNext>0&&cons[cons.length-toNext]==='N')toNext--;
+      end=next-toNext;
+    }
+    syl.push({onset:ph.slice(start,v),nucleus:ph[v],coda:ph.slice(v+1,end)});start=end;
+  });
+  return syl;
+}
+function textToSyllables(text){
+  const res=[];
+  text.split(/\s+/).filter(Boolean).forEach(word=>{
+    const s=[];word.split('-').filter(Boolean).forEach(p=>s.push(...syllabify(g2p(p))));
+    s.forEach((x,i)=>{
+      x.wi=i;x.wn=s.length;
+      if(i>0&&vBase(x.nucleus||'')==='e'){
+        if(i===s.length-1&&x.coda[0]==='r'){x.nucleus='6';x.coda=x.coda.slice(1)}else x.nucleus='@';}
+    });
+    res.push(...s);
+  });
+  return res;
+}
+const sylLabel=s=>[...s.onset,s.nucleus?vBase(s.nucleus):'',...s.coda].map(p=>LBL[p]??p).join('');
+
+// Silbe → IPA (Piper/eSpeak-Zeichen)
+const IPA_LONG={a:'aː',e:'eː',i:'iː',o:'oː',u:'uː',y:'yː','2':'øː',E:'ɛː'};
+const IPA_SHORT={a:'a',e:'ɛ',i:'ɪ',o:'ɔ',u:'ʊ',y:'ʏ','2':'œ',E:'ɛ'};
+const IPA_OTHER={'@':'ə','6':'ɐ',aI:'aɪ',aU:'aʊ',OY:'ɔø'};
+const FRONT=new Set(['i','e','E','y','2','aI','OY']);
+function sylIPA(s){
+  const out=[];const nb=s.nucleus?vBase(s.nucleus):null;
+  const cons=(p,pos,i,arr)=>{
+    if(p==='S')return'ʃ';if(p==='N')return'ŋ';if(p==='j')return'j';
+    if(p==='x'){const prev=pos==='coda'?(i>0?arr[i-1]:nb):(i>0?arr[i-1]:null);return(prev&&(FRONT.has(prev)||'lnr'.includes(prev)))||!prev?'ç':'x'}
+    if(p==='r')return pos==='coda'&&i===0&&nb&&nb!=='@'&&nb!=='6'?'ɐ':'ʁ';
+    if(p==='s'&&pos==='onset'&&arr.length===1&&nb)return'z';
+    return p;
+  };
+  s.onset.forEach((p,i,a)=>out.push(cons(p,'onset',i,a)));
+  if(nb){
+    out.push('ˈ');
+    if(IPA_OTHER[nb])out.push(IPA_OTHER[nb]);
+    else{
+      const f=s.nucleus.slice(-1);
+      let long=f==='+'?true:f==='-'?false:null;
+      if(long===null){
+        const cc=s.coda.length;
+        long=cc===0?true:cc>=2?false:(s.coda[0]==='r');
+      }
+      out.push((long?IPA_LONG:IPA_SHORT)[nb]);
+    }
+  }
+  s.coda.forEach((p,i,a)=>out.push(cons(p,'coda',i,a)));
+  return out.join('');
+}
+
+// ---------- Melodie ----------
+function parseMelody(str,tr){
+  const ev=[];let bad=0;
+  str.trim().split(/\s+/).filter(Boolean).forEach(tok=>{
+    let hold=false;if(tok[0]==='~'){hold=true;tok=tok.slice(1)}
+    let len=2;const m1=tok.match(/:(\d+(?:\.\d+)?)$/);if(m1){len=parseFloat(m1[1]);tok=tok.slice(0,m1.index)}
+    if(tok==='-'){ev.push({rest:1,len});return}
+    const m=tok.match(/^([A-Ga-g])([#b]?)(-?\d)$/);
+    if(!m){bad++;return}
+    const base={c:0,d:2,e:4,f:5,g:7,a:9,b:11}[m[1].toLowerCase()];
+    ev.push({midi:(+m[3]+1)*12+base+(m[2]==='#'?1:m[2]==='b'?-1:0)+tr,len,hold});
+  });
+  return {ev,bad};
+}
+function buildPlan(syls,ev,bpm){
+  const sd=60/bpm/4;let t=0,k=0,cur=null;const groups=[];
+  ev.forEach(e=>{
+    const d=e.len*sd;
+    if(e.rest){cur=null;t+=d;return}
+    const n={t,d,midi:e.midi};
+    if(e.hold&&cur)cur.notes.push(n);
+    else{const s=syls.length?syls[k%syls.length]:{onset:[],nucleus:'a+',coda:[]};k++;cur={syl:s,notes:[n]};groups.push(cur)}
+    t+=d;
+  });
+  return {groups,total:t,used:k,bpm};
+}
+const f0=m=>440*2**((m-69)/12);
+
+// ---------- FFT ----------
+const FFTC={};
+function fftTab(N){
+  if(FFTC[N])return FFTC[N];
+  const rev=new Uint32Array(N),bits=Math.log2(N);
+  for(let i=0;i<N;i++){let r=0;for(let b=0;b<bits;b++)r|=((i>>b)&1)<<(bits-1-b);rev[i]=r}
+  const cs=new Float64Array(N/2),sn=new Float64Array(N/2);
+  for(let i=0;i<N/2;i++){cs[i]=Math.cos(2*Math.PI*i/N);sn[i]=-Math.sin(2*Math.PI*i/N)}
+  const win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+  return FFTC[N]={rev,cs,sn,win};
+}
+function fft(re,im,N,inv){
+  const{rev,cs,sn}=fftTab(N);
+  for(let i=0;i<N;i++){const j=rev[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let size=2;size<=N;size<<=1){
+    const h=size>>1,st=N/size;
+    for(let i=0;i<N;i+=size)for(let j=0;j<h;j++){
+      const wr=cs[j*st],wi=inv?-sn[j*st]:sn[j*st],a=i+j,b=a+h;
+      const tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;
+      re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti;
+    }
+  }
+}
+// Log-Bänder 100 Hz … 9 kHz, Dreiecke (Summe = 1)
+const BAND_LO=100,BAND_HI=9000;
+function bandMap(nb,df,B,shift){
+  const lo=new Int16Array(nb),t=new Float32Array(nb),L=Math.log(BAND_HI/BAND_LO);
+  for(let k=0;k<nb;k++){
+    const f=k*df/shift;
+    if(f<=BAND_LO){lo[k]=0;t[k]=0}
+    else if(f>=BAND_HI){lo[k]=B-2;t[k]=1}
+    else{const x=Math.log(f/BAND_LO)/L*(B-1);let l=Math.floor(x);if(l>B-2)l=B-2;lo[k]=l;t[k]=x-l}
+  }
+  return {lo,t};
+}
+
+// ---------- Analyse einer gesprochenen Silbe (22,05 kHz) ----------
+const AN_N=1024,AN_H=256;
+function analyzeSyl(x,sr,B){
+  const N=AN_N,H=AN_H,nb=N/2+1,df=sr/N,{win}=fftTab(N),bm=bandMap(nb,df,B,1);
+  const pad=new Float32Array(x.length+N);pad.set(x,N/2);
+  const nF=Math.max(1,Math.floor((pad.length-N)/H)+1);
+  const env=new Float32Array(nF*B),u=new Float32Array(nF),tot=new Float32Array(nF),low=new Float32Array(nF);
+  const re=new Float64Array(N),im=new Float64Array(N),E=new Float64Array(B),W=new Float64Array(B);
+  const kHi=Math.round(4000/df),kL0=Math.round(150/df),kL1=Math.round(1200/df);
+  for(let f=0;f<nF;f++){
+    const o=f*H;for(let i=0;i<N;i++){re[i]=pad[o+i]*win[i];im[i]=0}
+    fft(re,im,N,false);E.fill(0);W.fill(0);let all=0,hi=0,lw=0;
+    for(let k=0;k<nb;k++){
+      const p=re[k]*re[k]+im[k]*im[k],l=bm.lo[k],t=bm.t[k];
+      E[l]+=(1-t)*p;W[l]+=1-t;E[l+1]+=t*p;W[l+1]+=t;all+=p;if(k>=kHi)hi+=p;if(k>=kL0&&k<=kL1)lw+=p;
+    }
+    for(let b=0;b<B;b++)env[f*B+b]=Math.sqrt(E[b]/Math.max(W[b],1e-9));
+    tot[f]=all;low[f]=lw;u[f]=Math.min(1,Math.max(0,(hi/(all+1e-12)-.3)/.4));
+  }
+  // Stille an den Rändern weg (−40 dB)
+  let mx=0;for(let f=0;f<nF;f++)mx=Math.max(mx,tot[f]);
+  let a=0,b=nF-1;while(a<b&&tot[a]<mx*1e-4)a++;while(b>a&&tot[b]<mx*1e-4)b--;
+  const n=b-a+1;
+  const e2=env.slice(a*B,(b+1)*B),u2=u.slice(a,b+1),l2=low.slice(a,b+1);
+  // Vokalkern: lautester tiefer Bereich, stimmhaft
+  let m=0;for(let f=1;f<n;f++)if(l2[f]>l2[m])m=f;
+  let cs=m,ce=m;const thr=l2[m]*.25;
+  while(cs>0&&l2[cs-1]>thr&&u2[cs-1]<.6)cs--;
+  while(ce<n-1&&l2[ce+1]>thr&&u2[ce+1]<.6)ce++;
+  // Lautstärke auf den Kern normieren
+  let ref=0;for(let f=cs;f<=ce;f++){let s=0;for(let q=0;q<B;q++)s+=e2[f*B+q]**2;ref=Math.max(ref,Math.sqrt(s/B))}
+  if(ref>0)for(let i=0;i<e2.length;i++)e2[i]/=ref;
+  // Konsonanten nie lauter als 70 % des Vokals (sonst klingt es nach Hi-Hat)
+  for(let f=0;f<n;f++){if(f>=cs&&f<=ce)continue;let q2=0;for(let q=0;q<B;q++)q2+=e2[f*B+q]**2;const r=Math.sqrt(q2/B);
+    if(r>.7)for(let q=0;q<B;q++)e2[f*B+q]*=.7/r}
+  return {B,n,env:e2,u:u2,cs,cl:ce-cs+1};
+}
+
+// Quell-Frame (gebrochen) für Ziel-Frame j einer Notengruppe mit T Frames
+function warpMap(A,T,hasV){
+  const on=hasV?A.cs:A.n,cl=hasV?A.cl:0,co=A.n-on-cl;
+  let kOn=on>0?Math.min(1,.4*T/on):1,kCo=co>0?Math.min(1,.3*T/co):1;
+  let onT=Math.round(on*kOn),coT=Math.round(co*kCo),vT=T-onT-coT;
+  if(vT<1&&cl>0){const s=(T-1)/Math.max(1,onT+coT);onT=Math.floor(onT*s);coT=Math.floor(coT*s);vT=T-onT-coT;kOn=onT/Math.max(1,on);kCo=coT/Math.max(1,co)}
+  const map=new Float32Array(T);
+  // Vokal: Einschwingen + Ausklang 1:1, Mitte gedehnt
+  const ea=Math.floor(cl*.25),eb=Math.ceil(cl*.75),ex=cl-eb;
+  for(let j=0;j<T;j++){
+    let s;
+    if(j<onT)s=onT>0?j*(on/onT):0;
+    else if(j<onT+vT){
+      const v=j-onT;
+      if(vT<=cl)s=A.cs+(vT>1?v*(cl-1)/(vT-1):0);
+      else if(v<ea)s=A.cs+v;
+      else if(v>=vT-ex)s=A.cs+eb+(v-(vT-ex));
+      else{const mid=vT-ea-ex;s=A.cs+ea+(mid>1?(v-ea)*((eb-ea)-1)/(mid-1):0)}
+    }
+    else{const c=j-onT-vT;s=on+cl+(coT>0?c*(co/coT):0)}
+    map[j]=Math.min(A.n-1,Math.max(0,s));
+  }
+  return map;
+}
+
+// ---------- Vocoder-Synthese (44,1 kHz) ----------
+const SY_N=2048,SY_H=512,SY_SR=44100;
+function polyBlep(t,dt){if(t<dt){t/=dt;return t+t-t*t-1}if(t>1-dt){t=(t-1)/dt;return t*t+t+t+1}return 0}
+function makeCarrier(plan,P,len){
+  const sr=SY_SR,fr=new Float32Array(len);
+  // Tonhöhenverlauf
+  let cur=f0(plan.groups[0].notes[0].midi),idx=0;
+  const notes=plan.groups.flatMap(g=>g.notes);
+  const a=P.glide>0?1-Math.exp(-1/(P.glide/3000*sr)):1;
+  for(let i=0;i<len;i++){
+    const t=i/sr;while(idx+1<notes.length&&notes[idx+1].t<=t)idx++;
+    const tgt=f0(notes[idx].midi);cur+=(tgt-cur)*a;
+    const vib=P.vibDepth>0?Math.sin(2*Math.PI*P.vibRate*t)*P.vibDepth*Math.min(1,Math.max(0,(t-notes[idx].t)/.25)):0;
+    fr[i]=cur*2**(vib/1200);
+  }
+  const det=P.unison?[-11,0,11]:[0],out=new Float32Array(len);
+  det.forEach((dc,vi)=>{
+    const m=2**(dc/1200);let ph=vi*.31,ph2=ph+.25,lp=0;
+    for(let i=0;i<len;i++){
+      const dt=fr[i]*m/sr;let s;
+      if(P.wave==='saw')s=2*ph-1-polyBlep(ph,dt);
+      else if(P.wave==='square'){let p2=(ph+.5)%1;s=(2*ph-1-polyBlep(ph,dt))-(2*p2-1-polyBlep(p2,dt))}
+      else if(P.wave==='pulse'){let p2=(ph+.75)%1;s=(2*ph-1-polyBlep(ph,dt))-(2*p2-1-polyBlep(p2,dt))}
+      else{const sw=2*ph-1-polyBlep(ph,dt);lp+=.12*(sw-lp);s=lp*3}
+      out[i]+=s/Math.sqrt(det.length);ph+=dt;if(ph>=1)ph-=1;
+    }
+  });
+  return out;
+}
+function vocode(plan,P,ana){
+  const B=P.bands,sr=SY_SR,N=SY_N,H=SY_H,nb=N/2+1,df=sr/N;
+  const len=Math.ceil(plan.total*sr)+N;
+  const F=Math.ceil(len/H)+1;
+  const envT=new Float32Array(F*B),uT=new Float32Array(F);
+  // Hüllkurven aller Silben auf die Zeitleiste legen
+  plan.groups.forEach(g=>{
+    const A=ana.get(g.key);if(!A)return;
+    const t0=g.notes[0].t,ln=g.notes[g.notes.length-1],t1=ln.t+ln.d;
+    const fs=Math.round(t0*sr/H),fe=Math.round(t1*sr/H),T=fe-fs;if(T<1)return;
+    const map=warpMap(A,T,!!g.syl.nucleus);
+    for(let j=0;j<T;j++){
+      const s=map[j],a=Math.floor(s),b=Math.min(A.n-1,a+1),w=s-a,f=fs+j;if(f>=F)break;
+      const fade=j>=T-2?(T-j)/3:j<1?.5:1;
+      for(let q=0;q<B;q++)envT[f*B+q]=((1-w)*A.env[a*B+q]+w*A.env[b*B+q])*fade;
+      uT[f]=(1-w)*A.u[a]+w*A.u[b];
+    }
+  });
+  const car=makeCarrier(plan,P,len);
+  const {win}=fftTab(N),bmC=bandMap(nb,df,B,1),bmO=bandMap(nb,df,B,P.formant);
+  const out=new Float32Array(len+N);
+  const re=new Float64Array(N),im=new Float64Array(N),Pc=new Float64Array(B),Wc=new Float64Array(B),gv=new Float64Array(B);
+  let seed=12345;const rnd=()=>(seed=(seed*1664525+1013904223)>>>0)/4294967296;
+  const roll=new Float32Array(nb);for(let k=0;k<nb;k++){const f=k*df;roll[k]=f>BAND_HI?Math.pow(BAND_HI/f,1.5):1}
+  const nG=P.cons,brt=P.breath;
+  for(let f=0;f<F;f++){
+    let any=0;for(let q=0;q<B;q++)any+=envT[f*B+q];
+    if(any<1e-6)continue;
+    const o=f*H-N/2;
+    for(let i=0;i<N;i++){const s=o+i;re[i]=(s>=0&&s<len?car[s]:0)*win[i];im[i]=0}
+    fft(re,im,N,false);
+    Pc.fill(0);Wc.fill(0);
+    for(let k=0;k<nb;k++){const p=re[k]*re[k]+im[k]*im[k],l=bmC.lo[k],t=bmC.t[k];Pc[l]+=(1-t)*p;Wc[l]+=1-t;Pc[l+1]+=t*p;Wc[l+1]+=t}
+    let mean=0;for(let q=0;q<B;q++){Pc[q]/=Math.max(Wc[q],1e-9);mean+=Pc[q]/B}
+    const fl=mean*1e-3+1e-12;
+    for(let q=0;q<B;q++)gv[q]=1/Math.sqrt(Pc[q]+fl);
+    const u=Math.min(1,uT[f]*nG+brt),v=1-Math.min(1,uT[f]);
+
+    for(let k=0;k<nb;k++){
+      const lc=bmC.lo[k],tc=bmC.t[k],lo=bmO.lo[k],to=bmO.t[k];
+      const e=((1-to)*envT[f*B+lo]+to*envT[f*B+lo+1])*roll[k];
+      const g=((1-tc)*gv[lc]+tc*gv[lc+1]);
+      const ph=rnd()*2*Math.PI;
+      const vr=re[k]*v,vi=im[k]*v;
+      re[k]=(vr*g+u*Math.cos(ph))*e;im[k]=(vi*g+u*Math.sin(ph))*e;
+      if(k>0&&k<N/2){re[N-k]=re[k];im[N-k]=-im[k]}
+    }
+    im[0]=0;im[N/2]=0;
+    fft(re,im,N,true);
+    for(let i=0;i<N;i++){const s=o+i;if(s>=0&&s<out.length)out[s]+=re[i]/N*win[i]/1.5}
+  }
+  return out.subarray(0,len);
+}
+// Nachbearbeitung: Lo-Fi, Delay, Pegel
+function postFx(x,P){
+  const sr=SY_SR,bits=P.crush>0?Math.round(12-9*P.crush):0;
+  let pk=0;for(let i=0;i<x.length;i++)pk=Math.max(pk,Math.abs(x[i]));
+  if(pk>0)for(let i=0;i<x.length;i++)x[i]/=pk;
+  if(bits){const st=2**(bits-1);for(let i=0;i<x.length;i++)x[i]=Math.round(x[i]*st)/st}
+  let y=x;
+  if(P.delay>.01){
+    const D=Math.round(Math.min(1.9,.75*60/P.bpm)*sr),tail=2*sr;
+    y=new Float32Array(x.length+tail);y.set(x);
+    const buf=new Float32Array(D);let w=0,lp=0;
+    for(let i=0;i<y.length;i++){
+      const d=buf[w];lp+=.35*(d-lp);
+      buf[w]=(i<x.length?x[i]:0)+lp*.38;w=(w+1)%D;
+      y[i]+=lp*P.delay;
+    }
+  }
+  pk=0;for(let i=0;i<y.length;i++)pk=Math.max(pk,Math.abs(y[i]));
+  if(pk>0){const k=.89/pk;for(let i=0;i<y.length;i++)y[i]*=k}
+  // Stille am Ende weg
+  let e=y.length;while(e>sr&&Math.abs(y[e-1])<1e-4)e--;
+  return y.subarray(0,e);
+}
+
+// ---------- Piper (Thorsten) ----------
+const PIPER_URL='https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx';
+const PIPER={cfg:null,sess:null,cache:new Map(),busy:null};
+async function piperFetch(url,onProg,size){
+  let c=null;try{c=await caches.open('drumstar-vox-v1')}catch(e){}
+  let r=c&&await c.match(url);
+  if(r){onProg&&onProg(1);return r.arrayBuffer()}
+  r=await fetch(url);if(!r.ok)throw new Error('Download '+r.status);
+  const total=+r.headers.get('content-length')||size;
+  const rd=r.body.getReader(),parts=[];let got=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;onProg&&onProg(Math.min(1,got/total))}
+  const blob=new Blob(parts);
+  if(c)try{await c.put(url,new Response(blob))}catch(e){}
+  return blob.arrayBuffer();
+}
+function piperLoad(onProg){
+  if(PIPER.busy)return PIPER.busy;
+  return PIPER.busy=(async()=>{
+    const js=await piperFetch(PIPER_URL+'.json',null,5000);
+    PIPER.cfg=JSON.parse(new TextDecoder().decode(js));
+    const buf=await piperFetch(PIPER_URL,onProg,63.2e6);
+    ort.env.wasm.numThreads=1;
+    PIPER.sess=await ort.InferenceSession.create(buf,{executionProviders:['wasm'],graphOptimizationLevel:'all'});
+    return true;
+  })().catch(e=>{PIPER.busy=null;throw e});
+}
+const IPA_FB={'ʁ':['ɾ','r'],'ɐ':['ə'],'ç':['x'],'ø':['ʏ','y'],'ː':[]};
+function piperIds(ipa){
+  const map=PIPER.cfg.phoneme_id_map,id=s=>map[s]?map[s][0]:null;
+  const ids=[id('^'),id('_')];
+  for(const ch of ipa){
+    let v=id(ch);
+    if(v==null)for(const f of IPA_FB[ch]||[]){v=id(f);if(v!=null)break}
+    if(v==null)continue;
+    ids.push(v,id('_'));
+  }
+  ids.push(id('$'));
+  return ids;
+}
+async function piperSay(ipa,lenScale){
+  const key=ipa+'|'+lenScale;
+  if(PIPER.cache.has(key))return PIPER.cache.get(key);
+  const ids=piperIds(ipa),s=PIPER.sess,inf=PIPER.cfg.inference||{};
+  const feeds={};
+  feeds[s.inputNames[0]]=new ort.Tensor('int64',BigInt64Array.from(ids.map(BigInt)),[1,ids.length]);
+  if(s.inputNames.includes('input_lengths'))feeds.input_lengths=new ort.Tensor('int64',BigInt64Array.from([BigInt(ids.length)]),[1]);
+  if(s.inputNames.includes('scales'))feeds.scales=new ort.Tensor('float32',Float32Array.from([inf.noise_scale??.667,lenScale,inf.noise_w??.8]),[3]);
+  if(s.inputNames.includes('sid'))feeds.sid=new ort.Tensor('int64',BigInt64Array.from([0n]),[1]);
+  const r=await s.run(feeds);
+  const audio=Float32Array.from(r[s.outputNames[0]].data);
+  PIPER.cache.set(key,audio);
+  return audio;
+}
+// Ganze Vocoder-Wiedergabe: Silben sprechen lassen, analysieren, singen
+async function renderVocoder(plan,P,onProg){
+  const sr=PIPER.cfg.audio?.sample_rate||22050,ana=new Map();
+  const uniq=[...new Set(plan.groups.map(g=>g.key=sylIPA(g.syl)))];
+  for(let i=0;i<uniq.length;i++){
+    onProg&&onProg(i,uniq.length);
+    const a=await piperSay(uniq[i],P.speak);
+    ana.set(uniq[i],analyzeSyl(a,sr,P.bands));
+  }
+  const y=postFx(vocode(plan,P,ana),P);
+  return {data:y,sr:SY_SR};
+}
+// ============ ENGINE END ============
+
+// ---------- Formant-Engine (Web Audio offline, ohne Download) ----------
+const CONS={
+  m:{k:'son',f:[250,1100,2300,3300],amp:.35},n:{k:'son',f:[250,1600,2600,3400],amp:.35},N:{k:'son',f:[250,2000,2700,3400],amp:.3},
+  l:{k:'son',f:[360,1300,2700,3400],amp:.45},r:{k:'son',f:[550,1300,2200,3300],amp:.35,buzz:.08,nf:1500},
+  j:{k:'son',f:[280,2200,3000,3600],amp:.4},v:{k:'son',f:[300,1400,2400,3300],amp:.3,buzz:.06,nf:4000},
+  f:{k:'fric',nf:5500,q:1.2,amp:.12},s:{k:'fric',nf:6500,q:2,amp:.2},S:{k:'fric',nf:2800,q:2,amp:.25},
+  x:{k:'fric',nf:2000,q:2.5,amp:.18},h:{k:'fric',nf:1500,q:.7,amp:.12},
+  p:{k:'plo',nf:900,q:1,amp:.2},t:{k:'plo',nf:4000,q:1.2,amp:.22},k:{k:'plo',nf:2200,q:1.5,amp:.22},
+  b:{k:'plo',nf:800,q:1,amp:.15,voiced:1},d:{k:'plo',nf:3500,q:1.2,amp:.16,voiced:1},g:{k:'plo',nf:2000,q:1.5,amp:.16,voiced:1}};
+const FQ=[5,10,14,16],FG=[1,.8,.45,.25];
+function setWave(o,w,ctx){
+  if(w==='saw'){o.type='sawtooth';return} if(w==='square'){o.type='square';return}
+  const N=64,re=new Float32Array(N),im=new Float32Array(N);
+  for(let n=1;n<N;n++){if(w==='pulse')re[n]=2/(n*Math.PI)*Math.sin(n*Math.PI*.25);else im[n]=1/Math.pow(n,1.6)}
+  o.setPeriodicWave(ctx.createPeriodicWave(re,im));
+}
+async function renderFormant(plan,P){
+  const sr=44100,ctx=new OfflineAudioContext(1,Math.ceil((plan.total+.4)*sr),sr);
+  const mix=ctx.createGain();mix.gain.value=3;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=90;mix.connect(hp);hp.connect(ctx.destination);
+  const pitch=ctx.createConstantSource();
+  const vib=ctx.createOscillator();vib.frequency.value=P.vibRate;const vibG=ctx.createGain();vibG.gain.value=P.vibDepth;vib.connect(vibG);
+  const src=ctx.createGain(),det=P.unison?[-11,0,11]:[0];
+  const oscs=det.map(dt=>{const o=ctx.createOscillator();setWave(o,P.wave,ctx);o.frequency.value=0;pitch.connect(o.frequency);
+    o.detune.value=dt;vibG.connect(o.detune);const g=ctx.createGain();g.gain.value=1/Math.sqrt(det.length);o.connect(g);g.connect(src);return o});
+  const vG=ctx.createGain();vG.gain.value=0;src.connect(vG);
+  const fm=FQ.map((q,i)=>{const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.Q.value=q;bp.frequency.value=500;
+    const g=ctx.createGain();g.gain.value=FG[i];vG.connect(bp);bp.connect(g);g.connect(mix);return bp});
+  const nb=ctx.createBuffer(1,sr*2,sr),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const ns=ctx.createBufferSource();ns.buffer=nb;ns.loop=true;
+  const nf=ctx.createBiquadFilter();nf.type='bandpass';nf.frequency.value=3000;const nG=ctx.createGain();nG.gain.value=0;ns.connect(nf);nf.connect(nG);nG.connect(mix);
+  const setF=(arr,t,tau)=>fm.forEach((bp,i)=>bp.frequency.setTargetAtTime(arr[i]*P.formant,t,tau));
+  const amp=(p,v,t,tau=.012)=>p.setTargetAtTime(v,t,tau);
+  const nfSet=(f,q,t)=>{nf.frequency.setTargetAtTime(f,t,.003);nf.Q.setTargetAtTime(q,t,.003)};
+  function consonant(p,t,d,nextV){
+    const c=CONS[p];if(!c)return;
+    if(c.k==='son'){setF(c.f,t,.012);amp(vG.gain,c.amp,t);if(c.nf)nfSet(c.nf,1,t);amp(nG.gain,(c.buzz||0)*P.cons,t)}
+    else if(c.k==='fric'){amp(vG.gain,0,t,.008);nfSet(c.nf,c.q,t);amp(nG.gain,c.amp*P.cons,t,.012)}
+    else{const cl=d*.65;amp(vG.gain,c.voiced?.1:0,t,.008);amp(nG.gain,0,t,.006);
+      if(nextV)setF(VOWELS[nextV],t+cl,.01);nfSet(c.nf,c.q,t+cl-.004);
+      nG.gain.setTargetAtTime(c.amp*P.cons,t+cl,.002);nG.gain.setTargetAtTime(0,t+cl+.008,.012)}
+  }
+  function vowel(n,t,tEnd){
+    amp(vG.gain,1,t,.015);nfSet(3000,.5,t);amp(nG.gain,P.breath,t);
+    if(DIPH[n]){const[a,b]=DIPH[n];setF(VOWELS[a],t,.015);const tm=t+(tEnd-t)*.45;setF(VOWELS[b],tm,Math.max(.01,(tEnd-tm)/3))}
+    else setF(VOWELS[n],t,.02);
+  }
+  const cdur=p=>{const c=CONS[p];return !c?.06:c.k==='plo'?.07:c.k==='fric'?.08:.07};
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  pitch.offset.setValueAtTime(f0(plan.groups[0].notes[0].midi),0);
+  vG.gain.setValueAtTime(0,0);nG.gain.setValueAtTime(0,0);
+  let first=true;
+  plan.groups.forEach(g=>{
+    const s=g.syl,nb2=s.nucleus?vBase(s.nucleus):null,t0=g.notes[0].t,ln=g.notes[g.notes.length-1],t1=ln.t+ln.d,D=t1-t0;
+    g.notes.forEach(n=>{const f=f0(n.midi);
+      if(P.glide>0&&!first)pitch.offset.setTargetAtTime(f,n.t,P.glide/3000);else pitch.offset.setValueAtTime(f,n.t);first=false});
+    const rel=Math.min(.04,D*.12);
+    let on=s.onset.map(cdur),co=s.coda.map(cdur);
+    const mOn=D*(nb2?.4:.5),mCo=D*(nb2?.3:.5);
+    if(sum(on)>mOn)on=on.map(x=>x*mOn/sum(on));
+    if(sum(co)>mCo)co=co.map(x=>x*mCo/sum(co));
+    let t=t0;
+    s.onset.forEach((p,i)=>{consonant(p,t,on[i],nb2&&!DIPH[nb2]?nb2:nb2?DIPH[nb2][0]:null);t+=on[i]});
+    const vEnd=t1-rel-sum(co);
+    if(nb2)vowel(nb2,t,vEnd);
+    let tc=Math.max(t,vEnd);
+    s.coda.forEach((p,i)=>{consonant(p,tc,co[i],null);tc+=co[i]});
+    amp(vG.gain,0,t1-rel,rel/3);amp(nG.gain,0,t1-rel,rel/3);
+  });
+  [pitch,vib,ns,...oscs].forEach(n=>n.start(0));
+  const out=await ctx.startRendering();
+  return {data:postFx(Float32Array.from(out.getChannelData(0)),P),sr};
+}
+
+// ---------- UI ----------
+const $=s=>document.querySelector(s);
+const SONGS=[
+  {n:'Computer',text:'Ich bin der Computer und ich singe nur für dich',mel:'A3 A3 A3 C4 A3 A3 G3 A3 A3 A3 C4 D4:4 C4:6'},
+  {n:'Tanzfläche',text:'Hän-de hoch, die Nacht ist jung, wir tan-zen bis zum Licht',mel:'E4 E4 G4:4 E4 D4 C4:4 - D4 E4 G4 A4 G4 E4:4 D4:6'},
+  {n:'Drumstar',text:'Drum-star spielt die gan-ze Nacht',mel:'C4 Eb4 F4 G4:3 ~Bb4 G4 F4:3 Eb4:6'},
+];
+const VOICES={
+  'Daft Punk':{wave:'saw',unison:true,bpm:118,transpose:0,formant:1.05,glide:35,vibDepth:0,cons:1,breath:0,delay:.25,crush:0,bands:28,speak:1.15},
+  'Kraftwerk':{wave:'square',unison:false,bpm:110,transpose:0,formant:.95,glide:0,vibDepth:0,cons:1,breath:0,delay:.12,crush:0,bands:16,speak:1.1},
+  'Roboter':{wave:'pulse',unison:false,bpm:105,transpose:0,formant:1,glide:0,vibDepth:0,cons:.9,breath:0,delay:.15,crush:.6,bands:12,speak:1.1},
+  'Klar':{wave:'glottal',unison:false,bpm:96,transpose:0,formant:1,glide:60,vibDepth:25,vibRate:5.5,cons:1,breath:.02,delay:.2,crush:0,bands:40,speak:1.2},
+};
+const SL=[
+  ['bpm','Tempo',60,180,1,118,v=>v+' BPM'],['transpose','Transponieren',-12,12,1,0,v=>(v>0?'+':'')+v+' HT'],
+  ['bands','Bänder',8,48,1,28,v=>v,'voc'],['speak','Sprechtempo',.8,1.8,.05,1.15,v=>'×'+(+v).toFixed(2),'voc'],
+  ['formant','Formant',.7,1.4,.01,1,v=>'×'+(+v).toFixed(2)],['glide','Glide',0,150,1,0,v=>v+' ms'],
+  ['vibDepth','Vibrato',0,60,1,0,v=>v+' ct'],['vibRate','Vibrato-Rate',2,8,.1,5.5,v=>(+v).toFixed(1)+' Hz'],
+  ['cons','Konsonanten',0,2,.05,1,v=>Math.round(v*100)+' %'],['breath','Atem',0,.1,.005,0,v=>Math.round(v*1000)+' %'],
+  ['delay','Delay',0,.6,.01,.15,v=>Math.round(v*100)+' %'],['crush','Lo-Fi',0,1,.05,0,v=>+v===0?'aus':Math.round(12-9*v)+' Bit'],
+];
+const state={eng:'voc',wave:'saw',unison:true,loop:true};
+$('#sliders').innerHTML=SL.map(([id,l,mi,ma,st,def,,only])=>`<label class="sl" data-only="${only||''}"><span>${l}</span><input type="range" id="${id}" min="${mi}" max="${ma}" step="${st}" value="${def}"><output id="${id}O"></output></label>`).join('');
+const params=()=>{const p={wave:state.wave,unison:state.unison};SL.forEach(([id])=>p[id]=parseFloat($('#'+id).value));return p};
+function syncUI(){
+  SL.forEach(([id,,,,,,f])=>$('#'+id+'O').textContent=f($('#'+id).value));
+  document.querySelectorAll('.sl').forEach(e=>e.classList.toggle('off',!!e.dataset.only&&e.dataset.only!==state.eng));
+  document.querySelectorAll('#wave button').forEach(b=>b.classList.toggle('on',b.dataset.w===state.wave));
+  document.querySelectorAll('#eng button').forEach(b=>b.classList.toggle('on',b.dataset.e===state.eng));
+  $('#mdlBox').style.display=state.eng==='voc'?'':'none';
+  $('#engHint').textContent=state.eng==='voc'?'':'Reine Synthese, sofort spielbar, robotischer.';
+  $('#uni').textContent=state.unison?'an':'aus';$('#uni').classList.toggle('on',state.unison);
+  $('#loop').classList.toggle('on',state.loop);
+  const ready=state.eng==='fmt'||!!PIPER.sess;
+  $('#play').disabled=!ready;$('#wav').disabled=!ready;
+}
+$('#songs').innerHTML=SONGS.map((s,i)=>`<button class="chip" data-i="${i}">${s.n}</button>`).join('');
+$('#voices').innerHTML=Object.keys(VOICES).map(k=>`<button class="chip" data-v="${k}">${k}</button>`).join('');
+$('#songs').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;$('#text').value=SONGS[i].text;$('#mel').value=SONGS[i].mel;
+  document.querySelectorAll('#songs .chip').forEach(c=>c.classList.toggle('on',c===e.target));changed()};
+$('#voices').onclick=e=>{const v=VOICES[e.target.dataset.v];if(!v)return;
+  Object.entries(v).forEach(([k,x])=>{if(k==='wave'||k==='unison')state[k]=x;else $('#'+k).value=x});
+  document.querySelectorAll('#voices .chip').forEach(c=>c.classList.toggle('on',c===e.target));changed()};
+$('#wave').onclick=e=>{if(!e.target.dataset.w)return;state.wave=e.target.dataset.w;changed()};
+$('#eng').onclick=e=>{if(!e.target.dataset.e)return;state.eng=e.target.dataset.e;stop();changed()};
+$('#uni').onclick=()=>{state.unison=!state.unison;changed()};
+$('#loop').onclick=()=>{state.loop=!state.loop;syncUI();if(playing)play()};
+['text','mel'].forEach(id=>$('#'+id).addEventListener('input',changed));
+$('#sliders').addEventListener('input',changed);
+$('#mdlBtn').onclick=loadModel;
+async function loadModel(){
+  $('#mdlBtn').disabled=true;$('#mdlBtn').textContent='Lädt …';
+  try{
+    await piperLoad(p=>{$('#mdlBar').style.width=Math.round(p*100)+'%';$('#mdlBtn').textContent=Math.round(p*100)+' %'});
+    $('#mdlBar').style.width='100%';$('#mdlBtn').textContent='Bereit';$('#mdl').innerHTML='Stimme <b>Thorsten</b> geladen';
+  }catch(e){$('#mdlBtn').disabled=false;$('#mdlBtn').textContent='Nochmal';$('#status').textContent='Laden fehlgeschlagen: '+e.message}
+  syncUI();
+}
+// Schon im Cache? Dann gleich laden.
+(async()=>{try{const c=await caches.open('drumstar-vox-v1');if(await c.match(PIPER_URL))loadModel()}catch(e){}})();
+
+let plan=null,ac=null,buf=null,src=null,dirty=true,playing=false,t0=0,raf=0,rt=0,rendering=null;
+function changed(){
+  syncUI();
+  const P=params(),syls=textToSyllables($('#text').value),{ev,bad}=parseMelody($('#mel').value,P.transpose);
+  plan=buildPlan(syls,ev,P.bpm);dirty=true;
+  $('#syl').textContent=syls.map(sylLabel).join(' · ');
+  const nn=plan.used,w=[];
+  if(bad)w.push(`${bad} Melodie-Token nicht erkannt`);
+  if(syls.length>nn)w.push(`${syls.length-nn} Silben passen nicht mehr auf die Melodie`);
+  if(syls.length&&syls.length<nn)w.push('Text wird wiederholt');
+  $('#info').innerHTML=`${syls.length} Silben · ${nn} Noten · ${plan.total.toFixed(1)} s`+(w.length?` · <span class="warn">${w.join(' · ')}</span>`:'');
+  draw();
+  if(playing){clearTimeout(rt);rt=setTimeout(play,350)}
+}
+function draw(ph){
+  const c=$('#cv'),dpr=devicePixelRatio||1,W=c.clientWidth,H=170;c.width=W*dpr;c.height=H*dpr;
+  const g=c.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,W,H);
+  if(!plan||!plan.groups.length)return;
+  const all=plan.groups.flatMap(gr=>gr.notes.map(n=>n.midi)),lo=Math.min(...all)-2,hi=Math.max(...all)+2,pad=10;
+  const X=t=>pad+t/plan.total*(W-2*pad),Y=m=>26+(hi-m)/Math.max(1,hi-lo)*(H-40);
+  g.strokeStyle='rgba(255,255,255,.06)';g.lineWidth=1;
+  for(let t=0;t<=plan.total+1e-6;t+=60/plan.bpm){g.beginPath();g.moveTo(X(t),8);g.lineTo(X(t),H-6);g.stroke()}
+  g.font='12px system-ui';
+  plan.groups.forEach(gr=>{
+    gr.notes.forEach((n,i)=>{const x0=X(n.t),w=Math.max(3,X(n.t+n.d)-x0-2),y=Y(n.midi);
+      g.fillStyle=i?'rgba(255,92,138,.5)':'#ff5c8a';g.beginPath();g.roundRect?g.roundRect(x0,y-5,w,10,3):g.rect(x0,y-5,w,10);g.fill()});
+    const n=gr.notes[0];g.fillStyle='#e8ecf2';g.fillText(sylLabel(gr.syl),X(n.t),Y(n.midi)-10);
+  });
+  if(ph!=null){g.strokeStyle='#3d8bff';g.lineWidth=2;g.beginPath();g.moveTo(X(ph),4);g.lineTo(X(ph),H-4);g.stroke()}
+}
+async function ensureBuf(){
+  if(!dirty&&buf)return buf;
+  const P=params(),st=$('#status'),t=performance.now();
+  st.textContent='Rechne …';
+  await new Promise(r=>setTimeout(r,20));
+  const r=state.eng==='voc'
+    ?await renderVocoder(plan,P,(i,n)=>{st.textContent=`Thorsten spricht Silbe ${i+1}/${n} …`})
+    :await renderFormant(plan,P);
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  buf=ac.createBuffer(1,r.data.length,r.sr);buf.copyToChannel(r.data,0);
+  dirty=false;st.textContent=`Gerechnet in ${((performance.now()-t)/1000).toFixed(1)} s`;
+  return buf;
+}
+function stopSrc(){if(src){src.onended=null;try{src.stop()}catch(e){}src.disconnect();src=null}}
+async function play(){
+  if(!plan||!plan.groups.length)return;
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  if(ac.state==='suspended')await ac.resume();
+  try{await ensureBuf()}catch(e){$('#status').textContent='Fehler: '+e.message;return}
+  stopSrc();
+  const s=ac.createBufferSource();s.buffer=buf;
+  if(state.loop){s.loop=true;s.loopStart=0;s.loopEnd=Math.min(plan.total,buf.duration)}
+  s.connect(ac.destination);t0=ac.currentTime+.03;s.start(t0);src=s;playing=true;
+  s.onended=()=>{if(src===s){src=null;stop()}};
+  $('#play').textContent='■ Stopp';$('#play').classList.add('on');
+  cancelAnimationFrame(raf);
+  const tick=()=>{if(!playing)return;let p=ac.currentTime-t0;if(state.loop)p%=plan.total;draw(Math.min(Math.max(p,0),plan.total));raf=requestAnimationFrame(tick)};tick();
+}
+function stop(){stopSrc();playing=false;cancelAnimationFrame(raf);$('#play').textContent='▶ Abspielen';$('#play').classList.remove('on');draw()}
+$('#play').onclick=()=>playing?stop():play();
+$('#wav').onclick=async()=>{
+  if(!plan||!plan.groups.length)return;
+  if(!ac)ac=new(window.AudioContext||window.webkitAudioContext)();
+  const b=await ensureBuf(),d=b.getChannelData(0),n=d.length,sr=b.sampleRate,ab=new ArrayBuffer(44+n*2),v=new DataView(ab);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+  ws(0,'RIFF');v.setUint32(4,36+n*2,true);ws(8,'WAVE');ws(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+  v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ws(36,'data');v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const s=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,s<0?s*32768:s*32767,true)}
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}));a.download='drumstar-vox.wav';
+  document.body.appendChild(a);a.click();a.remove();$('#status').textContent='WAV exportiert';
+};
+addEventListener('resize',()=>draw());
+$('#songs .chip').click();$('#voices .chip').click();
+</script>
+</body>
+</html>
