@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SYNTH · eigene Sounds speichern (#85)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu #85: eigene SYNTH-Sounds speichern. Echte App im Rahmen (klingt); synKlang und synPickOpen werden zur Laufzeit ergänzt.
+   Gespeichert wird im Mockup nur im Speicher (Neuladen = weg). */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#7ee35a;--chg:#c08bff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top,0px)) 10px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar .g{display:flex;align-items:center;gap:4px}
+#mbar button{height:30px;padding:0 8px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#02111f}
+#mbar .sp{flex:1}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:340px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:20px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0} .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#85</span>
+  <span class="g"><button data-v="cur">Aktuell</button><button data-v="a">A</button><button data-v="b">B</button><button data-v="c">C</button></span>
+  <button id="mkBtn" class="on">Markierung</button>
+  <span class="sp"></span>
+  <button id="exBtn">Öffnen</button>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Worum es geht</h3>
+  <p>Am SYNTH (Oxo, PICOH) einen verstellten Klang unter eigenem Namen speichern und später in jeder Spur wieder wählen. Zum Ausprobieren: Karte <b>Filter</b> öffnen, Helligkeit verstellen, dann speichern. Ein Beispiel „MEIN PAD“ liegt schon unter <b>Eigene</b>.</p>
+  <h3>Varianten (nur der Weg zum Speichern unterscheidet sich)</h3>
+  <ul>
+    <li><b>A · 5. Knopf</b>: In der Leiste ‹ › ▶ ↺ kommt ein Speichern-Symbol dazu (immer da, auch für ein unverändertes Preset = Favorit).</li>
+    <li><b>B · Zeile bei Änderungen</b>: Erst wenn Regler verstellt sind, erscheint unter der Leiste „3 geändert · Als eigenen Sound speichern“. Ohne Änderung bleibt alles wie heute.</li>
+    <li><b>C · in der Preset-Liste</b>: Kopf unverändert; ganz oben in der Liste unter „Eigene“ steht „Aktuellen Klang speichern“.</li>
+  </ul>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Speichern-Einstieg (A Knopf · B Zeile · C Listenzeile) → Name eingeben → Undo-Toast</li>
+    <li><span class="n">NEU</span> Preset-Liste: Gruppe <b>Eigene</b> ganz oben, je Sound ⋯ mit Umbenennen / Löschen (Rückgängig)</li>
+    <li><span class="c">GEÄNDERT</span> LCD-Feld zeigt den eigenen Namen und darunter „Eigener Sound · aus &lt;Preset&gt;“</li>
+    <li><span class="n">NEU</span> Eigenen Sound verstellt → Speichern fragt: „&lt;Name&gt; überschreiben“ oder „Als neuen Sound“</li>
+  </ul>
+  <h3>Unsichtbar (nicht im Mockup)</h3>
+  <ul>
+    <li>Ablage in der Bibliothek wie eigene Akkordfolgen, kommt mit ins Backup.</li>
+    <li>Ein Beat merkt sich den Klang vollständig (Preset + Abweichungen wie heute) → klingt auch geteilt oder nach Löschen des eigenen Sounds gleich.</li>
+    <li>Pegel des eigenen Sounds wird beim Speichern gemessen (im Hintergrund, ohne Ruckeln).</li>
+  </ul>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return;
+  let V='a', MARK=true;
+  const st=document.createElement('style');
+  st.textContent=`
+  body.mk-mark .mk-neu,body.mk-mark .mk-chg{position:relative;outline:2px dashed #7ee35a;outline-offset:3px;border-radius:9px}
+  body.mk-mark .mk-chg{outline-color:#c08bff}
+  body.mk-mark .mk-neu::after,body.mk-mark .mk-chg::after{content:'NEU';position:absolute;top:-10px;right:6px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#7ee35a;color:#0b1a05;z-index:4;pointer-events:none}
+  body.mk-mark .mk-chg::after{content:'GEÄNDERT';background:#c08bff;color:#1a0b2a}
+  .mk-save{display:flex;align-items:center;gap:10px;margin:2px 0 8px;padding:8px 10px 8px 14px;border:1px solid rgba(255,126,182,.35);border-radius:12px;background:rgba(255,126,182,.06)}
+  .mk-save span{flex:1;font:700 13px 'Rajdhani';letter-spacing:.06em;color:#ff7eb6;text-transform:uppercase}
+  .mk-save button{min-height:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);color:#8fd4ff;font:700 14px 'Rajdhani';display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+  .mk-save button svg{width:18px;height:18px}
+  body.mk-mark .sp-lcd .mk-neu{outline-offset:-3px} body.mk-mark .sp-lcd .mk-neu::after{top:3px;right:8px}
+  .sp-lcd .sp-r.mk-add{border-top:0;border-bottom:1px dashed rgba(63,169,255,.3)}
+  `;
+  document.head.appendChild(st);
+  const ic=d=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg>';
+  const I={save:ic('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'), more:ic('<circle cx="5" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="19" cy="12" r="1.6" fill="currentColor"/>'),
+    plus:ic('<path d="M12 5v14M5 12h14"/>')};
+  // Eigene Sounds (im Mockup nur im Speicher): {id, plug, name, base = Preset-Nummer, d = Abweichungen}
+  const OWN=[]; let nid=1;
+  const plugOf=tr=>synPlugKey(tr);
+  const same=(a,b)=>{ a=a||{}; b=b||{}; const ka=Object.keys(a), kb=Object.keys(b); return ka.length===kb.length && ka.every(k=>b[k]===a[k]); };
+  const ownOf=tr=>OWN.find(o=>o.plug===plugOf(tr) && o.base===synIdx(tr) && same(o.d,tr.synD));
+  let LAST=null;   // zuletzt gewählter eigener Sound dieser Spur (für „überschreiben“)
+  const baseOwn=tr=>LAST && LAST.tr===tr && OWN.includes(LAST.o) && LAST.o.base===synIdx(tr) ? LAST.o : null;
+  function freeName(){ let n=1; while(OWN.some(o=>o.name==='MEIN SOUND '+n)) n++; return 'MEIN SOUND '+n; }
+  function reopen(tr){ openKlang(tr,'sound'); }
+  function saveNew(tr){
+    rhNameSheet('Eigenen Sound speichern', freeName(), n=>{
+      const o={id:nid++, plug:plugOf(tr), name:n, base:synIdx(tr), d:Object.assign({},tr.synD)}; OWN.unshift(o); LAST={tr,o}; reopen(tr);
+      hmToast('„'+n+'“ gespeichert',true,()=>{ const i=OWN.indexOf(o); if(i>=0) OWN.splice(i,1); renderKlang(); }); });
+  }
+  function overwrite(tr,o){ const keep=o.d; o.d=Object.assign({},tr.synD); renderKlang(); hmToast('„'+o.name+'“ überschrieben',true,()=>{ o.d=keep; renderKlang(); }); }
+  // Speichern: bei verstelltem eigenem Sound erst fragen
+  function save(tr,e){
+    const b=baseOwn(tr);
+    if(b && !same(b.d,tr.synD)){ const r=(e&&e.currentTarget||document.body).getBoundingClientRect();
+      rhPop(Math.max(8,r.right-230), r.bottom+6, [[I.save,'„'+b.name+'“ überschreiben','',()=>overwrite(tr,b)],[I.plus,'Als neuen Sound','',()=>saveNew(tr)]]); return; }
+    saveNew(tr);
+  }
+  function pick(tr,o){ tr.synP=o.base; tr.synD=Object.assign({},o.d); synApply(tr); LAST={tr,o}; synPreview(tr); synChangedUi(tr); }
+  // ---------- Reiter SOUND ----------
+  const orig=window.synKlang;
+  window.synKlang=function(tr,box,grp){
+    orig(tr,box,grp); if(V==='cur' || synRec(tr).state!=='ok') return;
+    const o=ownOf(tr), b=baseOwn(tr), fld=box.querySelector('.smp-fld'), bar=box.querySelector('.syn-bar'), nCh=Object.keys(tr.synD||{}).length;
+    const show=o || b;
+    if(fld && show){ fld.querySelector('.nm').textContent=show.name+(o?'':' *'); fld.querySelector('.sb').textContent='Eigener Sound · aus „'+synName(tr)+'“'+(o?'':' · verstellt'); fld.classList.add('mk-chg'); }
+    if(V==='a' && bar){ const s=document.createElement('button'); s.className='act mk-neu'; s.setAttribute('aria-label','Als eigenen Sound speichern'); s.innerHTML=I.save;
+      s.onclick=e=>save(tr,e); bar.appendChild(s); }
+    if(V==='b' && bar && nCh && !o){ const r=document.createElement('div'); r.className='mk-save mk-neu';
+      r.innerHTML='<span>'+nCh+' geändert</span><button>'+I.save+'Speichern</button>'; r.querySelector('button').onclick=e=>save(tr,e); bar.after(r); }
+  };
+  // ---------- Preset-Liste ----------
+  const origPick=window.synPickOpen;
+  window.synPickOpen=function(tr){
+    origPick(tr); if(V==='cur') return;
+    const ls=$id('smpPickList'), mine=OWN.filter(x=>x.plug===plugOf(tr)), cur=ownOf(tr), frag=document.createDocumentFragment();
+    if(!mine.length && V!=='c') return;
+    const h=document.createElement('div'); h.className='sp-h mk-neu'; h.textContent='Eigene · '+mine.length; frag.appendChild(h);
+    if(V==='c'){ const a=document.createElement('button'); a.className='sp-r mk-add mk-neu'; a.innerHTML=I.plus+'Aktuellen Klang speichern'; a.onclick=e=>{ $id('smpPick').classList.remove('open'); save(tr,e); }; frag.appendChild(a); }
+    mine.forEach(o=>{ const row=document.createElement('div'); row.className='sp-row'+(o===cur?' cur':'');
+      row.innerHTML='<button role="option"'+(o===cur?' class="cur"':'')+'><span></span><small></small></button><button class="sp-ic" aria-label="Mehr">'+I.more+'</button>';
+      row.querySelector('span').textContent=o.name; row.querySelector('small').textContent=synRec(tr).patches[o.base].name;
+      row.firstChild.onclick=()=>{ pick(tr,o); synPickOpen(tr); };
+      row.lastChild.onclick=e=>rhPop(e.clientX-200, e.clientY+10, [
+        [RH_IC.pen,'Umbenennen','',()=>rhNameSheet('Sound umbenennen',o.name,n=>{ o.name=n; reopen(tr); synPickOpen(tr); })],
+        [RH_IC.del,'Löschen','',()=>{ const i=OWN.indexOf(o); OWN.splice(i,1); synPickOpen(tr); renderKlang(); hmToast('„'+o.name+'“ gelöscht',true,()=>{ OWN.splice(i,0,o); synPickOpen(tr); renderKlang(); }); },'del']]);
+      frag.appendChild(row); });
+    if(cur) ls.querySelectorAll('button.cur').forEach(x=>{ if(!x.closest('.sp-row')){ x.classList.remove('cur'); x.setAttribute('aria-selected','false'); } });
+    ls.insertBefore(frag, ls.firstChild); if(cur) ls.scrollTop=0;
+  };
+  function refresh(){ document.body.classList.toggle('mk-mark',MARK); if(klTr && synIs(klTr) && $id('klSheet').classList.contains('open')) renderKlang(); if($id('smpPick').classList.contains('open') && klTr) synPickOpen(klTr); }
+  function setV(v){ V=v; refresh(); }
+  function setMark(m){ MARK=m; refresh(); }
+  async function open(){
+    let tr=TRACKS.find(t=>synPlugKey(t)==='oxo');
+    if(!tr){ if(melCount()>=MEL_MAX){ hmToast('Höchstens '+MEL_MAX+' Melodiespuren',false); return; } tr=trAddNew({k:'synth'});
+      const CH=[[12,15,19],[8,12,15],[15,19,22],[10,14,17]], L=PATTERN_LENGTH/4; tr.events=[]; CH.forEach((c,k)=>c.forEach(n=>tr.events.push({s:k*L,n,l:L,v:.75,a:false,sl:false}))); evTouch(tr); }
+    await synLoad('oxo');
+    const i=SYN.patches.findIndex(p=>p.name==='PAD Choir');
+    if(!OWN.length && i>=0) OWN.push({id:nid++, plug:'oxo', name:'MEIN PAD', base:i, d:{19:58,20:40,28:90}});
+    if(i>=0 && !Object.keys(tr.synD||{}).length) synSetPreset(tr,i);
+    synArea=''; openKlang(tr,'sound');
+  }
+  window.__mk={setV,setMark,open};
+}
+// ===== Rahmen-Steuerung =====
+const fR=document.getElementById('fR'); let V='a', MARK=true;
+function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object'||w.eval('typeof synKlang')!=='function') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
+function apply(){ const m=hook(); if(m){ m.setMark(MARK); m.setV(V); } document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); document.getElementById('mkBtn').classList.toggle('on',MARK); }
+fR.addEventListener('load',()=>setTimeout(()=>{ apply(); const m=hook(); if(m) m.open(); },900));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{ V=b.dataset.v; apply(); });
+document.getElementById('mkBtn').onclick=()=>{ MARK=!MARK; apply(); };
+document.getElementById('exBtn').onclick=()=>{ const m=hook(); if(m) m.open(); };
+const notes=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=notes; const info=document.getElementById('info'); info.innerHTML=notes;
+document.getElementById('infoBtn').onclick=()=>info.classList.toggle('open');
+apply();
+const fitTop=()=>{ const h=document.getElementById('mbar').offsetHeight; document.getElementById('stage').style.top=h+'px'; info.style.top=h+'px'; }; addEventListener('resize',fitTop); fitTop();
+</script>
+</body>
+</html>
