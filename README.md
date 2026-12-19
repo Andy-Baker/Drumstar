@@ -14,7 +14,10 @@ Built with: JavaScript, Web Audio API, HTML/CSS, GitHub Pages & Claude.
 
 **▶ Try it live:** [andy-baker.github.io/Drumstar](https://andy-baker.github.io/Drumstar/) — runs in any modern browser, made for the phone, installable as an app (PWA) and usable offline.
 
-**🎬 Promo video:** [watch (44 s)](https://andy-baker.github.io/Drumstar/docs/promo/drumstar-promo.mp4)
+<p align="center">
+  <a href="https://andy-baker.github.io/Drumstar/docs/promo/drumstar-promo.mp4"><img src="docs/promo/drumstar-promo-preview.webp" alt="Drumstar promo video" width="300"></a><br>
+  <sub>🎬 Promo video (44 s) – tap to play with sound</sub>
+</p>
 
 <p align="center"><img src="docs/screenshots/hero.png" alt="Drumstar: piano roll, step sequencer and song editor" width="100%"></p>
 
