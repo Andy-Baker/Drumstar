@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mockup #116 – Lizenzen &amp; Quellen</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+:root{--bg:#050507;--chassis:#0e0e13;--chassis-2:#08080b;--panel:#16161c;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;
+  --neu:#8be86a;--chg:#c792ff;--mono:'JetBrains Mono',ui-monospace,monospace}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--white);font:500 15px/1.35 'Rajdhani',system-ui,sans-serif}
+body{padding:12px 16px 48px;max-width:520px;margin:0 auto}
+button{font-family:inherit}
+h1{font-size:19px;margin:0 0 2px}.sub{color:var(--dim);font-size:13.5px;margin:0 0 10px}
+.mk{background:#0b0f15;border:1px solid #1d2733;border-radius:12px;padding:10px;margin-bottom:12px}
+.mk h2{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--blue-2)}
+.vt{display:flex;gap:6px;margin-bottom:8px}
+.vt button{flex:1;min-height:42px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13.5px;cursor:pointer}
+.vt button.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.mkrow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 11px;border-radius:9px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--dim);font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{border-color:var(--blue);color:var(--blue-2);background:rgba(63,169,255,.12)}
+.chip svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2}
+.hide{display:none!important}
+/* App-Ausschnitt (wie die echte Pattern-Seite unten) */
+.app{background:linear-gradient(180deg,var(--chassis),var(--chassis-2));border-radius:12px;padding:12px 8px 8px;border:1px solid #1a1e26}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.st{aspect-ratio:1.3;border-radius:10px;background:#101015;border:1px solid rgba(255,255,255,.05);position:relative}
+.st span{position:absolute;left:6px;bottom:4px;font:11px var(--mono);color:#454953}
+.st.on{background:linear-gradient(180deg,#5cbcff,#3fa9ff);box-shadow:0 0 16px rgba(63,169,255,.55)}
+.st.on span{color:#0d2a44}
+.logo{text-align:center;margin:26px 0 10px}.logo img{height:22px}
+footer{text-align:center;font-size:11px;letter-spacing:.05em;padding:6px 0 4px;color:var(--dim)}
+footer a{color:var(--dim);text-decoration:none;cursor:pointer}
+footer .sep{margin:0 7px;opacity:.4}
+footer a.go{color:var(--blue-2)}
+.mark .neu{position:relative;outline:2px dashed var(--neu);outline-offset:3px;border-radius:6px}
+.mark .neu::after{content:'NEU';position:absolute;top:-17px;right:-6px;font:700 10px var(--mono);letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:var(--neu);color:#0b1a05;z-index:2}
+.legend{display:flex;gap:12px;font-size:12.5px;color:var(--metal)}
+.legend i{display:inline-block;width:14px;height:10px;border:2px dashed var(--neu);border-radius:3px;margin-right:5px;vertical-align:-1px}
+.page{margin-top:14px;border-radius:12px;overflow:hidden;border:1px solid #1d2733;position:relative}
+.page iframe{display:block;width:100%;height:640px;border:0;background:var(--bg)}
+.mark .page.neu{outline-offset:4px;border-radius:12px}
+.mark .page.neu::after{top:8px;right:8px}
+.cap{font-size:12.5px;color:var(--dim);margin:14px 0 4px}
+.diff{margin-top:12px;background:#0b0f15;border:1px solid #1d2733;border-radius:12px;padding:10px 12px;font-size:13.5px;color:#b9c2cf}
+.diff b{color:var(--white)} .diff ul{margin:6px 0 0;padding-left:18px} .diff li{margin:3px 0}
+.diff .n{color:var(--neu);font-weight:700}
+</style></head><body>
+<h1>#116 · Lizenzen &amp; Quellen</h1>
+<p class="sub">Pattern-Seite, ganz unten im Fuß. Ein Link mehr neben Impressum und Datenschutz, dahinter eine eigene Seite im selben Aufbau.</p>
+
+<div class="mk">
+  <h2>Ansicht</h2>
+  <div class="vt" id="vt"><button data-v="cur">Aktuell</button><button data-v="neu" class="on">Neu</button></div>
+  <div class="mkrow"><div class="chip on" id="markBtn" role="switch"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg>Neues markieren</div>
+    <div class="legend"><span><i></i>neu</span></div></div>
+</div>
+
+<div class="mark" id="wrap">
+  <div class="app">
+    <div class="steps">
+      <div class="st"><span>9</span></div><div class="st"><span>10</span></div><div class="st"><span>11</span></div><div class="st"><span>12</span></div>
+      <div class="st"><span>13</span></div><div class="st"><span>14</span></div><div class="st"><span>15</span></div><div class="st"><span>16</span></div>
+    </div>
+    <div class="logo"><img src="../../icons/logo-drumstar.png" alt="Drumstar"></div>
+    <footer>
+      <a>Impressum</a><span class="sep">·</span><a>Datenschutz</a><span class="sep">·</span><span id="lzWrap"><a class="neu" id="lzLink">Lizenzen</a><span class="sep">·</span></span><span>v164</span>
+    </footer>
+  </div>
+
+  <div id="pageBox">
+    <p class="cap">Antippen von „Lizenzen“ öffnet diese Seite (echter Entwurf <code>lizenzen.html</code>, scrollbar):</p>
+    <div class="page neu"><iframe src="../../lizenzen.html" title="Lizenzen"></iframe></div>
+  </div>
+</div>
+
+<div class="diff"><b>Neu gegenüber dem aktuellen Stand</b><ul>
+  <li><span class="n">NEU</span> Link „Lizenzen“ im Fuß der Pattern-Seite, zwischen Datenschutz und Versionsnummer</li>
+  <li><span class="n">NEU</span> Seite „Lizenzen &amp; Quellen“ im Aufbau von Impressum/Datenschutz: eigener Code, Samples, Plugins samt Bestandteilen, Schriften, Marken-Hinweis, Links zu den Lizenztexten</li>
+  <li>Unverändert: alles andere auf der Pattern-Seite</li></ul></div>
+
+<script>
+const S={v:'neu',mark:true}, $=id=>document.getElementById(id);
+function ui(){
+  $('wrap').classList.toggle('mark',S.mark); $('markBtn').classList.toggle('on',S.mark);
+  document.querySelectorAll('#vt button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
+  $('lzWrap').classList.toggle('hide',S.v!=='neu'); $('pageBox').classList.toggle('hide',S.v!=='neu');
+}
+$('vt').onclick=e=>{ const b=e.target.closest('[data-v]'); if(b){ S.v=b.dataset.v; ui(); } };
+$('markBtn').onclick=()=>{ S.mark=!S.mark; ui(); };
+$('lzLink').onclick=()=>$('pageBox').scrollIntoView({behavior:'smooth'});
+ui();
+</script></body></html>
