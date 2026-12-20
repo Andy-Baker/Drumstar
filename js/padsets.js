@@ -29,7 +29,9 @@ function psSan(v){
 }
 async function psPut(s){ await beatPut(s); const i=PS_LIST.findIndex(x=>x.id===s.id); if(i>=0) PS_LIST[i]=s; else PS_LIST.push(s); }
 async function psDel(id){ await beatDelete(id); PS_LIST=PS_LIST.filter(x=>x.id!==id); }
-const psCur=()=>PS_LIST.find(s=>s.id===PADSET.id)||null;
+const PS_WERK=(typeof PAD_WERK!=='undefined' ? PAD_WERK.sets : []).map(w=>({id:w.id, kind:'pad', werk:true, name:w.name, desc:w.desc, pads:w.pads.slice(), delay:w.delay})); // #118
+const psCur=()=>PS_LIST.find(s=>s.id===PADSET.id)||PS_WERK.find(s=>s.id===PADSET.id)||null;
+const psOwn=()=>PS_LIST.find(s=>s.id===PADSET.id)||null; // nur eigene Sets lassen sich überschreiben
 const psNow=()=>({pads:padSampleId.slice(0, PAD_COUNT).map(x=>x||null), delay:Math.round(padDelayAmount*100)/100});
 function psDirty(){
   const n=psNow(), s=psCur();
@@ -38,14 +40,14 @@ function psDirty(){
 }
 function psRemember(){ try{ localStorage.setItem(PS_KEY, JSON.stringify(PADSET)); }catch(e){} }
 function psNewName(){ const names=new Set(PS_LIST.map(s=>s.name)); let n=1; while(names.has('SET '+n)) n++; return 'SET '+n; }
-async function psSaveCur(){ // ins geladene Set; ohne Set → als neues
-  const s=psCur(); if(!s) return psSaveAs();
+async function psSaveCur(){ // ins geladene Set; ohne eigenes Set (oder Werk-Set) → als neues
+  const s=psOwn(); if(!s) return psSaveAs();
   await psPut(Object.assign({}, s, psNow(), {savedAt:Date.now()})); psMark(); hmToast('„'+s.name+'“ gespeichert'); return true;
 }
 function psSaveAs(){
   return new Promise(res=>{
-    rhNameSheet('Pad-Set speichern', psCur() ? uniqueName(psCur().name, new Set(PS_LIST.map(s=>s.name))) : (PADSET.id==null && PADSET.name!=='NEUES SET' ? PADSET.name : psNewName()), async v=>{
-      const name=uniqueName(v, new Set(PS_LIST.map(s=>s.name))), t=Date.now(), s=Object.assign({id:genId(), kind:'pad', name, created:t, savedAt:t}, psNow());
+    rhNameSheet('Pad-Set speichern', psCur() ? uniqueName(psCur().name, new Set([...PS_LIST, ...PS_WERK].map(s=>s.name))) : (PADSET.id==null && PADSET.name!=='NEUES SET' ? PADSET.name : psNewName()), async v=>{
+      const name=uniqueName(v, new Set([...PS_LIST, ...PS_WERK].map(s=>s.name))), t=Date.now(), s=Object.assign({id:genId(), kind:'pad', name, created:t, savedAt:t}, psNow());
       await psPut(s); PADSET={id:s.id, name}; psRemember(); psMark(); if(psOpen()) psRender(); hmToast('„'+name+'“ gespeichert'); res(true); });
   });
 }
@@ -103,9 +105,10 @@ function psHide(){ psOv.classList.remove('open'); syncBottomBarVisibility(); }
 $id('psBtn').addEventListener('click', psShow);
 $id('psSave').addEventListener('click', ()=>psSaveCur());
 $id('psClose').addEventListener('click', psHide);
+const psWerkName=id=>typeof id==='string' && id.startsWith('werk:') && typeof PAD_WERK!=='undefined' && PAD_WERK.smp[id.slice(5)] ? PAD_WERK.smp[id.slice(5)].n : '';
 async function psSampleNames(){ const m=new Map(); try{ (await listSampleLibrary()).forEach(e=>m.set(e.id, e.name||'Sample')); }catch(e){} return m; }
 async function psRender(){
-  const names=await psSampleNames(), c=$id('psChg'), cur=psCur();
+  const names=await psSampleNames(), c=$id('psChg'), cur=psOwn();
   if(psDirty()){
     c.hidden=false;
     c.innerHTML='<div><b>Geändert:</b> <span></span> – noch nicht gespeichert</div><div class="kc-row">'+(cur ? '<button class="pri" id="psCs">Speichern</button>' : '')+'<button id="psCa"'+(cur ? '' : ' class="pri"')+'>Als neues Set</button></div>';
@@ -113,7 +116,13 @@ async function psRender(){
     if(cur) $id('psCs').onclick=()=>psSaveCur(); $id('psCa').onclick=()=>psSaveAs();
   } else { c.hidden=true; c.innerHTML=''; }
   const L=$id('psList'); L.innerHTML='';
-  const now=psNow();
+  const now=psNow(), W=$id('psWerk'); W.innerHTML='';
+  PS_WERK.forEach(s=>{ // Werk-Sets (#118): nur laden; geändert → „Als neues Set“
+    const act=s.id===PADSET.id, r=document.createElement('div'); r.className='kit-chip'+(act ? ' active' : '');
+    r.innerHTML='<div class="ps-mini" aria-hidden="true">'+(act ? now.pads : s.pads).map(x=>'<i'+(x ? ' class="f"' : '')+'></i>').join('')+'</div><div class="grow"><div class="kn"></div><div class="kd"></div></div>';
+    r.querySelector('.kn').textContent=s.name; r.querySelector('.kd').textContent=s.desc;
+    r.onclick=()=>{ if(act){ psHide(); return; } psGuard(async()=>{ psHide(); await psLoad(s); }); };
+    W.appendChild(r); });
   PS_LIST.forEach(s=>{
     const act=s.id===PADSET.id, pads=act ? now.pads : s.pads, f=pads.filter(Boolean), nm=[...new Set(f.map(id=>names.get(id)||'fehlt'))];
     const r=document.createElement('div'); r.className='kit-chip'+(act ? ' active' : '');

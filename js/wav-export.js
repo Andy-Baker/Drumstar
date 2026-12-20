@@ -147,10 +147,20 @@ async function saveSampleLibraryEntry(entry){
 async function loadSampleLibraryEntry(id){
   const db=await idbOpen();
   const tx=db.transaction(IDB_SAMPLES,'readonly');
-  return new Promise((res,rej)=>{
+  const e=await new Promise((res,rej)=>{
     const r=tx.objectStore(IDB_SAMPLES).get(id);
     r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error);
   });
+  return e || (typeof id==='string' && id.startsWith('werk:') ? werkSampleEntry(id) : e);
+}
+// Werk-Samples der Pad-Sets (#118): id 'werk:<set>/<nn>' → samples/pads/<set>/<nn>.mp3, Angaben aus PAD_WERK (js/padsets-werk.js).
+// Nicht in der Bibliothek; im Sample-Editor bearbeitet und übernommen, liegt die Fassung unter derselben id in der Bibliothek und gewinnt.
+const WERK_BLOB={};
+async function werkSampleEntry(id){
+  const k=id.slice(5), m=typeof PAD_WERK!=='undefined' && PAD_WERK.smp[k]; if(!m) return null;
+  try{ if(!WERK_BLOB[k]){ const r=await fetch('samples/pads/'+k+'.mp3'); if(!r.ok) return null; WERK_BLOB[k]=await r.blob(); } }catch(e){ return null; }
+  return {id, name:m.n, blob:WERK_BLOB[k], offsetStart:0, offsetEnd:null, playMode:m.m==='loop' ? 'loop' : 'oneshot',
+    loopStart:m.ls!=null ? m.ls : null, loopEnd:m.le!=null ? m.le : null, trim:!!m.t, werk:true, savedAt:0};
 }
 async function deleteSampleLibraryEntry(id){
   const db=await idbOpen();
@@ -304,6 +314,8 @@ async function applySampleToPad(i, entry){
   const arr=await entry.blob.arrayBuffer();
   padSamples[i].buffer=await audioCtx.decodeAudioData(arr);
   padSamples[i].offset=entry.offsetStart||0;
+  if(entry.trim){ const d=padSamples[i].buffer.getChannelData(0), m=Math.min(d.length, Math.round(0.06*d.length/padSamples[i].buffer.duration)); // MP3-Vorlauf (≤ 60 ms) überspringen
+    let k=0; while(k<m && Math.abs(d[k])<1e-4) k++; if(k<m) padSamples[i].offset=Math.max(0,k-8)/padSamples[i].buffer.sampleRate; }
   padSamples[i].mode=entry.playMode||'oneshot'; padSamples[i].overlap=!!entry.overlap;
   padSamples[i].loopStart=entry.loopStart!=null?entry.loopStart:null; padSamples[i].loopEnd=entry.loopEnd!=null?entry.loopEnd:null;
   if(padSamples[i].mode==='loop' && entry.loopXf>0 && padSamples[i].loopEnd>padSamples[i].loopStart)

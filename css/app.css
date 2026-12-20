@@ -2025,3 +2025,8 @@ html,body{min-height:100%;height:100%;}
 #psConfirm{display:none;position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:20px}
 #psConfirm.open{display:flex}
 .pad .pstat{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Werk-Sets (#118) wie eigene Sets */
+#psWerk{display:flex;flex-direction:column;gap:6px}
+#psWerk .kit-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0}
+#psWerk .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#psWerk .kd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
