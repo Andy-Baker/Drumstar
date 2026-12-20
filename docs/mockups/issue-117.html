@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pad-Sets: zusammenstellen, speichern, laden (#117)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #117: Pad-Sets. Die echte App läuft im Rahmen,
+   das Neue wird zur Laufzeit in den Pads-Reiter eingehängt. Klang und Aufnahme laufen über die echten Spuren. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#117</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Die 12 Pads bekommen eine eigene <b>Set-Auswahl</b> – wie das Kit bei den Drums. Ein <b>Pad-Set</b> = Belegung aller 12 Pads (welches Sample auf welchem Pad). Sets zusammenstellen, speichern, laden; ein Wechsel ersetzt alle 12 Pads (wie beim Kit-Menü entschieden).</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen auf <b>Pads</b>. Oben neu: Feld <b>SET</b> mit dem Namen des geladenen Sets.</li>
+    <li>Feld antippen → Fenster <b>Pad-Set</b>: deine Sets mit Mini-Raster (grün = belegt), ✎ Umbenennen, Kopie, Löschen, darunter „+ Neues leeres Set“.</li>
+    <li>Ein Set antippen → alle Pads wechseln. Pads antippen = spielen.</li>
+    <li>Leeres Pad antippen → Sample wählen; ⋯ am Pad → anderes Sample / Pad leeren.</li>
+    <li><b>Neu A:</b> danach leuchtet der orange Punkt (geändert). Speichern-Knopf rechts oder im Fenster „Speichern / Als neues Set“. Wechselst du mit Änderungen das Set, kommt die Abfrage wie beim Kit.<br><b>Neu B:</b> jede Änderung landet sofort im Set, kein Speichern-Knopf, keine Abfrage. Wer probieren will, macht vorher eine Kopie.</li>
+  </ol>
+  <p>Im Mockup bleibt deine echte App unberührt: Sets und Belegungen sind nur gespielt (bis zum Neuladen). Gibt es noch keine eigenen Samples, nimmt das Mockup Ersatz-Klänge (Vox, Glas, Bass in verschiedenen Tonhöhen).</p>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> passt zu deinen Worten („laden und speichern“) und zu Beats und Kits, die genauso funktionieren – Probieren ohne Risiko. Contra: ein Knopf und eine Abfrage mehr.<br>
+  <b>B</b> ist schneller und es geht nie etwas verloren. Contra: mal eben ein Pad tauschen ändert das gespeicherte Set; anders als bei Beats und Kits.<br>
+  Ich würde <b>A</b> nehmen – gleiche Logik überall.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Zeile SET über dem Delay: Name des Sets, Punkt bei Änderungen, Speichern-Knopf (nur A)</li>
+    <li><span class="n">NEU</span> Fenster „Pad-Set“ (gleicher Aufbau wie Kit wählen): Meine Pad-Sets mit Mini-Raster, Umbenennen, Kopie, Löschen (mit Rückgängig), Neues leeres Set</li>
+    <li><span class="n">NEU</span> Abfrage „Änderungen speichern?“ beim Wechseln (nur A, wie beim Kit)</li>
+    <li><span class="c">GEÄNDERT</span> Belegtes Pad zeigt den Sample-Namen statt der Länge</li>
+    <li>Beim ersten Start wird die heutige Belegung automatisch zum Set „Meine Pads“ – nichts geht verloren</li>
+    <li>Unverändert: Delay, Quantize, Sample-Auswahl (#78), Sample-Editor</li>
+    <li>Technik (später): Sets im Speicher wie die Akkordfolgen (eigene Art), kommen ins Backup; Samples bleiben in Meine Samples, das Set merkt sich nur die Verweise</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A oder B?</li>
+    <li>Speichert ein Set auch den Delay-Wert mit? Vorschlag: ja (gehört zum Klang), Quantize nein.</li>
+    <li>Soll ein Beat/Song sich sein Pad-Set merken (Beat laden = Pads wechseln)? Vorschlag: vorerst nein, Pads bleiben global.</li>
+    <li>Werk-Sets (z. B. aus den Studio-Kit-Aufnahmen) später dazu?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur', AUTO=()=>VAR()==='B';
+  const css=document.createElement('style'); css.textContent=`
+    .mk-hide{display:none!important}
+    #mkSetRow{display:flex;gap:10px;align-items:stretch;flex-shrink:0}
+    #mkSetRow .lcdbtn{flex:1;min-width:0}
+    #mkSetRow .lcdbtn .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+    #mkSetRow .dot{width:8px;height:8px;border-radius:50%;background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7);flex:none;margin-left:auto;visibility:hidden}
+    #mkSetRow .dot.on{visibility:visible}
+    #mkSetRow .lcdbtn svg{margin-left:6px}
+    #mkSave[disabled]{opacity:.35}
+    #mkSetOv{display:none;position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,var(--chassis),var(--chassis-2));padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;overflow-y:auto}
+    #mkSetOv.open{display:flex}
+    #mkSetOv .hd{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;margin-bottom:12px}
+    #mkSetOv .x{width:36px;height:36px;border-radius:8px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--blue-2);font-size:16px;cursor:pointer}
+    #mkChg{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,157,122,.45);background:rgba(255,157,122,.07);font-size:13px;color:var(--metal);margin-bottom:4px}
+    #mkChg b{color:#ffb79a}
+    #mkChg .kc-row button.pri{background:var(--blue);color:#04121e}
+    #mkList{display:flex;flex-direction:column;gap:6px}
+    #mkList .kit-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0}
+    #mkList .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+    #mkList .kd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #mkList .kib{width:36px;height:34px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--blue-2);cursor:pointer;padding:0;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
+    #mkList .kib.d{color:#ff9d7a}
+    #mkList .kib .uic{width:16px;height:16px}
+    #mkList .kit-chip.new{border:1px dashed rgba(63,169,255,.5);justify-content:center;color:var(--blue-2);font-weight:700;font-size:12px;min-height:46px}
+    .mk-mini{display:grid;grid-template-columns:repeat(3,7px);grid-auto-rows:7px;gap:2px;flex:none;padding:3px;border-radius:4px;background:#04070a;border:1px solid rgba(255,255,255,.06)}
+    .mk-mini i{border-radius:1.5px;background:rgba(255,255,255,.08)}
+    .mk-mini i.f{background:#7cffb2;box-shadow:0 0 4px rgba(124,255,178,.5)}
+    #mkConf{display:none;position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:20px}
+    #mkConf.open{display:flex}
+    #mkConf .kc-row button.pri{background:var(--blue);color:#04121e}
+    #mkPk{display:none;position:fixed;inset:0;z-index:80}
+    #mkPk.open{display:block}
+    #mkPk .sp-bd{position:absolute;inset:0;background:#000a}
+    #mkPk .sp-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:78vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0}
+    #mkPk .shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer}
+    #mkPk .acts{display:flex;gap:8px}
+    #mkPk .acts button{flex:1;min-height:48px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 14px 'Rajdhani',sans-serif;cursor:pointer}
+    #mkPk .acts button.del{color:#ff9d7a;border-color:rgba(255,157,122,.4);background:rgba(255,157,122,.08)}
+    .pad.mkf{border-color:rgba(124,255,178,.35);background:linear-gradient(180deg,#14261d,#0e1813)} .pad.mkf .plabel{color:#7cffb2}
+    .pad.mkf .pad-trim-btn{display:flex}
+    .pad.mke{border-color:rgba(255,255,255,.08)!important;background:#0b0c0f!important} .pad.mke .plabel{color:var(--dim)!important} .pad.mke .pad-trim-btn{display:none!important}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:3px;border-radius:10px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:4px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark .pstat.mk-c{outline-offset:1px;border-radius:4px} body.mkmark .pstat.mk-c::after{content:'NAME';top:auto;bottom:-17px;right:50%;transform:translateX(50%)}
+  `; document.head.appendChild(css);
+  const SAVE='<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>';
+  const CHEV='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  // ---- Quellen: eigene Samples (wenn vorhanden) + Ersatz-Klänge ----
+  const SRC=[]; const BUF={};
+  const W=[['w:vox:1','Vox','vox',1],['w:vox:1.5','Vox hoch','vox',1.5],['w:vox:0.75','Vox tief','vox',0.75],['w:glas:1','Glas','glas',1],['w:glas:0.5','Glas tief','glas',0.5],['w:glas:1.5','Glas hoch','glas',1.5],['w:bass:1','Bass','bass',1],['w:bass:1.5','Bass hoch','bass',1.5],['w:bass:0.75','Bass tief','bass',0.75]];
+  W.forEach(([k,n,w,r])=>SRC.push({k,n,w,r}));
+  const srcOf=k=>SRC.find(s=>s.k===k);
+  async function bufOf(s){ if(!audioCtx) initAudio(); if(audioCtx.state!=='running') await audioCtx.resume();
+    if(s.real!=null) return padSamples[s.real].buffer;
+    if(BUF[s.k]) return BUF[s.k];
+    if(s.e) return BUF[s.k]=await audioCtx.decodeAudioData(await s.e.blob.arrayBuffer());
+    return BUF[s.k]=smpWerkBuf(s.w); }
+  async function play(s){ try{ const b=await bufOf(s); if(!b) return; const x=audioCtx.createBufferSource(); x.buffer=b; x.playbackRate.value=s.r||1; x.connect(master); x.start(); if(s.w) x.stop(audioCtx.currentTime+Math.min(1.2,b.duration/(s.r||1))); }catch(_){ hmToast('Anhören geht hier nicht'); } }
+  // ---- Spiel-Zustand ----
+  const S={sets:[], cur:null, pads:new Array(12).fill(null), n:3};
+  const P=a=>{ const p=new Array(12).fill(null); a.forEach((k,i)=>{ if(k) p[i]=k; }); return p; };
+  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const curSet=()=>S.sets.find(s=>s.id===S.cur)||null;
+  const dirty=()=>!AUTO() && (!curSet() || !same(curSet().pads, S.pads));
+  async function init(){
+    let lib=[]; try{ lib=await listSampleLibrary(); }catch(_){}
+    lib.forEach(e=>SRC.unshift({k:'lib:'+e.id, n:e.name||'Sample', e}));
+    const mine=new Array(12).fill(null);
+    for(let i=0;i<12;i++) if(padSamples[i].buffer){ const e=lib.find(x=>x.id===padSampleId[i]); const k='real:'+i; SRC.push({k, n:e?e.name:'Pad '+(i+1), real:i, hide:true}); mine[i]=k; }
+    const L=SRC.filter(s=>!s.hide), pick=i=>L[i%L.length].k;
+    if(mine.some(Boolean)) S.sets.push({id:'s1', name:'Meine Pads', pads:mine});
+    S.sets.push({id:'s2', name:'Live Vocals', pads:P([pick(0),pick(1),pick(2),pick(3),null,pick(4)])});
+    S.sets.push({id:'s3', name:'Dub Effekte', pads:P([pick(5),pick(6),null,pick(7),null,null,pick(8),null,pick(3)])});
+    const first=S.sets[0]; S.cur=first.id; S.pads=first.pads.slice();
+  }
+  // ---- Set-Zeile in den Pads ----
+  const row=document.createElement('div'); row.id='mkSetRow';
+  row.innerHTML='<button class="lcdbtn mk-n" id="mkSetBtn"><span class="lbl">SET</span><span class="nm"></span><span class="dot"></span>'+CHEV+'</button><button class="ib mk-n" id="mkSave" aria-label="Set speichern" title="Set speichern">'+SAVE+'</button>';
+  $id('padOverlay').insertBefore(row, $id('padHeader'));
+  row.querySelector('#mkSetBtn').onclick=()=>ovOpen();
+  row.querySelector('#mkSave').onclick=()=>save();
+  function rowRender(){ const s=curSet();
+    row.querySelector('.nm').textContent=s ? s.name : 'Neues Set';
+    row.querySelector('.dot').classList.toggle('on', dirty());
+    const sv=row.querySelector('#mkSave'); sv.classList.toggle('mk-hide', AUTO()); sv.disabled=!dirty(); }
+  // ---- Speichern ----
+  function newName(){ let n; do{ n='Set '+(S.n++); }while(S.sets.some(s=>s.name===n)); return n; }
+  function save(){ const s=curSet(); if(s){ s.pads=S.pads.slice(); hmToast('„'+s.name+'“ gespeichert'); } else saveAs(); all(); }
+  function saveAs(){ const n=prompt('Name für das Set', curSet() ? curSet().name+' (2)' : newName()); if(!n) return false;
+    const s={id:'s'+Date.now(), name:n.trim()||newName(), pads:S.pads.slice()}; S.sets.push(s); S.cur=s.id; hmToast('„'+s.name+'“ gespeichert'); all(); return true; }
+  // ---- Abfrage beim Wechseln (A) ----
+  const conf=document.createElement('div'); conf.id='mkConf'; conf.innerHTML='<div class="kc-box mk-n"><div class="kc-h" id="mkCfT"></div><div>Beim Wechseln werden alle 12 Pads ersetzt.</div><div class="kc-row"><button class="pri" id="mkCfS">Speichern</button><button id="mkCfD">Verwerfen</button><button id="mkCfC">Abbrechen</button></div></div>';
+  document.body.appendChild(conf);
+  function guarded(fn){ if(!dirty()){ fn(); return; }
+    const s=curSet(); $id('mkCfT').textContent='Änderungen an „'+(s?s.name:'Neues Set')+'“ speichern?'; conf.classList.add('open');
+    $id('mkCfS').onclick=()=>{ conf.classList.remove('open'); if(s){ s.pads=S.pads.slice(); fn(); } else if(saveAs()) fn(); };
+    $id('mkCfD').onclick=()=>{ conf.classList.remove('open'); fn(); };
+    $id('mkCfC').onclick=()=>conf.classList.remove('open');
+    conf.onclick=e=>{ if(e.target===conf) conf.classList.remove('open'); }; }
+  // ---- Fenster Pad-Set ----
+  const ov=document.createElement('div'); ov.id='mkSetOv';
+  ov.innerHTML='<div class="hd"><h2 class="ovt">Pad-Set</h2><button class="x" aria-label="Schließen">✕</button></div><div id="mkChg"></div><div class="kp-sec">Meine Pad-Sets</div><div id="mkList"></div>';
+  document.body.appendChild(ov);
+  ov.querySelector('.x').onclick=()=>ovClose();
+  function ovOpen(){ closeAllOverlays(); ov.classList.add('open'); bottomTabBar.classList.add('overlay-hidden'); ovRender(); }
+  function ovClose(){ ov.classList.remove('open'); syncBottomBarVisibility(); }
+  const desc=p=>{ const f=p.filter(Boolean); if(!f.length) return 'leer'; const nm=[...new Set(f.map(k=>(srcOf(k)||{}).n||'?'))]; return f.length+' Pad'+(f.length>1?'s':'')+' · '+nm.slice(0,3).join(', ')+(nm.length>3?' …':''); };
+  const mini=p=>'<div class="mk-mini" aria-hidden="true">'+p.map(k=>'<i'+(k?' class="f"':'')+'></i>').join('')+'</div>';
+  function load(s){ S.cur=s.id; S.pads=s.pads.slice(); all(); ovClose(); hmToast('Pad-Set „'+s.name+'“ geladen'); }
+  function ovRender(){
+    const c=$id('mkChg'), s=curSet();
+    if(dirty()){ c.classList.remove('mk-hide'); c.className='mk-n';
+      c.innerHTML='<div><b>Geändert:</b> „'+(s?s.name:'Neues Set')+'“ – noch nicht gespeichert</div><div class="kc-row">'+(s?'<button class="pri" id="mkCs">Speichern</button>':'')+'<button id="mkCa"'+(s?'':' class="pri"')+'>Als neues Set</button></div>';
+      if(s) $id('mkCs').onclick=()=>{ save(); ovRender(); }; $id('mkCa').onclick=()=>{ saveAs(); ovRender(); };
+    } else c.className='mk-hide';
+    const L=$id('mkList'); L.innerHTML='';
+    S.sets.forEach(x=>{
+      const r=document.createElement('div'); r.className='kit-chip'+(x.id===S.cur?' active':'');
+      const pads=x.id===S.cur ? S.pads : x.pads;
+      r.innerHTML=mini(pads)+'<div class="grow"><div class="kn"></div><div class="kd"></div></div>'
+        +'<button class="kib" data-a="ren" aria-label="Umbenennen" title="Umbenennen">'+UI_IC.ren+'</button>'
+        +'<button class="kib" data-a="dup" aria-label="Kopie" title="Kopie">'+UI_IC.dup+'</button>'
+        +'<button class="kib d" data-a="del" aria-label="Löschen" title="Löschen">'+UI_IC.del+'</button>';
+      r.querySelector('.kn').textContent=x.name.toUpperCase(); r.querySelector('.kd').textContent=desc(pads);
+      r.onclick=()=>{ if(x.id===S.cur){ ovClose(); return; } guarded(()=>load(x)); };
+      r.querySelector('[data-a=ren]').onclick=e=>{ e.stopPropagation(); const n=prompt('Name', x.name); if(n){ x.name=n.trim()||x.name; all(); ovRender(); } };
+      r.querySelector('[data-a=dup]').onclick=e=>{ e.stopPropagation(); const y={id:'s'+Date.now(), name:x.name+' (Kopie)', pads:(x.id===S.cur?S.pads:x.pads).slice()};
+        S.sets.splice(S.sets.indexOf(x)+1,0,y); ovRender(); hmToast('Kopie „'+y.name+'“ angelegt'); };
+      r.querySelector('[data-a=del]').onclick=e=>{ e.stopPropagation(); const i=S.sets.indexOf(x), wasCur=x.id===S.cur; S.sets.splice(i,1); if(wasCur) S.cur=null; all(); ovRender();
+        hmToast('„'+x.name+'“ gelöscht'+(wasCur?' · Pads bleiben belegt':''), true, ()=>{ S.sets.splice(i,0,x); if(wasCur) S.cur=x.id; all(); ovRender(); }); };
+      L.appendChild(r);
+    });
+    const nw=document.createElement('div'); nw.className='kit-chip new'; nw.textContent='+ Neues leeres Set';
+    nw.onclick=()=>guarded(()=>{ const p=new Array(12).fill(null);
+      if(AUTO()){ const y={id:'s'+Date.now(), name:newName(), pads:p}; S.sets.push(y); S.cur=y.id; } else S.cur=null;
+      S.pads=p.slice(); all(); ovClose(); hmToast('Neues leeres Set – leeres Pad antippen = Sample wählen'); });
+    L.appendChild(nw);
+  }
+  // ---- Pads im Spiel-Zustand ----
+  function setPad(i,k){ S.pads[i]=k; if(AUTO() && curSet()) curSet().pads=S.pads.slice(); all(); }
+  const pk=document.createElement('div'); pk.id='mkPk'; pk.innerHTML='<div class="sp-bd"></div><div class="sp-sh"><div class="sh"><span id="mkPkT"></span><button class="shx" aria-label="Schließen">✕</button></div><div id="mkPkB"></div></div>';
+  document.body.appendChild(pk);
+  const pkClose=()=>pk.classList.remove('open');
+  pk.querySelector('.sp-bd').onclick=pkClose; pk.querySelector('.shx').onclick=pkClose;
+  function pickFor(i){ $id('mkPkT').textContent='Sample für Pad '+(i+1);
+    const B=$id('mkPkB'); B.className='sp-lcd'; B.innerHTML='';
+    const h=t=>{ const d=document.createElement('div'); d.className='sp-h'; d.textContent=t; B.appendChild(d); };
+    const lib=SRC.filter(s=>s.e), w=SRC.filter(s=>s.w);
+    const add=s=>{ const b=document.createElement('button'); b.innerHTML='<span></span><small></small>'; b.querySelector('span').textContent=s.n; b.onclick=()=>{ pkClose(); setPad(i,s.k); play(s); }; B.appendChild(b); };
+    if(lib.length){ h('Meine Samples · '+lib.length); lib.forEach(add); }
+    h('Ersatz-Klänge (nur Mockup)'); w.forEach(add);
+    pk.classList.add('open'); }
+  function padMenu(i){ const s=srcOf(S.pads[i]); $id('mkPkT').textContent='Pad '+(i+1)+' · '+(s?s.n:'');
+    const B=$id('mkPkB'); B.className=''; B.innerHTML='<div class="acts"><button data-a="sw">Anderes Sample</button><button class="del" data-a="clr">Pad leeren</button></div>';
+    B.querySelector('[data-a=sw]').onclick=()=>pickFor(i);
+    B.querySelector('[data-a=clr]').onclick=()=>{ pkClose(); const k=S.pads[i]; setPad(i,null); hmToast('Pad '+(i+1)+' geleert', true, ()=>setPad(i,k)); };
+    pk.classList.add('open'); }
+  const pads=[...padGrid.children];
+  function padsRender(){ const on=NEU();
+    pads.forEach((el,i)=>{ const st=el.querySelector('.pstat');
+      if(!on){ el.classList.remove('mkf','mke'); st.classList.remove('mk-c'); updatePadUI(i); return; }
+      const s=srcOf(S.pads[i]); el.classList.toggle('mkf', !!s); el.classList.toggle('mke', !s);
+      st.textContent=s ? s.n.slice(0,14) : 'leer'; st.classList.toggle('mk-c', !!s && i===S.pads.findIndex(Boolean)); }); }
+  padGrid.addEventListener('pointerdown', ev=>{ if(!NEU()) return; const el=ev.target.closest('.pad'); if(!el) return; ev.stopPropagation(); if(ev.target.closest('.pad-trim-btn')) return;
+    const i=pads.indexOf(el), s=srcOf(S.pads[i]); if(s){ play(s); el.classList.add('flash'); setTimeout(()=>el.classList.remove('flash'),90); } }, true);
+  padGrid.addEventListener('click', ev=>{ if(!NEU()) return; const el=ev.target.closest('.pad'); if(!el) return; ev.stopPropagation(); const i=pads.indexOf(el);
+    if(ev.target.closest('.pad-trim-btn')){ padMenu(i); return; } if(!S.pads[i]) pickFor(i); }, true);
+  // ---- Darstellung ----
+  function all(){ const on=NEU();
+    document.body.classList.toggle('mkmark', !!window.__mkMark && on);
+    row.classList.toggle('mk-hide', !on);
+    if(!on){ ovClose(); pkClose(); conf.classList.remove('open'); }
+    if(on && AUTO() && !curSet()){ const y={id:'s'+Date.now(), name:newName(), pads:S.pads.slice()}; S.sets.push(y); S.cur=y.id; }
+    if(on && AUTO() && curSet()) curSet().pads=S.pads.slice();
+    rowRender(); padsRender(); if(ov.classList.contains('open')) ovRender(); }
+  window.__mkRender=all;
+  init().then(()=>{ switchTab('pads'); all(); });
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('padOverlay') || typeof w.switchTab!=='function' || typeof w.smpWerkBuf!=='function' || !w.document.getElementById('padGrid').children.length){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,600));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
