@@ -3,7 +3,7 @@
 setPatternGroup(patternGroup,false);
 transportOn('start', synOnStart); transportOn('start', ()=>setTimeout(audSample, 500)); // #88
 transportOn('stop', synOnStop); transportOn('step', synOnStep); // SYNTH (#67)
-restoreSampleAssignments();
+restoreSampleAssignments().then(psInit, psInit); // Pad-Sets (#117) nach der Pad-Belegung
 nbDefault=collectPatternData('Neuer Beat', null); // „Leer, Standard“ = Zustand beim ersten Start
 restoreLastOpenedOrSeed().then(restoreLastSong).then(shareCheckHash); // #32: geteilter Link → Sheet
 midiUiInit(); // MIDI-Keyboard (#73/#79): Werkzeug zeigen, eingeschaltet → verbinden

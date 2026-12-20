@@ -591,13 +591,13 @@ const bottomTabBar=document.getElementById('bottomTabBar');
 // statt einen separaten "suppressed"-Flag mitzuführen, der aus dem Ruder laufen könnte.
 function switchTabIsSong(){ return songOverlay.classList.contains('open'); }
 function syncBottomBarVisibility(){
-  const anyModalOpen=[tempoOverlay, patternsOverlay, kitPickerOverlay, soundPickerOverlay, sampleEditorOverlay, xyOverlay, drumSetOverlay, document.getElementById('prWin')]
+  const anyModalOpen=[tempoOverlay, patternsOverlay, kitPickerOverlay, document.getElementById('psOverlay'), soundPickerOverlay, sampleEditorOverlay, xyOverlay, drumSetOverlay, document.getElementById('prWin')]
     .some(el=> el && el.classList.contains('open'));
   bottomTabBar.classList.toggle('overlay-hidden', anyModalOpen);
 }
 function closeAllOverlays(){
   closeSheets(); closeMenus();
-  [tempoOverlay, patternsOverlay, kitPickerOverlay, soundPickerOverlay, sampleEditorOverlay, xyOverlay, drumSetOverlay, document.getElementById('prWin'), kitConfirm, document.getElementById('kitDelConfirm')].forEach(el=>{ if(el) el.classList.remove('open'); });
+  [tempoOverlay, patternsOverlay, kitPickerOverlay, document.getElementById('psOverlay'), document.getElementById('psConfirm'), soundPickerOverlay, sampleEditorOverlay, xyOverlay, drumSetOverlay, document.getElementById('prWin'), kitConfirm, document.getElementById('kitDelConfirm')].forEach(el=>{ if(el) el.classList.remove('open'); });
   xyClear();
   syncBottomBarVisibility();
 }

@@ -310,19 +310,19 @@ async function applySampleToPad(i, entry){
     padSamples[i].buffer=loopXfBake(padSamples[i].buffer, padSamples[i].loopStart, padSamples[i].loopEnd, entry.loopXf, padSamples[i].offset);
   { const P=padSamples[i], hasL=P.loopEnd!=null && P.loopStart!=null, r=ptEntry(P.buffer, entry, P.offset, hasL ? [P.loopStart, P.loopEnd] : null); // #11 Tonhöhe/Tempo
     P.buffer=r.buf; P.offset=r.off; if(hasL){ P.loopStart=r.loop[0]; P.loopEnd=r.loop[1]; } }
-  padSampleId[i]=entry.id;
+  padSampleId[i]=entry.id; padSamples[i].name=entry.name||'';
   try{
     const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]');
     ids[i]=entry.id;
     localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids));
   }catch(e){}
-  updatePadUI(i);
+  updatePadUI(i); if(typeof psMark==='function') psMark(); // Pad-Set „geändert“ (#117)
 }
 // Pad leeren (Verweis weg, Sample bleibt in der Bibliothek)
 function padClear(i){
-  padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null;
+  padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null; padSamples[i].name='';
   try{ const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); }catch(e){}
-  updatePadUI(i);
+  updatePadUI(i); if(typeof psMark==='function') psMark();
 }
 // Lädt beim Start: erst die einmalige Migration, dann die zuletzt gespeicherten Zuordnungen
 // der Pads (mrm44_sampleTrackId bleibt nur für die Umwandlung alter SAMPLE-Spuren, #8) (ersetzt die alten loadSampleFromIndexedDB()/loadPadsFromIndexedDB()).

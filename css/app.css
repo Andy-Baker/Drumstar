@@ -1994,3 +1994,34 @@ html,body{min-height:100%;height:100%;}
 .sg-hint{font-size:12px;color:var(--dim);padding:0 4px}
 #sgSheet .ar-save{margin-bottom:8px} #sgSheet #songList{margin-top:6px}
 .sg-help{margin:12px 0 4px;padding-left:18px;font-size:12px;color:var(--dim);line-height:1.4} .sg-help b{color:var(--metal)}
+
+/* Pad-Sets (#117, Mockup docs/mockups/issue-117.html A) */
+#psRow{display:flex;gap:10px;align-items:stretch;flex-shrink:0}
+#psRow .lcdbtn{flex:1;min-width:0}
+#psName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.psdot{width:8px;height:8px;border-radius:50%;background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7);flex:none;margin-left:auto;visibility:hidden}
+#psBtn.unsaved .psdot{visibility:visible}
+#psBtn>svg{margin-left:6px}
+#psBtn:not(.unsaved)>svg{margin-left:auto}
+#psSave:disabled{opacity:.35;cursor:default}
+#psOverlay{display:none;position:fixed;inset:0;z-index:60;background:linear-gradient(180deg,var(--chassis),var(--chassis-2));padding:14px;padding-top:max(14px,env(safe-area-inset-top));padding-bottom:max(14px,env(safe-area-inset-bottom));flex-direction:column;overflow-y:auto}
+#psOverlay.open{display:flex}
+#psHead{display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid rgba(255,255,255,.06);flex-shrink:0;margin-bottom:12px}
+#psClose{width:36px;height:36px;border-radius:8px;background:var(--panel);border:1px solid rgba(255,255,255,.1);color:var(--blue-2);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#psChg{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:10px;border:1px solid rgba(255,157,122,.45);background:rgba(255,157,122,.07);font-size:13px;color:var(--metal);flex-shrink:0}
+#psChg[hidden]{display:none}
+#psChg b{color:#ffb79a}
+.kc-row button.pri{background:var(--blue);color:#04121e}
+#psList{display:flex;flex-direction:column;gap:6px}
+#psList .kit-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0}
+#psList .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+#psList .kd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#psList .kib{width:36px;height:34px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:transparent;color:var(--blue-2);cursor:pointer;padding:0;flex-shrink:0}
+#psList .kib.d{color:#ff9d7a}
+#psList .kit-chip.new{border:1px dashed rgba(63,169,255,.5);justify-content:center;color:var(--blue-2);font-weight:700;font-size:12px;min-height:46px}
+.ps-mini{display:grid;grid-template-columns:repeat(3,7px);grid-auto-rows:7px;gap:2px;flex:none;padding:3px;border-radius:4px;background:#04070a;border:1px solid rgba(255,255,255,.06)}
+.ps-mini i{border-radius:1.5px;background:rgba(255,255,255,.08)}
+.ps-mini i.f{background:#7cffb2;box-shadow:0 0 4px rgba(124,255,178,.5)}
+#psConfirm{display:none;position:fixed;inset:0;z-index:85;background:rgba(0,0,0,.65);align-items:center;justify-content:center;padding:20px}
+#psConfirm.open{display:flex}
+.pad .pstat{max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

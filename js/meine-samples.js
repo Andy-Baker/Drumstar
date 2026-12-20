@@ -30,6 +30,7 @@ function msUsedOn(id){
   TRACKS.forEach(t=>{ if(trInstKey(t)!=='sampler') return;
     if(smpIsKeys(t) ? Object.values(t.smpKeys||{}).includes(k) : t.smp===k) u.push(trTitle(t)); });
   Object.keys(drumSet.voices||{}).forEach(r=>{ const v=drumSet.voices[r]; if(v && v.t==='smp' && v.sampleId===id){ const tr=TRACKS.find(t=>t.id===r); u.push(tr ? trLabel(tr) : r); } });
+  if(typeof psUsing==='function') u.push(...psUsing(id)); // gespeicherte Pad-Sets (#117)
   return u;
 }
 
@@ -55,6 +56,7 @@ async function msRename(id, n){
   const e=await loadSampleLibraryEntry(id); if(!e) return;
   e.name=n; await saveSampleLibraryEntry(e);
   const S=SMPL['lib:'+id]; if(S) S.name=n;
+  padSampleId.forEach((x,i)=>{ if(x===id){ padSamples[i].name=n; updatePadUI(i); } }); // Pads zeigen den Namen (#117)
   if(typeof trMenuRefresh==='function') trMenuRefresh();
 }
 // Löschen (früher smpLibDelete, #6): Pads mit dem Sample werden leer, Drum-Zeilen folgen wieder dem Kit,

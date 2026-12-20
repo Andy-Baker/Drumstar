@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 URL=sys.argv[1] if len(sys.argv)>1 else 'http://localhost:8768/index.html'; OUT=sys.argv[2] if len(sys.argv)>2 else '.'; res=[]
 def ok(n,c,x=''): res.append(('PASS ' if c else 'FAIL ')+n+(' '+str(x) if x else '')); print(res[-1],flush=True)
 
-COUNT="""(async()=>{ const A=await bkCollect(); const o={}; for(const k of ['patterns','songs','samples','drumsets','rh','hm','beats']) o[k]=A[k].length; return o; })()"""
+COUNT="""(async()=>{ const A=await bkCollect(); const o={}; for(const k of ['patterns','songs','samples','drumsets','rh','hm','pad','beats']) o[k]=A[k].length; return o; })()"""
 SEED="""(async()=>{
   const sr=44100, b=new AudioBuffer({length:sr/4, numberOfChannels:1, sampleRate:sr}), d=b.getChannelData(0);
   for(let i=0;i<d.length;i++) d[i]=Math.sin(i*2*Math.PI*220/sr)*0.5;
@@ -36,7 +36,7 @@ async def main():
     await pg.click('#pbBackupBtn'); await pg.wait_for_timeout(500)
     ok('Backup-Sheet offen', await pg.evaluate("document.getElementById('bkSheet').classList.contains('open')"))
     inv=await pg.evaluate("[...document.querySelectorAll('#bkBody .bk-inv b')].map(b=>+b.textContent)")
-    ok('Bestand zeigt alle Arten', inv==[c0[k] for k in ['patterns','songs','samples','drumsets','rh','hm','beats']], inv)
+    ok('Bestand zeigt alle Arten', inv==[c0[k] for k in ['patterns','songs','samples','drumsets','rh','hm','pad','beats']], inv)
     ok('Noch kein Backup', 'Noch kein Backup' in await pg.text_content('#bkBody .bk-last'))
     await pg.screenshot(path=OUT+'/backup_home.png')
     async with pg.expect_download() as dl:

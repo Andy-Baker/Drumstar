@@ -183,8 +183,13 @@ function mixerMeterLoop(){
 // Gemeinsamer Delay-Send für alle Live-Pads (kein Sinn, jedes Pad einzeln zu
 // regeln — anders als Spuren werden Pads meist spontan/live gespielt).
 const padDelayIn=document.getElementById('padDelayIn');
+// v165 (#117): Delay gehört zum Pad-Set und wird gemerkt (localStorage mrm44_padDelay)
+function padDelaySet(v){ v=Math.max(0, Math.min(1, +v||0)); padDelayAmount=v; if(padDelaySendGain) padDelaySendGain.gain.value=v;
+  padDelayIn.value=Math.round(v*100); document.getElementById('padDelayV').textContent=padDelayIn.value+'%';
+  try{ localStorage.setItem('mrm44_padDelay', String(v)); }catch(e){} if(typeof psMark==='function') psMark(); }
+try{ const d=parseFloat(localStorage.getItem('mrm44_padDelay')); if(isFinite(d)) padDelayAmount=Math.max(0, Math.min(1, d)); }catch(e){}
 padDelayIn.value=Math.round(padDelayAmount*100); document.getElementById('padDelayV').textContent=padDelayIn.value+'%';
-padDelayIn.addEventListener('input', ()=>{ const v=padDelayIn.value/100; padDelayAmount=v; if(padDelaySendGain) padDelaySendGain.gain.value=v; document.getElementById('padDelayV').textContent=padDelayIn.value+'%'; });
+padDelayIn.addEventListener('input', ()=>padDelaySet(padDelayIn.value/100));
 
 const padEls=[];
 for(let i=0;i<PAD_COUNT;i++){
@@ -214,7 +219,7 @@ for(let i=0;i<PAD_COUNT;i++){
 }
 function updatePadUI(i){
   const {el, stat}=padEls[i]; const s=padSamples[i];
-  if(s.buffer){ el.classList.add('filled'); stat.textContent=s.buffer.duration.toFixed(1)+'s'; }
+  if(s.buffer){ el.classList.add('filled'); stat.textContent=s.name || s.buffer.duration.toFixed(1)+'s'; } // #117: Sample-Name
   else { el.classList.remove('filled'); stat.textContent='leer'; }
 }
 // Zieht einen Live-Trigger-Zeitpunkt aufs nächste 16tel-Raster, solange der
