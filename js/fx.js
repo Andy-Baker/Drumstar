@@ -13,6 +13,12 @@ const fxHz=v=>v>=1000?fxDe(v/1000,1)+' kHz':Math.round(v)+' Hz';
 const fxPct=v=>Math.round(v*100)+'%';
 const fxDb=v=>(v>0?'+':'')+fxDe(v,1)+' dB';
 const fxSet=(par,v,c)=>{ if(c && c.currentTime>0) par.setTargetAtTime(v,c.currentTime,.02); else par.value=v; };
+// Wah (#99): Pedal-Stellung p.po 0…1 (gehört nicht zu den Presets). Nach Messungen am Cry Baby (CCRMA/Stanford): reiner Resonanz-Filter ohne Originalton,
+// Lage 450 Hz · 2^(2,3·po), Güte dumpf spitz → hell breit (Verhältnis 4:1). Vokal = zwei Formanten „u“ → „a“. Mix 100 % = nur Wah.
+const WAH_PO=.35;
+const wahPo=p=>{ const x=p.po==null ? WAH_PO : +p.po; return x>=0 ? Math.min(1,x) : 0; };
+const wahHz=p=>p.ty==='vocal' ? fxEx(300,850,wahPo(p)) : 450*Math.pow(2,2.3*wahPo(p));
+const WAH_G=2.8, WAH_GV=1.6; // Anhebung der Resonanz × √Resonanz-Regler: Klassisch +15 dB (Cry Baby bis +18 dB)
 const FXDEF={
  dist:{n:'Verzerrung',ab:'DIST',w:'Sättigung bis Fuzz',rank:0,
    ps:[{k:'dr',l:'Drive',a:0,b:1,s:.01,f:fxPct},{k:'mx',l:'Mix',a:0,b:1,s:.01,f:fxPct},{k:'to',l:'Ton',a:0,b:1,s:.01,f:v=>fxHz(fxEx(800,14000,v))}],
@@ -41,8 +47,19 @@ const FXDEF={
    pre:[['Sicher',{ce:-1,gn:0}],['Laut',{ce:-1,gn:6}],['Sehr laut',{ce:-.5,gn:10}]],
    sum:p=>'Decke '+fxDe(p.ce,1),
    build(c){ const g=c.createGain(),k=c.createDynamicsCompressor(); k.knee.value=0; k.ratio.value=20; k.attack.value=.002; k.release.value=.08; g.connect(k);
-     return {i:g,o:k,red:k,u(p){ fxSet(g.gain,Math.pow(10,p.gn/20),c); fxSet(k.threshold,p.ce,c); }}; }}
+     return {i:g,o:k,red:k,u(p){ fxSet(g.gain,Math.pow(10,p.gn/20),c); fxSet(k.threshold,p.ce,c); }}; }},
+ wah:{n:'Wah',ab:'WAH',w:'Filter, mit Pedal gespielt',rank:1,mel:1,pedal:1,
+   ps:[{k:'ty',l:'Art',sel:[['classic','Klassisch'],['vocal','Vokal']]},{k:'q',l:'Resonanz',a:1.5,b:10,s:.1,f:v=>fxDe(v,1)},{k:'mx',l:'Mix',a:0,b:1,s:.01,f:fxPct}],
+   pre:[['Klassisch',{ty:'classic',q:4,mx:1}],['Sanft',{ty:'classic',q:2.5,mx:.7}],['Scharf',{ty:'classic',q:7,mx:1}],['Vokal',{ty:'vocal',q:5,mx:1}]],
+   sum:p=>p.ty==='vocal'?'Vokal':'Klassisch',
+   // Pegel: schmaler Bandpass lässt weniger durch → mit √Resonanz ausgleichen, sonst wird „Resonanz“ nur leiser (gemessen an ACID/COSMIC/KEYS)
+   build(c){ const i=c.createGain(),f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),w1=c.createGain(),w2=c.createGain(),d=c.createGain(),o=c.createGain(); f1.type=f2.type='bandpass';
+     i.connect(f1); f1.connect(w1); w1.connect(o); i.connect(f2); f2.connect(w2); w2.connect(o); i.connect(d); d.connect(o);
+     return {i,o,u(p){ const x=wahPo(p), vo=p.ty==='vocal', q=vo ? p.q : p.q*Math.pow(2,1-2*x), g=p.mx*(vo?WAH_GV*Math.pow(1.4,x):WAH_G)*Math.sqrt(p.q);
+       fxSet(f1.frequency,wahHz(p),c); fxSet(f1.Q,q,c); fxSet(w1.gain,g,c); fxSet(f2.frequency,fxEx(650,1500,x),c); fxSet(f2.Q,p.q*1.4,c); fxSet(w2.gain,vo?g*.8:0,c); fxSet(d.gain,1-p.mx,c); }}; }}
 };
+// Pedal bewegen (Finger, Neigung): nur Parameter, keine neuen Knoten
+function wahSet(owner,f,x){ f.p.po=Math.max(0,Math.min(1,x)); fxUpd(owner,f); }
 // Sends: Standard = bisheriger Klang (Hall 2,4 s offen, Delay 1/4 mono 34 %)
 const FX_SEND={
  hall:{n:'Hall',ps:[{k:'sz',l:'Größe',a:.3,b:5,s:.1,f:v=>fxDe(v,1)+' s'},{k:'to',l:'Ton',a:0,b:1,s:.01,f:v=>v>=.995?'offen':fxHz(fxEx(1500,16000,v))},{k:'lv',l:'Pegel',a:0,b:1,s:.01,f:fxPct}],

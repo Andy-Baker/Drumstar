@@ -107,7 +107,7 @@ const EQF0=20,EQF1=20000, eqFx=f=>Math.log(f/EQF0)/Math.log(EQF1/EQF0), eqXf=x=>
 function eqMini(tr){ const N=40, fr=new Float32Array(N).map((_,i)=>eqXf(i/(N-1))), c=eqCurve(tr,fr);
   return '<svg class="fxmini" viewBox="0 0 64 22" aria-hidden="true"><line x1="0" y1="11" x2="64" y2="11"/><polyline points="'+[...c].map((d,i)=>(i/(N-1)*64).toFixed(1)+','+(11-Math.max(-12,Math.min(12,d))*.8).toFixed(1)).join(' ')+'"/></svg>'; }
 // Effektkette: Übersicht (an/aus, Preset). owner = Spur oder null (Master)
-function fxChainHTML(owner){ const L=owner?owner.fx||(owner.fx=[]):masterFx, master=!owner, grp=!master&&owner.grp, ok=fxOwnKey(owner), types=Object.keys(FXDEF).filter(k=>(master||grp||!FXDEF[k].master)&&!L.some(f=>f.t===k));
+function fxChainHTML(owner){ const L=owner?owner.fx||(owner.fx=[]):masterFx, master=!owner, grp=!master&&owner.grp, ok=fxOwnKey(owner), types=Object.keys(FXDEF).filter(k=>(master||grp||!FXDEF[k].master)&&(!FXDEF[k].mel||(owner&&owner.type==='arp'))&&!L.some(f=>f.t===k));
   let h='<div class="fxchain'+(fxUI.order?' ord':'')+'"><div class="fxterm"><b>'+(master?'Mix':fxShort(owner))+'</b>'+(master?'alle Spuren':grp?GRP_DEF[owner.k].ids.length+' Spuren':'Klang')+'</div>';
   if(!master){ const on=owner.eqOn!==false; h+='<div class="fxslot fixed'+(on?'':' byp')+'"><button class="fxnode" data-eqpw aria-label="EQ '+(on?'ausschalten':'einschalten')+'"></button><div class="fxsr" data-eqopen role="button"><span class="n">EQ</span><span class="v">'+(on?eqMini(owner):'aus')+'</span>'+FXI.go+'<span class="fixl">fest</span></div></div>'; }
   L.forEach((f,i)=>{ const d=FXDEF[f.t], pn=fxPreName(d.pre,f.p);
@@ -170,7 +170,7 @@ function fxRenderView(box,v){ FXH={}; fxHid=0; const T=t=>$id('klT').textContent
     d.ps.forEach(ps=>{ h+=ps.sel?fxLsel(ps.l,ps.sel,f.p[ps.k],x=>{ f.p[ps.k]=x; up(); renderKlang(); }):fxRow(ps,f.p[ps.k],def[ps.k],x=>{ f.p[ps.k]=x; up(); fxSoft(); }); });
     if(d.build.toString().includes('red:')) h+='<div class="fxgrrow"><span>Absenkung</span><i class="fxgrbar" data-gr="'+fxOwnKey(o)+':'+f.id+'"></i><b data-gr="'+fxOwnKey(o)+':'+f.id+'"></b></div>';
     h+='<div class="fxfoot"><button class="fxfb" data-hold>'+FXI.ear+'Ohne vergleichen</button><button class="fxfb dng" data-rm>'+FXI.trash+'Entfernen</button></div>';
-    box.innerHTML=h; fxBind(box); fxGrStart();
+    box.innerHTML=h; fxBind(box); fxGrStart(); if(d.pedal) box.querySelector('.fxdevtop').after(wahPedal(o,f));
     box.querySelector('[data-pwd]').onclick=()=>{ f.on=!f.on; fxRebuildOwner(o); renderKlang(); mixerRebuild(); };
     box.querySelector('[data-rm]').onclick=()=>{ const i=L.indexOf(f); L.splice(i,1); fxRebuildOwner(o); klView.pop(); renderKlang(); mixerRebuild(); hmToast(d.n+' entfernt',true,()=>{ L.splice(i,0,f); fxRebuildOwner(o); renderKlang(); mixerRebuild(); }); };
     fxHold(box.querySelector('[data-hold]'),st=>{ f._byp=st; fxRebuildOwner(o); }); return; }

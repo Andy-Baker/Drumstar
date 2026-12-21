@@ -126,7 +126,8 @@ async def main():
     for k in ['dist','filter','comp']:
         await pg.click('#klRows [data-add]'); await pg.click(f'#klRows [data-new="{k}"]'); await pg.wait_for_timeout(150)
     ok('Drei Effekte, Standard-Reihenfolge', await ev("__T.find(x=>x.id==='arp').fx.map(f=>f.t).join()")=='dist,filter,comp')
-    ok('Jeder Effekt nur einmal: kein Hinzufügen mehr (Limiter nur Master)', await pg.evaluate("!document.querySelector('#klRows [data-add]')"))
+    rest=await pg.evaluate("[...document.querySelectorAll('#klRows [data-new]')].map(b=>b.dataset.new)")
+    ok('Jeder Effekt nur einmal: übrig nur Wah (Limiter nur Master)', rest==['wah'], rest)
     await s('fx_01_mixfx')
     await pg.click('#klRows [data-ord]'); await pg.wait_for_timeout(100)
     await pg.click('#klRows [data-mv][data-d="1"] >> nth=0'); await pg.wait_for_timeout(400)
@@ -214,6 +215,32 @@ async def main():
     await pg.click('#klRows [data-add]'); await pg.click('#klRows [data-new="limit"]'); await pg.wait_for_timeout(200)
     ok('Master-Effekt Limiter im Signalweg (hinter dem Kompressor)', await ev("masterFx.map(f=>f.t).join()==='comp,limit' && FXG.mfxN.length===2"), await ev("masterFx.map(f=>f.t)"))
     await s('fx_06_master'); await pg.click('#klX')
+    # --- Wah (#99): Mix 100 % = kein Originalton, Mix 0 % = Original; Pedal, Play, Kippen (künstliche Sensorwerte), Speichern
+    r=await pg.evaluate("""async()=>{ const D=__ev('FXDEF').wah, out={}; for(const [n,P] of [['wet',{ty:'classic',q:4,mx:1}],['vok',{ty:'vocal',q:5,mx:1}],['dry',{ty:'classic',q:4,mx:0}]]){
+      const c=new OfflineAudioContext(1,44100,44100), s=c.createBufferSource(), b=c.createBuffer(1,1,44100); b.getChannelData(0)[0]=1; s.buffer=b; const N=D.build(c); N.u(Object.assign({po:0},P)); s.connect(N.i); N.o.connect(c.destination); s.start();
+      const d=(await c.startRendering()).getChannelData(0), m=q=>{ let x=0,y=0; for(let k=0;k<d.length;k++){ x+=d[k]*Math.cos(2*Math.PI*q*k/44100); y+=d[k]*Math.sin(2*Math.PI*q*k/44100); } return 20*Math.log10(Math.hypot(x,y)+1e-9); };
+      out[n]=[m(n==='vok'?300:450),m(60),m(8000)].map(v=>+v.toFixed(1)); } return out; }""")
+    ok('Wah: Mix 100 % ohne Originalton (Bass/Höhen ≥ 30 dB unter der Spitze, Vokal ≥ 25)', all(r[k][0]-max(r[k][1:])>=25 for k in ('wet','vok')) and r['wet'][0]-max(r['wet'][1:])>=30, r)
+    ok('Wah: Mix 0 % = Original', all(abs(v)<.1 for v in r['dry']), r['dry'])
+    await ev("(()=>{ const t=__T.find(x=>x.id==='bd'); t.fx=[]; openKanal(t); })()"); await pg.click('#klRows [data-add]')
+    ok('Wah: Drum-Spuren bieten ihn (noch) nicht an', await pg.locator('#klRows [data-new="wah"]').count()==0); await pg.click('#klX')
+    await ev("(()=>{ const t=__T.find(x=>x.id==='piano'); t.fx=[]; trFxRebuild(t); openKanal(t); })()"); await pg.click('#klRows [data-add]'); await pg.click('#klRows [data-new="wah"]'); await pg.click('#klRows .fxslot [data-sl]'); await pg.wait_for_timeout(200)
+    F="__T.find(x=>x.id==='piano').fx[0]"
+    bx=await pg.locator('.wh-pad').bounding_box(); await pg.mouse.click(bx['x']+bx['width']*.8,bx['y']+40); await pg.wait_for_timeout(250)
+    po=await ev(F+'.p.po'); hz=await ev("__T.find(x=>x.id==='piano')._fxN[0].i.context && wahHz("+F+".p)"); ok('Wah: Pedal-Fläche setzt die Stellung', abs(po-.8)<.02, [po,hz])
+    await s('fx_07_wah')
+    await pg.click('.wh-play'); await pg.wait_for_timeout(400); a=[await ev('isPlaying'),await pg.text_content('.wh-play')]; await pg.click('.wh-play'); await pg.wait_for_timeout(200); a+=[await ev('isPlaying'),await pg.text_content('.wh-play')]
+    ok('Wah: Play/Stopp im Gerät', a==[True,'Stopp',False,'Play'], a)
+    TILT="v=>{ for(let k=0;k<25;k++) window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{beta:v,gamma:0})); }"
+    await pg.click('.wh-tilt'); await pg.wait_for_timeout(300)   # ohne Erlaubnis (neues Chrome/iOS fragt): Hinweis, Kippen aus
+    ok('Wah: Sensor nicht erlaubt = Hinweis, Kippen aus', await ev("WAHU.tilt===false") and 'nicht erlaubt' in await pg.text_content('.wh-msg'), await pg.text_content('.wh-msg'))
+    await pg.context.grant_permissions(['accelerometer','gyroscope']); await pg.click('.wh-tilt'); await pg.wait_for_timeout(300); a=[]
+    for v in (45,30,60): await pg.evaluate(TILT,v); a.append(round(await ev(F+'.p.po'),2))
+    ok('Wah: Kippen – Haltung = Mitte, Oberkante weg = heller', abs(a[0]-.5)<.02 and a[1]>.8 and a[2]<.2, a)
+    ok('Wah: Kippen springt im Querformat nicht (gamma +90 → −90)', await ev("[wahDiff(88,75),wahDiff(-89,75),wahDiff(45,45),wahDiff(60,45)].join()")=='13,16,0,15')
+    await pg.click('#klX'); await pg.evaluate(TILT,20); ok('Wah: Fenster zu = Kippen aus, Pedal bleibt', await ev("WAHU.tilt===false && Math.abs("+F+".p.po-"+str(a[2])+")<.01"))
+    ok('Wah: Preset-Name unabhängig vom Pedal', await ev("fxPreName(FXDEF.wah.pre,"+F+".p)")=='Klassisch')
+    ok('Wah: Speichern/Laden behält Pedal und Klang', await ev("(()=>{ const f="+F+", g=fxClean(JSON.parse(JSON.stringify(fxSave([f]))))[0]; return g.t==='wah' && JSON.stringify(g.p)===JSON.stringify(f.p); })()"))
     ok('Schrift überall ≥ 11 px (#19)', not fz.bad, fz.bad)
     ok('Keine JS-Fehler', not errs, errs[:3])
     await b.close()
