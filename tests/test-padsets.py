@@ -101,7 +101,7 @@ async def main():
     ok('Backup-Kategorie Pad-Sets', await pg.evaluate("BK_CAT.some(c=>c[0]==='pad')"))
     # Werk-Sets (#118)
     await pg.evaluate("switchTab('pads')"); await pg.click('#psBtn'); await pg.wait_for_timeout(300)
-    ok('Werk-Sets: 4 Einträge', await pg.evaluate("$id('psWerk').querySelectorAll('.kit-chip').length===4"), await pg.evaluate("[...$id('psWerk').querySelectorAll('.kn')].map(e=>e.textContent)"))
+    ok('Werk-Sets: 6 Einträge', await pg.evaluate("$id('psWerk').querySelectorAll('.kit-chip').length===6"), await pg.evaluate("[...$id('psWerk').querySelectorAll('.kn')].map(e=>e.textContent)"))
     await pg.screenshot(path=f'{OUT}/padsets-werk.png')
     await pg.locator('#psWerk .kit-chip').nth(0).click(); await pg.wait_for_timeout(300)
     if await pg.evaluate("$id('psConfirm').classList.contains('open')"): await pg.click('#psCfD')
@@ -115,10 +115,10 @@ async def main():
     ok('Werk-Set geändert → Speichern legt neues Set an', await pg.evaluate("psDirty() && !psOwn()"))
     await pg.click('#psSave'); await pg.wait_for_timeout(300); await pg.click('#rhGo'); await pg.wait_for_timeout(500)
     ok('Neues eigenes Set aus Werk-Set, Werk-Set unverändert', await pg.evaluate("psOwn() && PADSET.name==='SOUNDSYSTEM (2)' && PS_WERK[0].pads[3]==='werk:ss/04' && psOwn().pads[3]===null"), await pg.evaluate("PADSET.name"))
-    for k in ['ri','rg','tx']:
+    for k in ['ri','rg','tx','fk','bb']:
       await pg.evaluate(f"psLoad(PS_WERK.find(s=>s.id==='w-{k}'))")
       await pg.wait_for_function(f"PADSET.id==='w-{k}' && padSamples.every(p=>p.buffer) && !psBusy", timeout=15000)
-    ok('Alle Werk-Sets laden ohne fehlende Samples', await pg.evaluate("padSampleId.every(x=>x && x.startsWith('werk:tx/'))"))
+    ok('Alle Werk-Sets laden ohne fehlende Samples', await pg.evaluate("padSampleId.every(x=>x && x.startsWith('werk:bb/')) && padSamples[0].mode==='loop' && padSamples[1].mode==='oneshot'"))
     ok('Keine JS-Fehler', not errs, errs[:3])
     await b.close()
   fails=[r for r in res if r.startswith('FAIL')]

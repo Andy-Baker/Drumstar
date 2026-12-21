@@ -13,6 +13,10 @@ Alle Aufnahmen sind frei nutzbar (Public Domain bzw. CC0, keine Namensnennung n�
 | Sampler-Instrumente (`instr`, #61) – STREICHER, PIZZICATO (Celli/Bratschen/Violinen) | **VSCO 2 Community Edition**, Versilian Studios – github.com/sgossner/VSCO-2-CE | CC0 1.0 |
 | Sampler-Instrumente (`instr`, #61) – KONTRABASS, BASS ARCO | **Meatbass**, Karoryfer Samples (Otto Rubner 1958) – github.com/sfzinstruments/karoryfer.meatbass | CC0 1.0 |
 | Sampler-Instrumente (`instr`, #71) – HARFE, E-PIANO (Yamaha TX81Z FM Piano), VIBRAPHON (weiche Schlägel), MARIMBA, GLOCKENSPIEL, KALIMBA (Tansania) | **VCSL**, Versilian Studios – github.com/sgossner/VCSL | CC0 1.0 |
+| Pad-Sets FUNK / BOOM BAP (`pads/fk`, `pads/bb`) – E-Bass | **Black and Blue Basses** („darkblack“, Staccato + Ghost Notes), Karoryfer Samples – github.com/sfzinstruments/karoryfer.black-and-blue-basses | CC0 1.0 |
+| Pad-Sets FUNK / BOOM BAP – Baritonsax, Altsax | **Bear Sax** (Conn 1926) und **Weresax**, Karoryfer Samples – github.com/sfzinstruments/karoryfer.bear-sax, …/karoryfer.weresax | CC0 1.0 |
+| Pad-Sets FUNK / BOOM BAP – Tenorsax, Clavisynth, FM Piano, Kawai-Flügel, Bass Drum, Snares, Hi-Hat, Tamburin, Shaker, Claps, Cowbell | **VCSL**, Versilian Studios – github.com/sgossner/VCSL | CC0 1.0 |
+| Pad-Sets SOUNDSYSTEM, RISER & IMPACTS, RETRO GAME, TEXTUREN (`pads/ss` `ri` `rg` `tx`) | eigene Synthese, `tools/build-padsets.py` | – |
 
 ## Format
 `<kit>/<stimme>.mp3`, mono 44,1 kHz, LAME VBR q4: Sync-Klick bei 0 s, ab 0,1 s zwölf Slots
@@ -45,3 +49,5 @@ BASS ARCO: Meatbass arco (Abstrich), 12 Töne, 3 Lautstärken, Schleife eingebac
 HARFE: 15 Töne D2–D6, mf/f. E-PIANO: 16 Töne C1–C6 (große Terzen), 3 Lautstärken, endet mit der Note. VIBRAPHON: 11 Töne F3–E6, 2 Lautstärken, endet mit der Note.
 MARIMBA: 10 Töne F2–C7, 3 Lautstärken. GLOCKENSPIEL: 6 Töne G5–C8, 3 Lautstärken (G7 laut = mittel). KALIMBA: 19 Zungen G2–C#7, Stimmung je Zunge bis ±63 Cent ausgeglichen.
 Neu bauen: `VSCO=… MB=… VCSL=… python3 tools/build-instr.py [id,…]` (blobless Klone).
+
+Pad-Sets: `python3 tools/build-padsets.py` (Synthese) bzw. `KARO=… VCSL=… python3 tools/build-padsets-groove.py` (Aufnahmen, blobless Klone; Riffs, Breaks und Akkorde dort selbst gesetzt).

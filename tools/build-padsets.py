@@ -306,6 +306,40 @@ def tx_shimmer():
     for f,a in [(1046.5,1),(1568,0.6),(2093,0.5),(2637,0.35),(3136,0.25),(4186,0.2)]:
         x+=a*np.sin(2*np.pi*f*t*(1+0.0015*rng.standard_normal()))*np.exp(-t/1.4)
     return trim_tail(norm_peak(verb(fade(x,0.002,0.2),3.5,0.45,bright=9000)))
+ORDER=['ss','ri','rg','tx','fk','bb']
+def norm_st(x, db=-13.0, peak=-1.0, win=0.3):  # Einmal-Klänge: lautestes 300-ms-Fenster auf gleiche Lautheit
+    x=hp(x,20); w=int(win*SR); e=np.convolve(x**2,np.ones(w)/w,'full'); r=np.sqrt(e.max())
+    y=x*10**(db/20)/r; p=np.max(np.abs(y)); lim=10**(peak/20); return y if p<=lim else y*lim/p
+def write_mp3(x, path, kbps):
+    x=np.clip(x,-1,1); fd,wav=tempfile.mkstemp(suffix='.wav'); os.close(fd)
+    w=wave.open(wav,'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
+    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',wav,'-codec:a','libmp3lame','-b:a',f'{kbps}k',path],check=True); os.remove(wav)
+def build(SETS, kbps=lambda sid: 112):  # Sets bauen: (sid, Name, Kurzinfo, Delay, [(Name, Funktion, Art)]) → Dateien + Karte
+    smp={}; sets=[]; total=0
+    for sid,name,desc,delay,items in SETS:
+        d=os.path.join(ROOT,'samples','pads',sid); os.makedirs(d,exist_ok=True); pads=[]
+        for k,(n,fn,mode) in enumerate(items,1):
+            r=fn(); key=f'{sid}/{k:02d}'; e={'n':n,'m':mode}
+            if isinstance(r,tuple): x,ls,le=r; e['ls']=round(ls,5); e['le']=round(le,5)
+            else: x=norm_st(r); e['t']=1
+            p=os.path.join(d,f'{k:02d}.mp3'); write_mp3(x,p,kbps(sid)); total+=os.path.getsize(p)
+            smp[key]=e; pads.append('werk:'+key); print(key,n,f'{len(x)/SR:.2f}s',os.path.getsize(p),flush=True)
+        sets.append({'id':'w-'+sid,'name':name,'desc':desc,'delay':delay,'pads':pads})
+    werk_save(sets,smp); print('gesamt',total,'Bytes')
+def werk_save(sets, smp):  # in js/padsets-werk.js zusammenführen: gebaute Sets ersetzen, andere bleiben
+    import re
+    p=os.path.join(ROOT,'js','padsets-werk.js'); old={'sets':[],'smp':{}}
+    if os.path.exists(p):
+        m=re.search(r'PAD_WERK=(\{.*\});',open(p,encoding='utf-8').read())
+        if m: old=json.loads(m.group(1))
+    ids={x['id'] for x in sets}; pre={x['id'][2:] for x in sets}
+    allsets=[x for x in old['sets'] if x['id'] not in ids]+sets
+    allsets.sort(key=lambda x: ORDER.index(x['id'][2:]) if x['id'][2:] in ORDER else 99)
+    allsmp={k:v for k,v in old['smp'].items() if k.split('/')[0] not in pre}; allsmp.update(smp)
+    js=('"use strict";\n// Werk-Pad-Sets (#118) – erzeugt von tools/build-padsets.py und tools/build-padsets-groove.py, nicht von Hand ändern.\n'
+        '// smp[key]: n Name, m Art (oneshot|loop), ls/le Loop in s, t=1 Stille vorn abschneiden. Datei samples/pads/<key>.mp3\n'
+        'const PAD_WERK='+json.dumps({'sets':allsets,'smp':allsmp},ensure_ascii=False,separators=(',',':'))+';\n')
+    open(p,'w',encoding='utf-8').write(js)
 # ================= Sets =================
 SETS=[
  ('ss','SOUNDSYSTEM','Sirenen · Horn · Dub-Echos · Scratch',0.3,[
@@ -327,25 +361,4 @@ SETS=[
    ('DRONE',tx_drone,'loop'),('FLÄCHE',tx_pad,'loop'),('RADIO',tx_radio,'loop'),('MEER',tx_ocean,'loop'),
    ('HERZSCHLAG',tx_heart,'loop'),('STATIK',tx_static,'loop'),('GLITCH',tx_glitch,'oneshot'),('SHIMMER',tx_shimmer,'oneshot')]),
 ]
-def norm_st(x, db=-13.0, peak=-1.0, win=0.3):  # Einmal-Klänge: lautestes 300-ms-Fenster auf gleiche Lautheit
-    x=hp(x,20); w=int(win*SR); e=np.convolve(x**2,np.ones(w)/w,'full'); r=np.sqrt(e.max())
-    y=x*10**(db/20)/r; p=np.max(np.abs(y)); lim=10**(peak/20); return y if p<=lim else y*lim/p
-def write_mp3(x, path, kbps):
-    x=np.clip(x,-1,1); fd,wav=tempfile.mkstemp(suffix='.wav'); os.close(fd)
-    w=wave.open(wav,'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((x*32767).astype('<i2').tobytes()); w.close()
-    subprocess.run(['ffmpeg','-y','-loglevel','error','-i',wav,'-codec:a','libmp3lame','-b:a',f'{kbps}k',path],check=True); os.remove(wav)
-smp={}; sets=[]; total=0
-for sid,name,desc,delay,items in SETS:
-    d=os.path.join(ROOT,'samples','pads',sid); os.makedirs(d,exist_ok=True); pads=[]
-    for k,(n,fn,mode) in enumerate(items,1):
-        r=fn(); key=f'{sid}/{k:02d}'; e={'n':n,'m':mode}
-        if isinstance(r,tuple): x,ls,le=r; e['ls']=round(ls,5); e['le']=round(le,5)
-        else: x=norm_st(r); e['t']=1
-        p=os.path.join(d,f'{k:02d}.mp3'); write_mp3(x,p,96 if sid=='tx' else 112); total+=os.path.getsize(p)
-        smp[key]=e; pads.append('werk:'+key); print(key,n,f'{len(x)/SR:.2f}s',os.path.getsize(p),flush=True)
-    sets.append({'id':'w-'+sid,'name':name,'desc':desc,'delay':delay,'pads':pads})
-js=('"use strict";\n// Werk-Pad-Sets (#118) – erzeugt von tools/build-padsets.py, nicht von Hand ändern.\n'
-    '// smp[key]: n Name, m Art (oneshot|loop), ls/le Loop in s, t=1 Stille vorn abschneiden. Datei samples/pads/<key>.mp3\n'
-    'const PAD_WERK='+json.dumps({'sets':sets,'smp':smp},ensure_ascii=False,separators=(',',':'))+';\n')
-open(os.path.join(ROOT,'js','padsets-werk.js'),'w',encoding='utf-8').write(js)
-print('gesamt',total,'Bytes')
+if __name__=='__main__': build(SETS, lambda sid: 96 if sid=='tx' else 112)
