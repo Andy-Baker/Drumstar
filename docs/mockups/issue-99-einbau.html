@@ -37,8 +37,8 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 <body>
 <div id="mbar">
   <span>#99</span>
-  <span class="g"><button data-v="cur">Aktuell</button><button data-v="a">A</button><button data-v="b">B</button></span>
-  <button id="mkBtn" class="on">Markierung</button>
+  <span class="g"><button data-v="cur">Aktuell</button><button data-v="a">A</button><button data-v="b">B</button><button data-v="c">C</button></span>
+  <button id="mkBtn" class="on" aria-label="Neues markieren">NEU</button>
   <span class="sp"></span>
   <button id="exBtn">Öffnen</button>
   <button id="infoBtn" aria-label="Notizen">ⓘ</button>
@@ -51,10 +51,20 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 <template id="notes">
   <h3>Worum es geht</h3>
   <p>Wah-Effekt für eine Spur, live gespielt: mit dem Finger auf der Pedal-Fläche oder durch Kippen des Handys. Zum Ausprobieren oben <b>Play</b> antippen (KEYS spielt einen Beispiel-Loop) und das Pedal bewegen. Der Ton kommt aus der echten App.</p>
+  <h3>So probierst du C aus</h3>
+  <ol style="margin:0 0 8px;padding-left:18px">
+    <li>Oben <b>C</b> wählen: Das Gerät „Wah“ der Spur KEYS ist offen (im echten Leben über Klang oder den Mixer-Kanal).</li>
+    <li><b>Spielen</b> antippen: Das Fenster klappt zur Pedal-Leiste unten zusammen.</li>
+    <li>Oben Play antippen, dann wischen oder <b>Kippen</b> einschalten.</li>
+    <li>Unten zu <b>Mixer</b> oder <b>Song</b> wechseln: Die Leiste bleibt da.</li>
+    <li><b>REC</b> antippen und bewegen: Die Kurve entsteht. REC wieder aus, Finger weg bzw. Kippen aus: Die Bewegung läuft bei jeder Runde mit.</li>
+    <li>Auf <b>WAH · KEYS</b> tippen: zurück ins Gerät.</li>
+  </ol>
   <h3>Varianten (der Effekt ist gleich, nur der Ort zum Spielen unterscheidet sich)</h3>
   <ul>
     <li><b>A · im Effekt-Gerät</b>: Pedal-Fläche oben im Gerät „Wah“ (Mix &amp; FX). Kein neuer Ort in der App, der Beat ist aber vom Fenster verdeckt.</li>
     <li><b>B · Pedal auf der Pattern-Seite</b>: Hat die gewählte Spur einen Wah, erscheint neben der Piano-Roll-Taste ein Pedal-Knopf. Er öffnet unten eine Leiste, der Beat bleibt sichtbar. Das Gerät hat nur die Klang-Regler.</li>
+    <li><b>C · Gerät + Leiste (Vorschlag)</b>: Der Wah wohnt im Effekt-Gerät, erreichbar über Klang und Mixer. „Spielen“ klappt es zur Leiste zusammen, die über Pattern, Mixer und Song stehen bleibt. Die Leiste gehört zur Spur, auch wenn du eine andere wählst.</li>
   </ul>
   <h3>Neu gegenüber dem aktuellen Stand</h3>
   <ul>
@@ -62,11 +72,13 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
     <li><span class="n">NEU</span> Pedal-Fläche: ziehen = dumpf ↔ hell, bleibt beim Loslassen stehen</li>
     <li><span class="n">NEU</span> Taste <b>Kippen</b>: Handy-Neigung steuert das Pedal. Beim Einschalten gilt die Haltung in dem Moment als Mitte; Finger geht vor</li>
     <li><span class="n">NEU</span> nur B: Pedal-Knopf und Leiste auf der Pattern-Seite, mit Fußschalter (Wah an/aus)</li>
+    <li><span class="n">NEU</span> nur C: Taste <b>Spielen</b> im Gerät, Leiste über allen Tabs, zurück ins Gerät über den Namen</li>
+    <li><b style="color:#ffb15a">SPÄTER</b> nur C: REC mit Bewegungskurve (zweite Stufe, zusammen mit #15). Hier schon ausprobierbar, pro Pattern</li>
   </ul>
   <h3>Bewusst weggelassen</h3>
   <ul>
     <li>Schütteln und seitliches Kippen aus der <a href="issue-99.html" style="color:#8fd4ff">Testseite</a> (erst nach deinem Urteil dort)</li>
-    <li>Bewegung aufnehmen (gehört zu #15)</li>
+    <li>Aufnahme über einen ganzen Song und WAV-Export der Bewegung</li>
   </ul>
 </template>
 <script>
@@ -79,6 +91,29 @@ function MK(){
   body.mk-mark .mk-neu{position:relative;outline:2px dashed #7ee35a;outline-offset:2px}
   body.mk-mark .mk-neu::after{content:'NEU';position:absolute;top:-9px;right:6px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#7ee35a;color:#0b1a05;z-index:4;pointer-events:none}
   body.mk-mark #mkDock.mk-neu{position:fixed}
+  body.mk-mark .mk-sp{position:relative;outline:2px dashed #ffb15a;outline-offset:2px}
+  body.mk-mark .mk-sp::after{content:'SPÄTER';position:absolute;top:-9px;right:6px;font:700 10px 'JetBrains Mono',monospace;padding:1px 5px;border-radius:4px;background:#ffb15a;color:#2a1600;z-index:4;pointer-events:none}
+  .wh-play{width:100%;height:52px;border-radius:12px;border:1px solid #3fa9ff;background:rgba(63,169,255,.22);color:#f4f5f7;font:700 17px 'Rajdhani',sans-serif;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:10px;margin:12px 0 4px;cursor:pointer}
+  .wh-play svg{width:22px;height:22px}
+  .wh-cv{position:relative;height:30px;border-radius:8px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.2);overflow:hidden}
+  .wh-cv svg{position:absolute;inset:0;width:100%;height:100%}
+  .wh-cv i{position:absolute;top:0;bottom:0;width:2px;background:#f4f5f7;opacity:.8}
+  .wh-crow{display:flex;gap:8px;align-items:center}.wh-crow .wh-cv{flex:1}
+  .wh-crow button{width:44px;height:36px;flex:none;border-radius:9px;border:1px solid rgba(255,125,90,.45);background:rgba(255,125,90,.08);color:#ff9d7a}
+  .wh-crow button svg{width:18px;height:18px}
+  .wh-crow[hidden]{display:none}
+  #panelMain>#mkPlay{position:sticky;bottom:var(--mktb,60px);z-index:21;flex:none;padding:8px 12px 10px;background:#0e1016;border-top:1px solid rgba(63,169,255,.45);box-shadow:0 -14px 30px rgba(0,0,0,.65)}
+  #panelMain:has(>#mkPlay):has(#bottomTabBar.hidden)>#mkPlay{bottom:0}
+  #panelMain:has(>#mkPlay) #panelContent{padding-bottom:12px}
+  #mkPlay .wh{margin:0}#mkPlay .wh-pad{height:84px}#mkPlay .wh-knob{top:36px;bottom:24px}
+  .wh-hd{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+  .wh-hd button{height:44px;border-radius:10px;border:1px solid rgba(63,169,255,.3);background:rgba(63,169,255,.08);color:#8fd4ff;font:700 14px 'Rajdhani',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer}
+  .wh-hd svg{width:18px;height:18px}
+  .wh-hd .nm{flex:1;justify-content:flex-start;padding:0 12px;letter-spacing:.06em}
+  .wh-hd .rec{padding:0 14px;border-color:rgba(255,80,80,.5);background:rgba(255,80,80,.08);color:#ff8d8d}
+  .wh-hd .rec::before{content:'';width:11px;height:11px;border-radius:50%;background:#ff4d4d}
+  .wh-hd .rec.on{background:#ff4d4d;color:#200}.wh-hd .rec.on::before{background:#200}
+  .wh-hd .x{width:44px}
   .wh{display:flex;flex-direction:column;gap:8px;margin:12px 0 6px}
   .wh-pad{position:relative;height:104px;border-radius:12px;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.3);overflow:hidden;touch-action:none;cursor:ew-resize}
   .wh-fill{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(63,169,255,.10),rgba(63,169,255,.5));pointer-events:none}
@@ -105,6 +140,7 @@ function MK(){
   const ic=d=>'<svg class="uic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
   const I={ped:ic('<path d="M3 19h18"/><path d="M4 14L20 6v4L5 17z"/><path d="M12 13v6"/>'), tilt:ic('<rect x="8" y="4" width="8" height="16" rx="2" transform="rotate(18 12 12)"/><path d="M3 9a9 9 0 0 0 0 6M21 9a9 9 0 0 1 0 6"/>'),
     mid:ic('<circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>')};
+  Object.assign(I,{up:ic('<path d="M6 15l6-6 6 6"/>'), x:ic('<path d="M6 6l12 12M18 6L6 18"/>'), del:ic('<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>')});
   const LO=380, HI=2200, hz=x=>LO*Math.pow(HI/LO,x), po=p=>p.po==null?.4:p.po;
   // Wah wie auf der Testseite: Klassisch = Bandpass + Trockensignal, Vokal = Peaking auf das ganze Signal
   const WAH={n:'Wah',ab:'WAH',w:'Filter, mit Pedal gespielt',rank:1,
@@ -112,7 +148,7 @@ function MK(){
     pre:[['Klassisch',{ty:'classic',q:7,mx:.9}],['Sanft',{ty:'classic',q:3.5,mx:.65}],['Scharf',{ty:'classic',q:12,mx:1}],['Vokal',{ty:'vocal',q:7,mx:.9}]],
     sum:p=>p.ty==='vocal'?'Vokal':'Klassisch',
     build(c){ const i=c.createGain(), f=c.createBiquadFilter(), w=c.createGain(), d=c.createGain(), o=c.createGain(); i.connect(f); f.connect(w); w.connect(o); i.connect(d); d.connect(o);
-      return {i,o,u(p){ const v=p.ty==='vocal'; f.type=v?'peaking':'bandpass'; fxSet(f.frequency,hz(po(p)),c); fxSet(f.Q,v?p.q*.7:p.q,c); fxSet(f.gain,v?18*p.mx:0,c); fxSet(w.gain,v?.42:p.mx*(1+p.q*.32),c); fxSet(d.gain,v?0:1-p.mx*.85,c); }}; }};
+      return {i,o,at(x,t){ f.frequency.setTargetAtTime(hz(x),t,.03); },u(p){ const v=p.ty==='vocal'; f.type=v?'peaking':'bandpass'; fxSet(f.frequency,hz(po(p)),c); fxSet(f.Q,v?p.q*.7:p.q,c); fxSet(f.gain,v?18*p.mx:0,c); fxSet(w.gain,v?.42:p.mx*(1+p.q*.32),c); fxSet(d.gain,v?0:1-p.mx*.85,c); }}; }};
   const pads=[];
   const wahOf=tr=>tr && tr.fx && tr.fx.find(f=>f.t==='wah');
   function setPos(o,f,x){ f.p.po=Math.max(0,Math.min(1,x)); fxUpd(o,f); paint(); }
@@ -134,10 +170,38 @@ function MK(){
     el.querySelector('[data-t]').onclick=()=>setTilt(!tilt); el.querySelector('[data-m]').onclick=()=>{ mid=last; if(last!=null) setPos(o,f,.5); };
     const pw=el.querySelector('[data-pw99]'); if(pw) pw.onclick=()=>{ f.on=!f.on; fxRebuildOwner(o); mixerRebuild(); paint(); };
     pads.push({el,o,f}); return el; }
+  // C: Leiste über allen Tabs + Aufnahme (Kurve = eine Pedal-Stellung je 16tel, pro Pattern)
+  let playDock=null, REC=false, CV=null, curS=-1;
+  const nCv=()=>CV ? CV.filter(x=>x!=null).length : 0;
+  function curveRow(){ const e=document.createElement('div'); e.className='wh-crow mk-sp'; e.innerHTML='<div class="wh-cv"></div><button aria-label="Aufnahme löschen">'+I.del+'</button>';
+    e.lastChild.onclick=()=>{ const k=CV; CV=null; curves(); hmToast('Wah-Bewegung gelöscht',true,()=>{ CV=k; curves(); }); }; return e; }
+  function curves(){ const h0=playDock && playDock.offsetHeight; document.querySelectorAll('.wh-crow').forEach(e=>{ e.hidden=!nCv() && !REC; const n=PATTERN_LENGTH; let h='', d='', pen=false;
+      for(let k=0;k<n;k++){ const v=CV && CV[k]; if(v==null){ pen=false; continue; } const y=(27-v*24).toFixed(1); d+=(pen?'L':'M')+k+' '+y+'L'+(k+1)+' '+y; pen=true; }
+      h='<svg viewBox="0 0 '+n+' 30" preserveAspectRatio="none"><path d="'+d+'" fill="none" stroke="#5fc2ff" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>'+(curS>=0?'<i style="left:'+(curS/n*100)+'%"></i>':'');
+      e.firstChild.innerHTML=h; }); if(playDock && playDock.offsetHeight!==h0) window.mixerFit(); }
+  function setRec(on){ REC=on; if(on && !isPlaying) start(); const b=playDock && playDock.querySelector('.rec'); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); } curves(); }
+  transportOn('step',ev=>{ if(!demo || V!=='c') return; const f=wahOf(demo); if(!f) return; const s=ev.step%PATTERN_LENGTH, live=finger||tilt;
+    if(REC && live){ if(!CV || CV.length!==PATTERN_LENGTH) CV=new Array(PATTERN_LENGTH).fill(null); CV[s]=po(f.p); }
+    const v=!live && CV ? CV[s] : null; if(v!=null){ const n=(demo._fxN||[]).find(n=>n.id===f.id); if(n && n.at) n.at(v,ev.time); }
+    setTimeout(()=>{ if(!isPlaying) return; curS=s; if(v!=null && !finger && !tilt){ f.p.po=v; paint(); } curves(); }, Math.max(0,(ev.time-audioCtx.currentTime)*1000)); });
+  transportOn('stop',()=>{ curS=-1; if(REC) setRec(false); else curves(); });
+  // Mixer: Fader um die Höhe der Leiste kürzen, sonst liegt sie darüber
+  const fit0=window.mixerFit;
+  window.mixerFit=function(){ fit0(); requestAnimationFrame(()=>{ const mo=$id('mixerOverlay'); if(!playDock || !mo.classList.contains('open')) return;
+    mo.style.setProperty('--fh',Math.max(120,parseFloat(getComputedStyle(mo).getPropertyValue('--fh'))-playDock.offsetHeight)+'px'); }); };
+  function dockClose(){ if(!playDock) return; playDock.remove(); playDock=null; if(REC) setRec(false); if(tilt) setTilt(false); mixerFit(); }
+  function dockPlay(o,f){ if(tilt) setTilt(false); closeSheets(); $id('klRows').innerHTML=''; if(playDock) playDock.remove(); const d=playDock=document.createElement('div'); d.id='mkPlay';
+    d.innerHTML='<div class="wh-hd"><button class="nm mk-neu" aria-label="Zurück ins Gerät">'+I.up+'<span></span></button><button class="rec mk-sp">REC</button><button class="x" aria-label="Leiste schließen">'+I.x+'</button></div>';
+    d.querySelector('.nm span').textContent='WAH · '+fxShort(o);
+    d.querySelector('.nm').onclick=()=>{ dockClose(); openKanal(o); klPush({v:'dev',o,id:f.id}); };
+    d.querySelector('.rec').onclick=()=>setRec(!REC); d.querySelector('.x').onclick=dockClose;
+    const p=pedal(o,f,true); p.insertBefore(curveRow(),p.querySelector('.wh-row')); d.appendChild(p);
+    const tb=$id('bottomTabBar'); $id('panelMain').style.setProperty('--mktb',tb.offsetHeight+'px'); tb.before(d); curves(); paint(); mixerFit(); }
   // Geräte-Ansicht (A: Pedal-Fläche unter der Preset-Zeile) und Effektkette
   const view0=window.fxRenderView;
-  window.fxRenderView=function(box,v){ view0(box,v); if(v.v!=='dev' || V!=='a') return; const L=v.o?v.o.fx:masterFx, f=L.find(x=>x.id===v.id); if(!f || f.t!=='wah') return;
-    const top=box.querySelector('.fxdevtop'); if(!top) return; const p=pedal(v.o,f,false); p.classList.add('mk-neu'); top.after(p); paint(); };
+  window.fxRenderView=function(box,v){ view0(box,v); if(v.v!=='dev' || (V!=='a' && V!=='c')) return; const L=v.o?v.o.fx:masterFx, f=L.find(x=>x.id===v.id); if(!f || f.t!=='wah') return;
+    const top=box.querySelector('.fxdevtop'); if(!top) return; const p=pedal(v.o,f,false); p.classList.add('mk-neu'); top.after(p);
+    if(V==='c'){ const b=document.createElement('button'); b.className='wh-play mk-neu'; b.innerHTML=I.ped+'Spielen'; b.onclick=()=>dockPlay(v.o,f); p.after(b); b.after(curveRow()); curves(); } paint(); };
   const mix0=window.mixFxBody;
   window.mixFxBody=function(tr,box){ mix0(tr,box); const n=box.querySelector('[data-new="wah"]'); if(n) n.classList.add('mk-neu'); const w=wahOf(tr), s=w && box.querySelector('[data-sl="'+w.id+'"]'); if(s) s.classList.add('mk-neu'); };
   // B: Pedal-Knopf + Leiste auf der Pattern-Seite
@@ -150,20 +214,20 @@ function MK(){
     paint(); }
   setInterval(sync,300);
   let demo=null;
-  function setV(v){ V=v; if(tilt) setTilt(false);
+  function setV(v){ V=v; dockClose(); if(tilt) setTilt(false);
     if(v==='cur') delete FXDEF.wah; else FXDEF.wah=WAH;
     if(demo){ const f=wahOf(demo); if(v==='cur'){ if(f){ demo.fx.splice(demo.fx.indexOf(f),1); trFxRebuild(demo); } } else if(!f){ demo.fx=demo.fx||[]; demo.fx.push(fxNew('wah')); trFxRebuild(demo); } mixerRebuild(); }
     sync(); }
   function open(){
     if(!demo || !TRACKS.includes(demo)){ demo=TRACKS.find(t=>t.id==='piano') || TRACKS.find(t=>t.type==='arp');
       if(!demo.events.length){ [[0,2],[3,1],[6,2],[10,3],[14,1]].forEach(([s,l],k)=>{ for(let b=0;b<PATTERN_LENGTH/16;b++) (k%2?[10,15,19]:[12,15,19,22]).forEach(n=>demo.events.push({s:s+b*16,n,l,v:k%2?.6:.85,a:false,sl:false})); }); demo.events.sort((a,b)=>a.s-b.s); evTouch(demo); } }
-    setV(V); selectTrack(TRACKS.indexOf(demo)); closeSheets(); klTr=demo;
+    setV(V); switchTab('pattern'); selectTrack(TRACKS.indexOf(demo)); closeSheets(); klTr=demo;
     if(V==='b'){ $id('klRows').innerHTML=''; dockOpen=true; sync(); return; }
     dockOpen=false; openKanal(demo); const f=wahOf(demo); if(f) klPush({v:'dev',o:demo,id:f.id}); }
   window.__mk={setV,open,setMark(m){ MARK=m; document.body.classList.toggle('mk-mark',m); }};
 }
 // ===== Rahmen-Steuerung =====
-const $=id=>document.getElementById(id), fR=$('fR'); let V='a', MARK=true;
+const $=id=>document.getElementById(id), fR=$('fR'); let V='c', MARK=true;
 function hook(){ const w=fR.contentWindow; try{ if(!w||w.eval('typeof TRACKS')!=='object'||w.eval('typeof fxRenderView')!=='function'||w.eval('typeof openKanal')!=='function') return null; if(!w.__mk) w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); return null; } return w.__mk; }
 function apply(op){ const m=hook(); if(m){ m.setMark(MARK); m.setV(V); if(op) m.open(); } document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===V)); $('mkBtn').classList.toggle('on',MARK); }
 fR.addEventListener('load',()=>setTimeout(()=>apply(true),900));
