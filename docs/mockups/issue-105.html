@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song: gespeicherte Beats direkt einsetzen (#105)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #105: Beats aus der Bibliothek direkt im Song einsetzen. Die echte App läuft im Rahmen,
+   das Neue wird zur Laufzeit in den Song-Reiter eingehängt. Eingesetzte Clips spielen über die echten Spuren (Play). */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#105</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Im Song einen <b>gespeicherten Beat</b> direkt an eine Stelle setzen, ohne ihn erst im Pattern-Tab zu laden. Der Beat in der Bibliothek bleibt unverändert, der Arbeits-Beat im Pattern-Tab auch. Eingesetzt werden nur die <b>Noten</b> (wie heute beim Einsetzen des Patterns) – Klang, Kit und Tempo bleiben die des Songs.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen ist der Reiter <b>Song</b> offen. Deine echten Beats stehen in der Liste.</li>
+    <li><b>Neu A – erst die Stelle:</b> leere Stelle in einer Spur antippen → Fenster „Einsetzen bei Takt n“. Oben umschalten: nur diese Spur oder <b>ganzer Beat</b> (alle Spuren). Darunter „Aktuelles Pattern“ (wie heute), deine Beats und – bei „nur diese Spur“ – die Spur-Beats dieses Instruments.</li>
+    <li><b>Neu B – erst der Beat:</b> neuer Knopf „Beat einsetzen“ unten in der Aktionsleiste (nichts gewählt) → Beat wählen → Stempel-Modus: jeder Tipp in die Zeitleiste setzt den ganzen Beat dort ein (mehrmals hintereinander möglich), „Fertig“ beendet. Leere Stelle ohne Stempel = wie heute das aktuelle Pattern.</li>
+    <li>Rückgängig im Toast. <b>Play</b> spielt den Song mit den eingesetzten Beats.</li>
+  </ol>
+  <p>Im Mockup bleibt deine App unberührt, solange du den Song nicht speicherst (nichts wird automatisch gesichert).</p>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> passt zur heutigen Bedienung (leere Stelle antippen) und kann beides: einzelne Spur (z. B. nur DRUMS aus einem anderen Beat) und ganzen Beat. Contra: ein Zwischenschritt mehr, wenn man nur schnell das Pattern einsetzen will.<br>
+  <b>B</b> ist am schnellsten, um einen Song aus mehreren Beats zusammenzustecken (Strophe, Refrain, Strophe …). Contra: ein Modus, den man beenden muss; einzelne Spuren gehen nur über „ganzer Beat“.<br>
+  Ich würde <b>A</b> nehmen, mit „ganzer Beat“ als Voreinstellung – das deckt den Wunsch „Beats sind die Grundlage“ ab, ohne neuen Modus.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> A: Fenster „Einsetzen bei Takt n“ beim Antippen einer leeren Stelle (Umschalter Spur | Ganzer Beat, Aktuelles Pattern, Beats, Spur-Beats)</li>
+    <li><span class="n">NEU</span> B: Knopf „Beat einsetzen“ unten in der Aktionsleiste (wenn nichts gewählt ist), Fenster mit den Beats, Stempel-Leiste „Takt antippen“ mit Fertig</li>
+    <li><span class="c">GEÄNDERT</span> Hinweis unten in der Aktionsleiste</li>
+    <li>Eingesetzter Beat = eigenständige Clips (wie heute, „ein Song ist ein Song“); gleiche Clips bekommen wie gewohnt denselben Buchstaben</li>
+    <li>Länge des Clips = Länge des Beats; Raster (Triole/Quintole) kommt mit</li>
+    <li>Unverändert: Clip antippen, bearbeiten, kopieren, löschen; Abschnitte; Pattern-Tab</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A oder B (oder beides)?</li>
+    <li>Ganzer Beat: Spuren, die der Beat nicht hat (z. B. Song hat SYNTH, Beat nicht) – an der Stelle <b>leer</b> machen oder <b>stehen lassen</b>? Mockup: stehen lassen.</li>
+    <li>Hat der Beat eine Spur, die der Song nicht hat (z. B. Beat mit ACID, Song ohne): weglassen (Mockup, Hinweis im Toast) oder Spur anlegen?</li>
+    <li>Tonart: Melodien eines Beats in einer anderen Tonart – an die Spur-Tonart des Songs anpassen (Mockup, Noten bleiben relativ) oder Tonhöhe des Beats behalten?</li>
+    <li>Später auch im Abschnitt: „Beat“ füllt einen ganzen Abschnitt (wiederholt)?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur';
+  const css=document.createElement('style'); css.textContent=`
+    .mk-hide{display:none!important}
+    #mkPk{display:none;position:fixed;inset:0;z-index:80}
+    #mkPk.open{display:block}
+    #mkPk .sp-bd{position:absolute;inset:0;background:#000a}
+    #mkPk .sp-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:80vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0}
+    #mkPk .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:17px}
+    #mkPk .sh small{display:block;font:600 12px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:.04em}
+    #mkPk .shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer;flex:none}
+    #mkPk .am-seg{margin:0;flex:none}
+    #mkPk .sp-lcd{flex:1}
+    #mkPk .sp-lcd button .uic{width:18px;height:18px;flex:none;color:#5b8db5}
+    #mkPk .sp-lcd button .l{display:flex;align-items:center;gap:10px;min-width:0}
+    #mkPk .sp-lcd .emp{padding:12px 14px;font:17px 'VT323',monospace;color:#5b8db5}
+    #mkSgBtn{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:0 12px;border-radius:8px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.14);color:var(--blue-2);font:700 12px 'Rajdhani',sans-serif;cursor:pointer}
+    #mkSgBtn .uic{width:18px;height:18px}
+    #mkStamp{display:none;align-items:center;gap:8px;margin:0 0 8px;background:#0c1e2e;border:1px solid rgba(63,169,255,.5);border-radius:8px;padding:8px 10px;font-size:12px;color:var(--blue-2)}
+    #mkStamp.on{display:flex}
+    #mkStamp span{flex:1;min-width:0} #mkStamp b{display:block;font-size:14px;color:var(--white);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #mkStamp small{display:block;font-size:11px;color:var(--dim);margin-top:2px}
+    #mkStamp button{min-height:36px;padding:0 12px;border-radius:7px;border:1px solid var(--blue);background:var(--blue);color:#04121e;font-family:inherit;font-weight:700;font-size:12px;cursor:pointer}
+    #mkStamp button.sec{background:rgba(63,169,255,.14);color:var(--blue-2);border-color:rgba(63,169,255,.45)}
+    body.mkstamp .ar-tl{cursor:copy;background-image:repeating-linear-gradient(90deg,rgba(63,169,255,.10) 0 1px,transparent 1px var(--bw,16px))}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:3px;border-radius:10px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:4px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark #mkPk .sp-sh.mk-n{outline-offset:-3px;border-radius:16px 16px 0 0} body.mkmark #mkPk .sp-sh.mk-n::after{top:6px;right:70px}
+  `; document.head.appendChild(css);
+  const IC_BEAT='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 14h2M15 14h2"/></svg>';
+  const IC_PAT='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>';
+  const IC_STAMP='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v6l3 4H6l3-4z"/><path d="M5 17h14v3H5z"/></svg>';
+  // ---- Bibliothek: Beats (ganzer Stand) + Spur-Beats (Beat-Reiter) ----
+  const S={beats:[], grp:[], stamp:null};
+  async function init(){
+    try{ S.beats=(await listPatternsFromIndexedDB()).filter(p=>p && Array.isArray(p.tracks) && p.kind!=='song').sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)); }catch(e){ S.beats=[]; }
+    try{ S.grp=await beatAll(); }catch(e){ S.grp=[]; }
+  }
+  const barsOf=d=>Math.max(1,Math.round((d.patternLength||d.length||16)/16));
+  // ---- Beat → Clips (nur Daten; Arbeits-Beat und Bibliothek bleiben unberührt) ----
+  function melSv(d, tr, used){ // gespeicherte Spur des Beats für eine Melodiespur des Songs: gleiche id, sonst gleiches Instrument
+    const k=trInstKey(tr); let sv=d.tracks.find(t=>t.id===tr.id && !used.has(t.id));
+    if(!sv && Array.isArray(d.mel)){ const m=d.mel.find(x=>x.inst===k && !used.has(x.id)); if(m) sv=d.tracks.find(t=>t.id===m.id); }
+    if(!sv && !Array.isArray(d.mel)) sv=d.tracks.find(t=>t.id===k && !used.has(t.id)); // ältere Stände: id = Instrument
+    if(sv) used.add(sv.id); return sv||null;
+  }
+  function melEvents(d, tr, sv){
+    if(!(sv.harm && sv.harm.mode && sv.harm.mode!=='off')) return Array.isArray(sv.events) ? sv.events : [];
+    // folgt der Harmonie: Noten mit der Akkordfolge des Beats erzeugen (Spur-Tonart des Songs)
+    const H0=harmony, L0=PATTERN_LENGTH;
+    try{ if(d.harmony && Array.isArray(d.harmony.chords)) harmony=d.harmony; PATTERN_LENGTH=barsOf(d)*16;
+      return hmGen({id:tr.id, inst:trInstKey(tr), type:'arp', rootNote:tr.rootNote, scale:tr.scale, harm:JSON.parse(JSON.stringify(sv.harm)), harmOwn:sv.events||[]}); }
+    catch(e){ return sv.events||[]; }
+    finally{ harmony=H0; PATTERN_LENGTH=L0; }
+  }
+  // gid-Liste in den Song ab Takt b; d = ganzer Beat (kind fehlt) oder Spur-Beat (kind 'beat'). Rückgabe: Anzahl gesetzter Gruppen
+  function putBeat(d, gids, b){
+    const bars=Math.min(barsOf(d), ARR_MAX-b); if(bars<=0) return 0; const n=bars*16, used=new Set(); let cnt=0;
+    gids.forEach(gid=>{
+      const trs=arrGroupTracks(gid), clips=[];
+      if(dtById(gid) && d.kind!=='beat' && !trs.some(x=>d.tracks.some(t=>t.id===x.id))) return; // Beat hat diese Drum-Spur nicht: stehen lassen
+      trs.forEach(tr=>{
+        let c=null;
+        if(tr.type==='arp'){
+          const sv=d.kind==='beat' ? d.tracks[0] : melSv(d,tr,used); if(!sv) return;
+          c=evClip(melEvents(d,tr,sv).filter(e=>e.s<n),b,bars,n);
+        } else {
+          const sv=d.tracks.find(t=>t.id===(d.kind==='beat' ? rowBase(tr.id) : tr.id)); // fehlende Zeile = leer
+          const g=gridOk((sv && sv.g)||d.grid);
+          c=drumClip({steps:(sv&&sv.steps)||[], notes:(sv&&sv.notes)||[], slides:(sv&&sv.slides)||[], g},b,bars,0);
+        }
+        clips.push([tr,c]);
+      });
+      if(!clips.length) return; cnt++;
+      trs.forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(c.start<b+bars && c.start+c.bars>b)); });
+      clips.forEach(([tr,c])=>{ arr.clips[tr.id].push(c); arr.clips[tr.id].sort((x,y)=>x.start-y.start); });
+    });
+    arrFit(); return cnt;
+  }
+  const allG=()=>ARR_GROUPS.map(g=>g.id);
+  const gLabel=gid=>(ARR_GROUPS.find(g=>g.id===gid)||{}).label||gid;
+  function grpBeatsFor(gid){ const d=dtById(gid), first=arrGroupTracks(gid)[0];
+    if(d) return S.grp.filter(x=>x.group===(d.kind==='perc'?'perc':'drums'));
+    if(!first || first.type!=='arp') return [];
+    const k=trInstKey(first); return S.grp.filter(x=>instByGrp(x.group)===k); }
+  function done(name, gid, b, d, cnt, sn, all){
+    ovSel={gid, start:b}; ovSec=null; ovRender();
+    const bars=d ? Math.min(barsOf(d),ARR_MAX-b) : Math.max(1,PATTERN_LENGTH/16);
+    const miss=d && all ? d.tracks.filter(t=>(t.events||t.harm) && !TRACKS.some(x=>x.id===t.id || (Array.isArray(d.mel) && (d.mel.find(m=>m.id===t.id)||{}).inst===trInstKey(x)))).length : 0;
+    hmToast('„'+name+'“ · Takt '+(b+1)+(bars>1?'–'+(b+bars):'')+(all?' · '+cnt+' Spuren':'')+(miss?' · '+miss+' Spur fehlt im Song':''), true, ()=>{ arrRestore(sn); ovRender(); });
+  }
+  // ---- Fenster ----
+  const pk=document.createElement('div'); pk.id='mkPk';
+  pk.innerHTML='<div class="sp-bd"></div><div class="sp-sh mk-n"><div class="sh"><span><span id="mkPkT"></span><small id="mkPkS"></small></span><button class="shx" aria-label="Schließen">✕</button></div><div class="am-seg" id="mkSeg"><button data-v="one"></button><button data-v="all">Ganzer Beat</button></div><div class="sp-lcd" id="mkPkB"></div></div>';
+  document.body.appendChild(pk);
+  const pkClose=()=>pk.classList.remove('open');
+  pk.querySelector('.sp-bd').onclick=pkClose; pk.querySelector('.shx').onclick=pkClose;
+  let segV='all';
+  pk.querySelectorAll('#mkSeg button').forEach(x=>x.onclick=()=>{ segV=x.dataset.v; if(S.cur) openAt(S.cur.gid,S.cur.b); });
+  function head(B,t){ const h=document.createElement('div'); h.className='sp-h'; h.textContent=t; B.appendChild(h); }
+  function row(B,ic,name,small,fn){ const x=document.createElement('button'); x.innerHTML='<span class="l">'+ic+'<span></span></span><small></small>'; x.querySelector('.l span').textContent=name; x.querySelector('small').textContent=small; x.onclick=fn; B.appendChild(x); }
+  const meta=d=>barsOf(d)+(barsOf(d)>1?' Takte':' Takt')+(d.bpm?' · '+d.bpm+' BPM':'');
+  // A: erst die Stelle
+  function openAt(gid,b){ S.cur={gid,b};
+    $id('mkPkT').textContent='Einsetzen bei Takt '+(b+1); $id('mkPkS').textContent=segV==='all' ? 'alle Spuren' : 'nur '+gLabel(gid);
+    const seg=$id('mkSeg'); seg.style.display=''; seg.children[0].textContent='Nur '+gLabel(gid); [...seg.children].forEach(x=>x.classList.toggle('on',x.dataset.v===segV));
+    const B=$id('mkPkB'); B.innerHTML=''; const gids=segV==='all' ? allG() : [gid];
+    head(B,'Arbeits-Pattern');
+    row(B,IC_PAT,'Aktuelles Pattern',Math.max(1,PATTERN_LENGTH/16)+' T · Pattern-Tab',()=>{ pkClose(); const sn=arrSnap(); gids.forEach(g=>arrStamp(g,b)); done('Aktuelles Pattern',gid,b,null,gids.length,sn,segV==='all'); });
+    head(B,'Beats · '+S.beats.length);
+    if(!S.beats.length){ const e=document.createElement('div'); e.className='emp'; e.textContent='Noch keine gespeicherten Beats'; B.appendChild(e); }
+    S.beats.forEach(d=>row(B,IC_BEAT,d.name,meta(d),()=>{ pkClose(); const sn=arrSnap(), cnt=putBeat(d,gids,b); done(d.name,gid,b,d,cnt,sn,segV==='all'); }));
+    if(segV==='one'){ const gb=grpBeatsFor(gid); head(B,gLabel(gid)+'-Beats · '+gb.length);
+      if(!gb.length){ const e=document.createElement('div'); e.className='emp'; e.textContent='Keine Spur-Beats für '+gLabel(gid); B.appendChild(e); }
+      gb.forEach(d=>row(B,IC_BEAT,d.name,meta(d)+' · Spur-Beat',()=>{ pkClose(); const sn=arrSnap(), cnt=putBeat(d,[gid],b); done(d.name,gid,b,d,cnt,sn,false); })); }
+    pk.classList.add('open'); }
+  // B: erst der Beat, dann stempeln
+  function openPick(){ S.cur=null;
+    $id('mkPkT').textContent='Beat einsetzen'; $id('mkPkS').textContent='danach Takt antippen'; $id('mkSeg').style.display='none';
+    const B=$id('mkPkB'); B.innerHTML=''; head(B,'Beats · '+S.beats.length);
+    if(!S.beats.length){ const e=document.createElement('div'); e.className='emp'; e.textContent='Noch keine gespeicherten Beats'; B.appendChild(e); }
+    S.beats.forEach(d=>row(B,IC_BEAT,d.name,meta(d),()=>{ pkClose(); stampOn(d); }));
+    pk.classList.add('open'); }
+  const sgTop=document.querySelector('#songOverlay .sg-top');
+  const st=document.createElement('div'); st.id='mkStamp'; st.className='mk-n';
+  st.innerHTML='<span><b id="mkStN"></b><small>Takt antippen = ganzen Beat einsetzen (beliebig oft)</small></span><button class="sec" id="mkStChg" aria-label="Anderer Beat">'+IC_STAMP+'</button><button id="mkStOk">Fertig</button>';
+  sgTop.parentNode.insertBefore(st, sgTop.nextSibling);
+  function stampOn(d){ S.stamp=d; $id('mkStN').textContent=d.name+' · '+meta(d); all(); }
+  function stampOff(){ S.stamp=null; all(); }
+  $id('mkStOk').onclick=stampOff; $id('mkStChg').onclick=openPick;
+  // ---- Antippen in der Zeitleiste abfangen (vor dem bisherigen Verhalten) ----
+  ovRows.addEventListener('click', ev=>{
+    if(!NEU()) return; const tl=ev.target.closest('.ar-tl'); if(!tl) return;
+    const gid=tl.dataset.g, b=Math.floor((ev.clientX-tl.getBoundingClientRect().left)/sgW()); if(b<0 || b>=ARR_MAX) return;
+    if(VAR()==='B'){ if(!S.stamp) return; ev.stopPropagation(); const sn=arrSnap(), cnt=putBeat(S.stamp,allG(),b); done(S.stamp.name,gid,b,S.stamp,cnt,sn,true); return; }
+    if(arrClipAt(gid,b)) return; // Clip antippen = wie bisher auswählen
+    ev.stopPropagation(); openAt(gid,b);
+  }, true);
+  // ---- Hinweis in der Aktionsleiste ----
+  const _oar=ovActionsRender;
+  ovActionsRender=function(){ _oar(); const h=ovActions.querySelector('.sg-hint'); if(!h || !NEU()) return; h.classList.add('mk-c');
+    if(VAR()==='A'){ h.textContent='Leere Stelle antippen = Pattern oder gespeicherten Beat einsetzen'; return; }
+    h.textContent=S.stamp ? 'Takt antippen = „'+S.stamp.name+'“ einsetzen' : 'Leere Stelle = Pattern einsetzen'; h.style.flex='1';
+    if(!S.stamp){ const x=document.createElement('button'); x.id='mkSgBtn'; x.className='mk-n'; x.innerHTML=IC_BEAT+'<span>Beat einsetzen</span>'; x.onclick=openPick; ovActions.appendChild(x); } };
+  // ---- Darstellung ----
+  function all(){ const on=NEU();
+    document.body.classList.toggle('mkmark', !!window.__mkMark && on);
+    if(VAR()!=='B') S.stamp=null;
+    st.classList.toggle('on', VAR()==='B' && !!S.stamp);
+    document.body.classList.toggle('mkstamp', VAR()==='B' && !!S.stamp);
+    if(!on) pkClose();
+    ovRender(); }
+  window.__mkRender=all;
+  init().then(()=>{ switchTab('song'); all(); });
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('songOverlay') || typeof w.switchTab!=='function' || typeof w.ovRender!=='function' || typeof w.listPatternsFromIndexedDB!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
