@@ -19,7 +19,11 @@ async def main():
     g0=await pg.evaluate("ARR_GROUPS[0].id")
     await pg.evaluate("$id('ovRows').querySelector('.sg-tl').scrollLeft=0")
     tl=pg.locator('.ar-tl').first; bb=await tl.bounding_box(); W=await pg.evaluate("sgW()")
-    await pg.mouse.click(bb['x']+W*4+3, bb['y']+20); await pg.wait_for_timeout(200)
+    await pg.mouse.click(bb['x']+W*4+3, bb['y']+20); await pg.wait_for_timeout(400)
+    r=await pg.evaluate("({open:$id('sgBeatPick').classList.contains('open'), t:$id('sgBpT').textContent, all:$id('sgBpSeg').querySelector('[data-v=all]').classList.contains('on'), c:(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]||[]).length})")
+    ok('#105: leere Stelle → Fenster „Einsetzen bei Takt 5“, Ganzer Beat vorgewählt, noch nichts eingesetzt', r['open'] and 'Takt 5' in r['t'] and r['all'] and r['c']==0, r)
+    await pg.screenshot(path=f'{OUT}/song_beat_einsetzen.png')
+    await pg.locator('#sgBpList button').first.click(); await pg.wait_for_timeout(200)
     r=await pg.evaluate(f"({{c:(arr.clips[arrGroupTracks('{g0}')[0].id]||[]).map(c=>c.start+'/'+c.bars).join(), bars:arr.bars, on:arr.enabled, sel:!!ovSel, info:$id('sgInfo').textContent}})")
     ok('Antippen Takt 5 → Clip ab Takt 5, Länge folgt, Song an, Clip gewählt', r['c'].startswith('4/') and r['bars']==4+int(r['c'].split('/')[1]) and r['on'] and r['sel'] and 'Takte' in r['info'], r)
     # Song über 16 Takte hinaus (früher Grenze)
@@ -106,6 +110,41 @@ async def main():
     r=await pg.evaluate("""(()=>{ const d=songCollect('alt','alt'); d.arrangement={enabled:true,bars:16,clips:{bd:[{start:0,bars:8,steps:new Array(128).fill(0).map((v,i)=>i%4?0:VEL_NORMAL)}]}}; delete d.arrangement.secs;
       songApply(d); return {bars:arr.bars, secs:arr.secs.length, n:document.querySelectorAll('.ar-tl .sg-clip').length}; })()""")
     ok('Alter Song lädt (ohne Abschnitte, Länge = Inhalt)', r['bars']==8 and r['secs']==0 and r['n']>=1, r)
+    # #105: gespeicherten Beat einsetzen (nur Daten, Arbeits-Pattern bleibt)
+    r=await pg.evaluate("""(()=>{ arr.clips={}; arr.secs=[]; arr.loop=null; arrFit();
+      const keys=TRACKS.find(t=>t.id==='piano'), acid=TRACKS.find(t=>t.id==='arp'), bd=TRACKS.find(t=>t.id==='bd');
+      const before=JSON.stringify([bd.steps, keys.events, harmony]);
+      const d=JSON.parse(JSON.stringify(collectPatternData('Test','t1'))); d.patternLength=32;
+      d.tracks.forEach(t=>{ if(t.steps && !t.events){ t.steps=new Array(32).fill(0); } });
+      const tb=d.tracks.find(t=>t.id==='bd'); tb.steps=new Array(48).fill(0); tb.steps[0]=VEL_NORMAL; tb.steps[6]=VEL_NORMAL; tb.g=6; // Triole
+      const ta=d.tracks.find(t=>t.id==='arp'); ta.harm={mode:'off'}; ta.events=[{s:0,n:3,l:2,v:.85,a:false,sl:false},{s:16,n:5,l:1,v:.85}]; ta.rootNote=(acid.rootNote||0)+2;
+      const tk=d.tracks.find(t=>t.id==='piano'); tk.events=[]; tk.harm={mode:'chord',rhy:'hold',seed:3,fill:false,arp:{},bass:{}};
+      d.harmony={key:{root:0,scale:'minor'},chords:[{step:0,len:16,root:0,type:'m'},{step:16,len:16,root:5,type:'m'}],seq:null};
+      d.tracks=d.tracks.filter(t=>!dtById('perc').rows.includes(t.id)); // Beat ohne PERC
+      const pr=dtById('perc').rows[0]; arr.clips[pr]=[{start:10,bars:2,steps:new Array(32).fill(VEL_NORMAL),notes:[],slides:[]}];
+      const res=arrStampBeat(d, ARR_GROUPS.map(g=>g.id), 10);
+      const cb=(arr.clips.bd||[])[0], ca=(arr.clips.arp||[])[0], ck=(arr.clips.piano||[])[0], cp=(arr.clips[pr]||[])[0];
+      return {n:res.n, bd:cb&&[cb.start,cb.bars,cb.g,cb.steps.length,cb.steps[6]], acid:ca&&ca.events.map(e=>e.s+':'+e.n).join(), sh:2,
+        keys:ck?ck.events.length:-1, perc:cp&&cp.steps[0], same:before===JSON.stringify([bd.steps, keys.events, harmony]), bars:arr.bars}; })()""")
+    ok('#105: Beat ab Takt 11 → Clips 2 Takte, Raster Triole mit, Arbeits-Pattern unberührt', r['bd'][:4]==[10,2,6,48] and r['bd'][4]>0 and r['same'] and r['bars']==12, r)
+    r2=await pg.evaluate("""(()=>{ arr.clips={}; const d=JSON.parse(JSON.stringify(collectPatternData('Alt','a'))); const t=d.tracks.find(x=>x.id==='arp'); delete t.events; delete t.harm; t.rootNote=TRACKS.find(x=>x.id==='arp').rootNote;
+      t.steps=new Array(16).fill(0); t.steps[2]=VEL_NORMAL; t.notes=new Array(16).fill(0); t.notes[2]=7; arrStampBeat(d,['acid'],0); const c=(arr.clips.arp||[])[0]; return c?c.events.map(e=>e.s+':'+e.n).join():''; })()""")
+    ok('#105: alter Beat (Noten je Step) wird eingesetzt', r2=='2:7', r2)
+    ok('#105: Melodie behält Tonhöhe des Beats (Grundton +2 → Noten +2)', r['acid']=='0:5,16:7', r)
+    ok('#105: Spur mit Harmonie bekommt Akkorde aus der Folge des Beats', r['keys']>=6, r)
+    ok('#105: Spur, die der Beat nicht hat (PERC), bleibt stehen', r['perc']==await pg.evaluate("VEL_NORMAL"), r)
+    r=await pg.evaluate("""(async()=>{ arr.clips={}; arrFit(); const id='t_105_'+Date.now(); const d=JSON.parse(JSON.stringify(collectPatternData('Mein Beat 105',id)));
+      d.tracks.find(t=>t.id==='sd').steps=new Array(16).fill(0).map((v,i)=>i===4?VEL_NORMAL:0); await savePatternToIndexedDB(d);
+      await sgBeatOpen('drums',3); const rows=[...$id('sgBpList').querySelectorAll('button')], b=rows.find(x=>x.textContent.includes('Mein Beat 105'));
+      if(!b) return {err:'nicht in Liste', n:rows.length}; b.click(); await new Promise(r=>setTimeout(r,100));
+      const c=(arr.clips.sd||[])[0], toast=document.body.innerText.includes('„Mein Beat 105“');
+      await deletePatternFromIndexedDB(id); return {c:c&&[c.start,c.steps[4]], open:$id('sgBeatPick').classList.contains('open'), sel:ovSel&&ovSel.start, toast}; })()""")
+    ok('#105: Beat aus der Liste antippen → eingesetzt, Fenster zu, Clip gewählt, Toast', r.get('c') and r['c'][0]==3 and r['c'][1]>0 and not r['open'] and r['sel']==3 and r['toast'], r)
+    r=await pg.evaluate("""(async()=>{ arr.clips={}; arrFit(); await sgBeatOpen('drums',0); $id('sgBpSeg').querySelector('[data-v=one]').click();
+      const t=$id('sgBpList').textContent; $id('sgBpList').querySelector('button').click(); await new Promise(r=>setTimeout(r,50));
+      return {only:(arr.clips.bd||[]).length===1 && !(arr.clips.arp||[]).length && !(arr.clips[dtById('perc').rows[0]]||[]).length, spur:t.includes('DRUMS-Beats')}; })()""")
+    ok('#105: „Nur DRUMS“ setzt nur DRUMS ein, zeigt DRUMS-Beats', r['only'] and r['spur'], r)
+    await pg.evaluate("sgBpAll=true; arr.clips={}; arrFit(); ovSel=null; ovRender()")
     # Abspielkopf
     await pg.evaluate("ovPlayhead(16*5+8)")
     r=await pg.evaluate("(e=>({d:e.style.display, l:parseFloat(e.style.left)}))($id('sgPh'))")

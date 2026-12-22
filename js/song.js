@@ -90,7 +90,7 @@ function sgWire(sc){
     const gid=tl.dataset.g, b=Math.floor((e.clientX-tl.getBoundingClientRect().left)/sgW()); if(b<0 || b>=ARR_MAX) return;
     const c=arrClipAt(gid,b);
     if(c){ ovSel=(ovSel && ovSel.gid===gid && ovSel.start===c.start) ? null : {gid,start:c.start}; ovSec=null; ovRender(); return; }
-    arrStamp(gid,b); ovSel={gid,start:b}; ovSec=null; ovRender();
+    sgBeatOpen(gid,b); // #105: Pattern oder gespeicherten Beat einsetzen
   });
   sc.querySelectorAll('.sg-sec[data-i]').forEach(b=>b.onclick=()=>sgSecPick(+b.dataset.i,false));
   $id('sgSecAdd').onclick=()=>{ const i=arrSecAdd(); if(i===false){ ovSay('Song ist voll ('+ARR_MAX+' Takte)'); return; } ovSel=null; ovSec=i; ovRender(); sgScrollTo(arrSecStart(i)); };
@@ -133,9 +133,51 @@ function ovActionsRender(){
     return;
   }
   const hint=document.createElement('div'); hint.className='sg-hint';
-  hint.textContent=arrHasClips() ? 'Clip oder Abschnitt antippen · leere Stelle = Pattern einsetzen' : 'Leere Stelle in einer Spur antippen = aktuelles Pattern dort einsetzen';
+  hint.textContent=arrHasClips() ? 'Clip oder Abschnitt antippen · leere Stelle = Pattern oder Beat einsetzen' : 'Leere Stelle in einer Spur antippen = Pattern oder gespeicherten Beat einsetzen';
   ovActions.appendChild(hint);
 }
+// ---- #105: Einsetzen an einer leeren Stelle (Mockup docs/mockups/issue-105.html A): aktuelles Pattern, Beat oder Spur-Beat ----
+const SG_BP_IC={beat:'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9h2M11 9h2M15 9h2M7 14h2M15 14h2"/></svg>',
+  pat:'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>'};
+let sgBp=null, sgBpAll=true; // {gid,b,beats,grp}; Voreinstellung „Ganzer Beat“
+function sgBeatClose(){ $id('sgBeatPick').classList.remove('open'); sgBp=null; }
+async function sgBeatOpen(gid,b){
+  let beats=[], grp=[];
+  try{ beats=(await listPatternsFromIndexedDB()).filter(p=>p && Array.isArray(p.tracks)).sort((x,y)=>(y.savedAt||0)-(x.savedAt||0)); }catch(e){}
+  try{ grp=await beatAll(); }catch(e){}
+  sgBp={gid,b,beats,grp}; sgBeatRender(); $id('sgBeatPick').classList.add('open');
+}
+function sgBpGrp(gid){ // Spur-Beats, die in diese Spur passen
+  const d=dtById(gid); if(d) return sgBp.grp.filter(x=>x.group===d.kind);
+  const t=arrGroupTracks(gid)[0]; return t && t.type==='arp' ? sgBp.grp.filter(x=>instByGrp(x.group)===trInstKey(t)) : [];
+}
+function sgBeatRender(){
+  const {gid,b}=sgBp, g=ARR_GROUPS.find(x=>x.id===gid), lab=g ? g.label : gid, L=$id('sgBpList');
+  $id('sgBpT').textContent='Einsetzen bei Takt '+(b+1); $id('sgBpS').textContent=sgBpAll ? 'alle Spuren' : 'nur '+lab;
+  const seg=$id('sgBpSeg'); seg.children[0].textContent='Nur '+lab; [...seg.children].forEach(x=>x.classList.toggle('on',(x.dataset.v==='all')===sgBpAll));
+  L.innerHTML='';
+  const head=t=>{ const h=document.createElement('div'); h.className='sp-h'; h.textContent=t; L.appendChild(h); };
+  const empty=t=>{ const e=document.createElement('div'); e.className='sp-e'; e.textContent=t; L.appendChild(e); };
+  const row=(ic,name,small,fn)=>{ const x=document.createElement('button'); x.innerHTML='<span class="l">'+ic+'<span></span></span><small></small>'; x.querySelector('.l span').textContent=name; x.querySelector('small').textContent=small; x.onclick=fn; L.appendChild(x); };
+  const meta=d=>{ const n=beatBars(d); return n+(n>1?' Takte':' Takt')+(d.bpm?' · '+d.bpm+' BPM':''); };
+  const gids=sgBpAll ? ARR_GROUPS.map(x=>x.id) : [gid];
+  head('Arbeits-Pattern');
+  row(SG_BP_IC.pat,'Aktuelles Pattern',meta({patternLength:PATTERN_LENGTH})+' · Pattern-Tab',()=>{ const sn=arrSnap(); gids.forEach(x=>arrStamp(x,b)); sgBeatDone('Aktuelles Pattern',{n:gids.length,miss:0},sn); });
+  head('Beats · '+sgBp.beats.length); if(!sgBp.beats.length) empty('Noch keine gespeicherten Beats');
+  sgBp.beats.forEach(d=>row(SG_BP_IC.beat,d.name||'Beat',meta(d),()=>{ const sn=arrSnap(); sgBeatDone(d.name,arrStampBeat(d,gids,b),sn); }));
+  if(!sgBpAll){ const gb=sgBpGrp(gid); head(lab+'-Beats · '+gb.length); if(!gb.length) empty('Keine Spur-Beats für '+lab);
+    gb.forEach(d=>row(SG_BP_IC.beat,d.name||'Beat',meta(d)+' · Spur-Beat',()=>{ const sn=arrSnap(); sgBeatDone(d.name,arrStampBeat(d,[gid],b),sn); })); }
+}
+function sgBeatDone(name,r,sn){
+  const {gid,b}=sgBp; sgBeatClose();
+  if(!r.n){ arrRestore(sn); ovRender(); ovSay('„'+name+'“ hat keine passende Spur'); return; }
+  const c=arrClipAt(gid,b); ovSel=c ? {gid,start:c.start} : null; ovSec=null; ovRender();
+  const e=arrClipAt(gid,b)||{start:b,bars:1};
+  hmToast('„'+name+'“ · Takt '+(b+1)+(e.bars>1?'–'+(e.start+e.bars):'')+(r.miss ? ' · '+r.miss+(r.miss===1?' Spur fehlt':' Spuren fehlen')+' im Song' : ''), true, ()=>{ arrRestore(sn); ovSel=null; ovRender(); });
+}
+$id('sgBpX').addEventListener('click', sgBeatClose);
+$id('sgBeatPick').querySelector('.sp-bd').addEventListener('click', sgBeatClose);
+$id('sgBpSeg').addEventListener('click', e=>{ const x=e.target.closest('button'); if(!x || !sgBp) return; sgBpAll=x.dataset.v==='all'; sgBeatRender(); });
 // ---- Clip bearbeiten: Clip ins Arbeits-Pattern laden, im Pattern-Tab bearbeiten, zurückschreiben ----
 const clipBanner=$id('clipBanner'), cbName=$id('cbName');
 function clipEditStart(sure){

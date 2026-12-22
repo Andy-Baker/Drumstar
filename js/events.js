@@ -256,6 +256,44 @@ function arrStamp(gid, b, barsOverride){
   });
   arrFit();
 }
+// #105: gespeicherten Beat in den Song ab Takt b (nur Noten, eigenständige Clips; Bibliothek und Arbeits-Pattern bleiben unberührt).
+// d = ganzer Beat (Store patterns) oder Spur-Beat (kind 'beat'), gids = Gruppen. Gruppen, für die der Beat keine Spur hat, bleiben stehen.
+// Melodien klingen so hoch wie im Beat (Grundton-Unterschied wird ausgeglichen). Rückgabe {n: gesetzte Gruppen, miss: Melodiespuren ohne Platz im Song}
+function beatBars(d){ return Math.max(1, Math.round((d.patternLength||d.length||16)/16)); }
+function arrBeatMel(d, tr, used){ // gespeicherte Spur des Beats für eine Melodiespur: gleiche id, sonst gleiches Instrument
+  if(d.kind==='beat') return instByGrp(d.group)===trInstKey(tr) && !used.has('*') ? (used.add('*'), d.tracks[0]||null) : null;
+  const k=trInstKey(tr), inst=id=>{ const m=Array.isArray(d.mel) && d.mel.find(x=>x.id===id); return m ? m.inst : id; };
+  const sv=d.tracks.find(t=>t.id===tr.id && inst(t.id)===k && !used.has(t.id)) || d.tracks.find(t=>INSTR[inst(t.id)] && inst(t.id)===k && !used.has(t.id));
+  if(sv) used.add(sv.id); return sv||null;
+}
+function arrBeatEvents(d, tr, sv, L){
+  const root=sv.rootNote!=null ? sv.rootNote : tr.rootNote||0, sh=root-(tr.rootNote||0);
+  let ev=Array.isArray(sv.events) ? sv.events : [];
+  if(!Array.isArray(sv.events) && Array.isArray(sv.steps)){ const nt=sv.notes||[], sl=sv.slides||[]; // Altformat (Steps/Noten je Step, Länge 1) wie evLoad
+    sv.steps.forEach((v,s)=>{ if(v>0 && s<L){ const f=evFromStepVal(v); ev.push({s, n:nt[s]|0, l:1, v:f.v, a:f.a, sl:!!sl[s]}); } }); }
+  if(sv.harm && sv.harm.mode && sv.harm.mode!=='off' && d.kind!=='beat' && d.harmony && Array.isArray(d.harmony.chords)){ // folgt der Harmonie: mit der Akkordfolge des Beats erzeugen
+    const h=hmSanTrack(tr, sv.harm); if(h.mode!=='off') ev=hmGen({id:tr.id, inst:trInstKey(tr), type:'arp', rootNote:root, harm:h, harmOwn:ev}, d.harmony, L); }
+  return ev.filter(e=>e && Number.isFinite(e.s) && Number.isFinite(e.n) && e.s>=0 && e.s<L)
+    .map(e=>({s:evQ(e.s), n:Math.round(e.n)+sh, l:Math.max(EV_MIN,evQ(+e.l||1)), v:Math.max(.05,Math.min(1,+e.v||.85)), a:!!e.a, sl:!!e.sl && !isPoly(tr)}));
+}
+function arrStampBeat(d, gids, b){
+  const bars=Math.min(beatBars(d), ARR_MAX-b), n=bars*16, used=new Set(), res={n:0, miss:0};
+  if(bars<=0 || !d || !Array.isArray(d.tracks)) return res;
+  gids.forEach(gid=>{
+    const trs=arrGroupTracks(gid), out=[], dd=dtById(gid);
+    if(dd){
+      const id=tr=>d.kind==='beat' ? rowBase(tr.id) : tr.id;
+      if(d.kind==='beat' ? !(d.group===dd.kind && trs.length) : !trs.some(tr=>d.tracks.some(t=>t.id===tr.id))) return;
+      trs.forEach(tr=>{ const sv=d.tracks.find(t=>t.id===id(tr))||{}; // Zeile fehlt im Beat = leer
+        out.push([tr, drumClip({steps:sv.steps||[], notes:sv.notes||[], slides:sv.slides||[], g:gridOk(sv.g||d.grid)}, b, bars, 0)]); });
+    } else trs.forEach(tr=>{ if(tr.type!=='arp') return; const sv=arrBeatMel(d,tr,used); if(sv) out.push([tr, evClip(arrBeatEvents(d,tr,sv,beatBars(d)*16),b,bars,n)]); });
+    if(!out.length) return; res.n++;
+    trs.forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(c.start<b+bars && c.start+c.bars>b)); });
+    out.forEach(([tr,c])=>{ arr.clips[tr.id].push(c); arrSort(tr.id); });
+  });
+  if(d.kind!=='beat') res.miss=d.tracks.filter(t=>!used.has(t.id) && (Array.isArray(d.mel) ? d.mel.some(m=>m.id===t.id) : INSTR[t.id]) && ((t.events&&t.events.length) || (t.harm&&t.harm.mode&&t.harm.mode!=='off'))).length;
+  arrFit(); return res;
+}
 function arrRemove(gid, b){ arrGroupTracks(gid).forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(b>=c.start && b<c.start+c.bars)); }); arrFit(); }
 function arrFillAll(){ const patBars=Math.max(1, PATTERN_LENGTH/16); ARR_GROUPS.forEach(g=>{ for(let b=0;b<arr.bars;b+=patBars) arrStamp(g.id,b); }); }
 function arrHasClips(){ return Object.keys(arr.clips).some(k=>arr.clips[k].length>0); }

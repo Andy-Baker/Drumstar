@@ -1013,8 +1013,8 @@ html,body{min-height:100%;height:100%;}
 #sheetVeil{position:fixed;inset:0;background:rgba(0,0,0,.88);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);z-index:71;display:none} /* v138: dunkler, weniger Ablenkung */
 .sheet{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;z-index:72;background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0;padding:14px 16px calc(24px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s;display:flex;flex-direction:column;gap:6px;visibility:hidden}
 .sheet.open{transform:none;visibility:visible}
-.sheet .sh,#smpPick .sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;margin-bottom:4px}
-.sheet .shx,#smpPick .shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer}
+.sheet .sh,#smpPick .sh,#sgBeatPick .sh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:17px;margin-bottom:4px}
+.sheet .shx,#smpPick .shx,#sgBeatPick .shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer}
 .srow{display:grid;grid-template-columns:64px 1fr 56px;align-items:center;gap:8px;min-height:44px}
 .srow label{font-size:14px;color:var(--dim)} .srow input{accent-color:var(--blue);height:36px;width:100%}
 .srow b{font-family:'VT323',monospace;font-size:20px;color:var(--lcd-fg);text-align:right;font-weight:400}
@@ -1224,10 +1224,10 @@ html,body{min-height:100%;height:100%;}
 .smp-fld .sb{font:15px 'VT323',monospace;color:#5b8db5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .smp-fld .sb:empty{display:none}
 .smp-fld svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;flex:none;opacity:.7}
-#smpPick{display:none;position:fixed;inset:0;z-index:80}
-#smpPick.open{display:block}
-#smpPick .sp-bd{position:absolute;inset:0;background:#000a}
-#smpPick .sp-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:78vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0}
+#smpPick,#sgBeatPick{display:none;position:fixed;inset:0;z-index:80}
+#smpPick.open,#sgBeatPick.open{display:block}
+#smpPick .sp-bd,#sgBeatPick .sp-bd{position:absolute;inset:0;background:#000a}
+#smpPick .sp-sh,#sgBeatPick .sp-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:78vh;display:flex;flex-direction:column;gap:10px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0}
 .sp-lcd{min-height:0;overflow-y:auto;overscroll-behavior:contain;background:var(--lcd-bg);border:1px solid rgba(63,169,255,.3);border-radius:10px}
 .sp-h{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#5b8db5;padding:10px 14px 4px;border-bottom:1px solid rgba(63,169,255,.12)}
 .sp-lcd button{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 14px;background:none;border:0;border-bottom:1px solid rgba(63,169,255,.08);color:var(--lcd-fg);font:21px 'VT323',monospace;text-align:left;cursor:pointer}
@@ -2049,3 +2049,10 @@ html,body{min-height:100%;height:100%;}
 #psWerk .kit-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;min-width:0}
 #psWerk .grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 #psWerk .kd{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* #105: Beat im Song einsetzen */
+#sgBeatPick .sh small{display:block;font-weight:600;font-size:12px;color:var(--dim);letter-spacing:.04em}
+#sgBeatPick .am-seg{margin:0;flex:none}
+#sgBeatPick .sp-lcd button .l{display:flex;align-items:center;gap:10px;min-width:0}
+#sgBeatPick .sp-lcd button .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#sgBeatPick .sp-lcd button .uic{width:18px;height:18px;flex:none;color:#5b8db5}
+#sgBeatPick .sp-e{padding:12px 14px;font:17px 'VT323',monospace;color:#5b8db5}

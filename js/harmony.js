@@ -42,7 +42,7 @@ function hmDefault(){
   const a=TRACKS.find(t=>t.id==='arp');
   harmony={key:{root:a?hmPcOf(a):9, scale:a&&a.scale==='major'?'major':'minor'}, chords:[],seq:null}; hmPut(hmSeqTpl(HM_PROGS[harmony.key.scale][0],PATTERN_LENGTH>=32?16:8));
 }
-const hmSorted=()=>harmony.chords.filter(c=>c.step<PATTERN_LENGTH).slice().sort((a,b)=>a.step-b.step);
+const hmSorted=(H=harmony,L=PATTERN_LENGTH)=>H.chords.filter(c=>c.step<L).slice().sort((a,b)=>a.step-b.step);
 // Voicing im n-Raum der Spur (n=0 = Grundton der Spur, Lage 0..24): Umkehrung mit kürzestem Weg zum vorherigen Akkord
 function hmVoicings(tr,c){
   const pc0=hmPcOf(tr), rel=hmType(c.type).iv.map(i=>hmMod(c.root+i-pc0,12)+(i>=12?12:0)), out=[];
@@ -53,9 +53,9 @@ function hmVoicings(tr,c){
   }
   const ok=out.filter(v=>v[v.length-1]<=24); return ok.length?ok:[out[0]];
 }
-function hmVoiced(tr){
+function hmVoiced(tr,H,L){
   let prev=null; const pc0=hmPcOf(tr);
-  return hmSorted().map(c=>{
+  return hmSorted(H,L).map(c=>{
     const vs=hmVoicings(tr,c); let best=vs[0], bd=1e9;
     if(prev) vs.forEach(v=>{ const d=v.reduce((s,m)=>s+Math.min.apply(null,prev.map(p=>Math.abs(p-m))),0); if(d<bd){ bd=d; best=v; } });
     prev=best; const r=hmMod(c.root-pc0,12);
@@ -64,18 +64,19 @@ function hmVoiced(tr){
 }
 function hmRng(seed){ let s=(seed*2654435761)>>>0||1; return ()=>{ s^=s<<13; s>>>=0; s^=s>>17; s^=s<<5; s>>>=0; return s/4294967296; }; }
 // Eigene Noten taktweise zu "Akkorden" bündeln (Arpeggio ohne Akkordfolge)
-function hmOwnSegs(tr){
+function hmOwnSegs(tr,L=PATTERN_LENGTH){
   const own=tr.harmOwn||[], seg=[];
-  for(let b=0;b<PATTERN_LENGTH;b+=16){ const ns=[...new Set(own.filter(n=>n.s<b+16 && n.s+n.l>b).map(n=>n.n))].sort((x,y)=>x-y); if(ns.length) seg.push({step:b,len:Math.min(16,PATTERN_LENGTH-b),notes:ns}); }
+  for(let b=0;b<L;b+=16){ const ns=[...new Set(own.filter(n=>n.s<b+16 && n.s+n.l>b).map(n=>n.n))].sort((x,y)=>x-y); if(ns.length) seg.push({step:b,len:Math.min(16,L-b),notes:ns}); }
   return seg;
 }
-function hmGen(tr){
-  const h=hmEnsure(tr), L=PATTERN_LENGTH, out=[], R=hmRng(h.seed*7919+1), has=hmSorted().length>0;
+// H/L: Harmonie und Länge (Standard = Arbeits-Pattern; #105 erzeugt mit denen eines gespeicherten Beats)
+function hmGen(tr,H=harmony,L=PATTERN_LENGTH){
+  const h=hmEnsure(tr), out=[], R=hmRng(h.seed*7919+1), has=hmSorted(H,L).length>0;
   const put=(s,n,l,kind)=>{ if(s<0||s>=L) return; out.push({s, n, l:Math.max(1,Math.min(l,L-s)), v:kind==='g'?.35:.85, a:kind==='a', sl:false, h:1}); };
   const fold=n=>{ while(n>36) n-=12; while(n<-12) n+=12; return n; };
   if(h.mode==='arp'){
-    const a=h.arp, d=a.dens/100, pc0=hmPcOf(tr), scale=HM_SCALES[harmony.key.scale].map(x=>hmMod(x+harmony.key.root,12));
-    const segs=has ? hmVoiced(tr).map(v=>({step:v.c.step,len:Math.min(v.c.len,L-v.c.step),notes:v.notes})) : hmOwnSegs(tr);
+    const a=h.arp, d=a.dens/100, pc0=hmPcOf(tr), scale=HM_SCALES[H.key.scale].map(x=>hmMod(x+H.key.root,12));
+    const segs=has ? hmVoiced(tr,H,L).map(v=>({step:v.c.step,len:Math.min(v.c.len,L-v.c.step),notes:v.notes})) : hmOwnSegs(tr,L);
     segs.forEach(sg=>{
       let seq=[]; for(let o=0;o<a.oct;o++) sg.notes.forEach(n=>seq.push(n+12*o));
       if(a.dir==='down') seq.reverse(); else if(a.dir==='updown' && seq.length>2) seq=seq.concat(seq.slice(1,-1).reverse());
@@ -98,7 +99,7 @@ function hmGen(tr){
     return out;
   }
   if(!has) return out;
-  hmVoiced(tr).forEach(v=>{
+  hmVoiced(tr,H,L).forEach(v=>{
     const c=v.c, len=Math.min(c.len,L-c.step);
     if(h.mode==='chord' || h.mode==='chordbass'){ // Rhythmus (#110)
       const r=hmRhyOf(h), hit=(s,n,l,x)=>out.push({s, n, l:Math.max(1,l), v:x, a:x>=1, sl:false, h:1});
