@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song: Fills an einzelnen Takten (#106)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #106: Fill im Song an einzelnen Takten. Die echte App läuft im Rahmen, das Neue wird zur Laufzeit
+   in den Song-Reiter eingehängt. Fills sind hörbar (Play): sie nutzen den echten Fill-Generator der App. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#106</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Im Song gezielt einen <b>Fill</b> setzen, z. B. am Ende der Strophe vor dem Refrain. Heute ist Fill im Song aus (nur im Pattern, alle n Durchläufe). Der Fill ersetzt nur das Ende <b>dieses einen Takts</b> (¼, ½ oder ganzer Takt), die Clips bleiben unverändert. Erzeugt wird er vom bekannten Fill-Generator (Stile wie im Fill-Fenster).</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen ist der Reiter <b>Song</b> offen. Ist dein Song leer, legt das Mockup einen Probe-Song an (Intro · Strophe · Refrain aus deinem Pattern, nur im Speicher).</li>
+    <li><b>Neu A – am Abschnitt:</b> Abschnitt in der Leiste TEIL antippen → neuer Knopf <b>Fill</b> in der Aktionsleiste. Der Fill sitzt am <b>Ende</b> des Abschnitts und wandert mit, wenn man Abschnitte kopiert oder verlängert. Im Fenster: „Für alle Abschnitte“.</li>
+    <li><b>Neu B – am Takt:</b> neue Leiste <b>FILL</b> unter TEIL. Takt antippen = Fill am Ende dieses Takts, Markierung antippen = Fenster. Frei an jedem Takt, unabhängig von Abschnitten.</li>
+    <li>Fenster: Länge, Stil (Zufall oder fest), Stärke, „Jedes Mal anders“, Neu würfeln, Anhören (Takt davor + Fill im Loop), Entfernen.</li>
+    <li><b>Play</b> spielt den Song mit den Fills (schraffiert in den Drum-Spuren).</li>
+  </ol>
+  <p>Im Mockup bleibt deine App unberührt, solange du den Song nicht speicherst (nichts wird automatisch gesichert, Fills werden im Mockup nicht gespeichert).</p>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> trifft den häufigsten Fall (Fill vor dem nächsten Teil) mit einem Tipp und bleibt beim Umbauen richtig, weil der Fill am Abschnitt hängt. Contra: nur am Abschnittsende; ohne Abschnitte kein Fill.<br>
+  <b>B</b> ist freier (auch mitten in der Strophe, jeder 4. Takt), kostet aber eine Leiste mehr Höhe, und beim Einfügen/Löschen von Takten muss der Fill mitwandern.<br>
+  Ich würde <b>A</b> nehmen und Takt-Fills (B) später ergänzen, falls sie fehlen.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> A: Knopf „Fill“ in der Aktionsleiste eines Abschnitts, Blitz am Ende des Abschnitts in der Leiste TEIL</li>
+    <li><span class="n">NEU</span> B: Leiste FILL unter TEIL mit Markierungen je Takt</li>
+    <li><span class="n">NEU</span> Fenster „Fill“: Länge ¼ · ½ · 1 Takt, Stil Zufall/fest, Stärke, Jedes Mal anders, Neu würfeln, Anhören, Entfernen</li>
+    <li><span class="n">NEU</span> Fill-Bereich schraffiert in den Drum-/Perc-Spuren</li>
+    <li><span class="c">GEÄNDERT</span> Hinweis unten in der Aktionsleiste; Hilfe-Text „Fill ist im Song aus“ entfällt</li>
+    <li>Unverändert: Clips, Buchstaben, Fill-Fenster im Pattern (Fill alle n Durchläufe gilt weiter nur im Pattern)</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A oder B (oder beides)?</li>
+    <li>Fill fest (gleich bei jedem Abspielen und im WAV-Export) oder jedes Mal neu gewürfelt? Mockup: fest, umschaltbar.</li>
+    <li>Wirkt auf alle Drum-Spuren (wie heute im Pattern: DRUMS, dazu PERC und weitere Drum-Spuren nach Stimme) oder nur auf die angetippte Spur?</li>
+    <li>Später: Fill in echte Noten umwandeln („als Clip übernehmen“), um ihn von Hand zu ändern?</li>
+    <li>Übergänge (Riser, Crash auf der 1, Break/Stille) als eigene Stile in dasselbe Fenster?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur';
+  const css=document.createElement('style'); css.textContent=`
+    #mkFs{display:none;position:fixed;inset:0;z-index:80}
+    #mkFs.open{display:block}
+    #mkFs .sp-bd{position:absolute;inset:0;background:#000a}
+    #mkFs .sp-sh{position:absolute;left:0;right:0;bottom:0;margin:0 auto;max-width:520px;max-height:86vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:14px 16px calc(16px + env(safe-area-inset-bottom));background:#0f1015;border-top:1px solid rgba(63,169,255,.4);border-radius:16px 16px 0 0}
+    #mkFs .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:17px}
+    #mkFs .sh small{display:block;font:600 12px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:.04em}
+    #mkFs .shx{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer;flex:none}
+    #mkFs .am-seg{margin:0}
+    #mkFs .lb{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+    #mkFs .stl{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    #mkFs .stl button{min-height:38px;border-radius:8px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--dim);font:700 12px 'Rajdhani',sans-serif;cursor:pointer}
+    #mkFs .stl button.on{border-color:rgba(63,169,255,.55);background:rgba(63,169,255,.15);color:var(--blue-2)}
+    #mkFs .rw{display:flex;align-items:center;gap:10px} #mkFs .rw input{flex:1;accent-color:var(--blue);height:28px}
+    #mkFs .rw output{font:600 12px 'JetBrains Mono',monospace;color:var(--blue-2);min-width:40px;text-align:right}
+    #mkFs .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--metal);font:700 13px 'Rajdhani',sans-serif;cursor:pointer;width:100%}
+    #mkFs .tg i{width:38px;height:22px;border-radius:11px;background:#2a2e38;position:relative;flex:none}
+    #mkFs .tg i::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7d818c;transition:left .15s}
+    #mkFs .tg.on i{background:rgba(63,169,255,.45)} #mkFs .tg.on i::after{left:19px;background:var(--blue-2)}
+    #mkFs .acts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+    #mkFs .acts button{min-height:52px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);font:700 11px 'Rajdhani',sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer}
+    #mkFs .acts button .uic{width:18px;height:18px} #mkFs .acts button.on{background:var(--blue);color:#04121e;border-color:var(--blue)}
+    #mkFs .acts button.del{color:#ff9d7a} #mkFs .acts button.pri{background:var(--blue);color:#04121e;border-color:var(--blue)}
+    .mk-fw{position:absolute;top:3px;bottom:3px;border-radius:4px;z-index:3;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,194,71,.55) 0 3px,rgba(255,194,71,.12) 3px 7px);box-shadow:inset 0 0 0 1px rgba(255,194,71,.8)}
+    .mk-bolt{position:absolute;top:4px;width:14px;height:16px;z-index:3;pointer-events:none;color:#ffc247}
+    .mk-bolt svg,.mk-fm svg{width:100%;height:100%;fill:currentColor}
+    .mk-frow .sg-lane{cursor:pointer}
+    .mk-fm{position:absolute;top:3px;bottom:3px;border-radius:4px;border:1px solid rgba(255,194,71,.8);background:rgba(255,194,71,.18);color:#ffc247;padding:2px 1px;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;font:700 10px 'JetBrains Mono',monospace;overflow:hidden}
+    .mk-fm svg{width:12px;height:14px;flex:none}
+    .mk-fm.sel{background:#ffc247;color:#2a1a00}
+    #ovActions button.mk-fb.on{background:#ffc247;color:#2a1a00;border-color:#ffc247}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px;border-radius:8px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:4px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:7;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark .mk-frow.mk-n{outline-offset:-2px} body.mkmark .mk-frow.mk-n::after{top:2px;right:auto;left:66px}
+    body.mkmark #mkFs .sp-sh.mk-n{outline-offset:-3px;border-radius:16px 16px 0 0} body.mkmark #mkFs .sp-sh.mk-n::after{top:6px;right:70px}
+    body.mkmark .mk-fw,body.mkmark .mk-bolt{outline:1px dashed #8be86a;outline-offset:1px}
+  `; document.head.appendChild(css);
+  const BOLT='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></svg>';
+  const IC_BOLT='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>';
+  const IC_PLAY='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
+  const IC_STOP='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>';
+  const IC_DICE='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
+  const IC_DEL='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+  const IC_OK='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>';
+  const LEN=[[4,'¼ Takt'],[8,'½ Takt'],[16,'1 Takt']], LSH={4:'¼',8:'½',16:'1'};
+  // Fills: A = je Abschnitt (Index), B = je Takt. cfg {l Steps, st '' = Zufall, i Stärke, nw jedes Mal neu, ov erzeugt}
+  const S={sec:{}, bar:{}, cur:null, hear:null};
+  const defCfg=()=>({l:8, st:'', i:0.6, nw:false, ov:null});
+  function fills(){ const out=[];
+    if(VAR()==='A') Object.keys(S.sec).forEach(i=>{ i=+i; if(i<arr.secs.length) out.push({key:'s'+i, bar:arrSecStart(i)+arr.secs[i].b-1, c:S.sec[i]}); });
+    if(VAR()==='B') Object.keys(S.bar).forEach(b=>out.push({key:'b'+b, bar:+b, c:S.bar[b]}));
+    return out; }
+  function gen(c){ // echter Fill-Generator der App, mit Stil/Stärke dieses Fills
+    const keep=Object.assign({},fillStyleEnabled), ki=fillIntensity;
+    try{ if(c.st) FILL_STYLE_INFO.forEach(s=>{ fillStyleEnabled[s.id]=s.id===c.st; }); fillIntensity=c.i;
+      c.ov=generateFillOverride(c.l/4*gridN); }
+    finally{ Object.assign(fillStyleEnabled,keep); fillIntensity=ki; }
+    return c.ov; }
+  // ---- Wiedergabe: drumSrc liefert im Fill-Fenster die Fill-Werte (nur beim Spielen im Song) ----
+  const FS={g:4, steps:[], notes:null, i:0}, _ds=drumSrc; let lastS=-1, act=null;
+  drumSrc=function(tr,s){
+    if(!(NEU() && isPlaying && arrOn())) return _ds(tr,s);
+    if(s!==lastS){ lastS=s; act=null;
+      for(const f of fills()){ const w0=(f.bar+1)*16-f.c.l; if(s>=w0 && s<(f.bar+1)*16){
+        if(s===w0 && f.c.nw) gen(f.c); if(!f.c.ov) gen(f.c);
+        act={f, w0}; break; } } }
+    const o=act && act.f.c.ov && act.f.c.ov[tr.id]; if(!o) return _ds(tr,s);
+    if(!o._n){ o._n=o.vel.map((v,k)=>stNote(o.chokeSteps && o.chokeSteps[k] ? 1 : 0, o.rat ? o.rat[k]||1 : 1)); }
+    FS.g=gridN; FS.steps=o.vel; FS.notes=o._n; FS.i=((s-act.w0)>>2)*gridN; return FS; };
+  // ---- Darstellung in der Zeitleiste ----
+  const _ovr=ovRender;
+  ovRender=function(){ _ovr(); if(!NEU()) return; const W=sgW(), wrap=ovRows.querySelector('.sg-w'); if(!wrap) return;
+    const fl=fills();
+    // Fill-Bereich in allen Drum-/Perc-Spuren
+    ovRows.querySelectorAll('.ar-tl').forEach(tl=>{ if(!dtById(tl.dataset.g)) return;
+      fl.forEach(f=>{ const x=document.createElement('i'); x.className='mk-fw'; x.style.left=((f.bar+1)*W-f.c.l/16*W)+'px'; x.style.width=Math.max(3,f.c.l/16*W-1)+'px'; tl.appendChild(x); }); });
+    if(VAR()==='A'){ const lane=ovRows.querySelector('.sg-secs .sg-lane');
+      fl.forEach(f=>{ const b=document.createElement('i'); b.className='mk-bolt'; b.innerHTML=BOLT; b.style.left=((f.bar+1)*W-15)+'px'; lane.appendChild(b); }); }
+    if(VAR()==='B'){ const full=sgShown()*W, row=document.createElement('div'); row.className='sg-secs mk-frow mk-n';
+      row.innerHTML='<div class="sg-lab">FILL</div><div class="sg-lane" style="width:'+full+'px"></div>';
+      wrap.querySelector('.sg-secs').after(row); const lane=row.lastChild;
+      fl.forEach(f=>{ const m=document.createElement('button'); m.className='mk-fm'+(S.cur===f.key?' sel':''); m.style.left=(f.bar*W+1)+'px'; m.style.width=(W-2)+'px';
+        m.innerHTML=(W>=26?'<span>'+LSH[f.c.l]+'</span>':'')+BOLT; m.setAttribute('aria-label','Fill Takt '+(f.bar+1));
+        m.onclick=e=>{ e.stopPropagation(); openFs(f.key); }; lane.appendChild(m); });
+      lane.onclick=e=>{ const b=Math.floor((e.clientX-lane.getBoundingClientRect().left)/W); if(b<0 || b>=ARR_MAX) return;
+        if(!S.bar[b]) S.bar[b]=defCfg(); openFs('b'+b); ovRender(); }; } };
+  // ---- Aktionsleiste ----
+  const _oar=ovActionsRender;
+  ovActionsRender=function(){ _oar(); if(!NEU()) return;
+    const h=ovActions.querySelector('.sg-hint'); if(h){ h.classList.add('mk-c'); h.textContent=VAR()==='A' ? 'Leere Stelle = Beat einsetzen · Abschnitt antippen = Fill am Ende' : 'Leere Stelle = Beat einsetzen · Leiste FILL antippen = Fill am Takt'; }
+    if(VAR()==='A' && ovSec!==null && ovActions.className==='sec'){ const i=ovSec, c=S.sec[i];
+      const b=sgBtn('mkFillBtn', IC_BOLT, c ? 'Fill '+LSH[c.l] : 'Fill', ()=>{ if(!S.sec[i]) S.sec[i]=defCfg(); openFs('s'+i); ovRender(); }, 'mk-fb mk-n'+(c?' on':''));
+      const del=ovActions.querySelector('#sgSecDel'); ovActions.insertBefore(b, del); } };
+  // ---- Fenster ----
+  const fs=document.createElement('div'); fs.id='mkFs';
+  fs.innerHTML='<div class="sp-bd"></div><div class="sp-sh mk-n"><div class="sh"><span><span id="mkFsT">Fill</span><small id="mkFsS"></small></span><button class="shx" aria-label="Schließen">✕</button></div>'+
+    '<div><div class="lb">Länge</div><div class="am-seg" id="mkFsL">'+LEN.map(([v,t])=>'<button data-v="'+v+'">'+t+'</button>').join('')+'</div></div>'+
+    '<div><div class="lb">Stil</div><div class="stl" id="mkFsSt"><button data-v="">Zufall</button>'+FILL_STYLE_INFO.map(s=>'<button data-v="'+s.id+'">'+s.label+'</button>').join('')+'</div></div>'+
+    '<div><div class="lb">Stärke</div><div class="rw"><input id="mkFsI" type="range" min="0" max="100"><output id="mkFsIv"></output></div></div>'+
+    '<button class="tg" id="mkFsNw"><span>Jedes Mal anders<br><small style="font-weight:500;color:var(--dim)">aus = gleicher Fill bei jedem Abspielen und im WAV-Export</small></span><i></i></button>'+
+    '<button class="tg" id="mkFsAll" style="display:none"><span>Für alle Abschnitte<br><small style="font-weight:500;color:var(--dim)">gleicher Fill am Ende jedes Abschnitts</small></span><i></i></button>'+
+    '<div class="acts"><button id="mkFsHear">'+IC_PLAY+'<span>Anhören</span></button><button id="mkFsNew">'+IC_DICE+'<span>Neu würfeln</span></button><button class="del" id="mkFsDel">'+IC_DEL+'<span>Entfernen</span></button><button class="pri" id="mkFsOk">'+IC_OK+'<span>Fertig</span></button></div></div>';
+  document.body.appendChild(fs);
+  const cfgOf=k=>k[0]==='s' ? S.sec[+k.slice(1)] : S.bar[+k.slice(1)];
+  const barOf=k=>k[0]==='s' ? arrSecStart(+k.slice(1))+arr.secs[+k.slice(1)].b-1 : +k.slice(1);
+  function fsPaint(){ const k=S.cur, c=k && cfgOf(k); if(!c) return;
+    $id('mkFsT').textContent=k[0]==='s' ? 'Fill · Ende '+arr.secs[+k.slice(1)].n : 'Fill · Takt '+(barOf(k)+1);
+    $id('mkFsS').textContent='letzte '+LSH[c.l]+' von Takt '+(barOf(k)+1)+' · alle Drum-Spuren';
+    fs.querySelectorAll('#mkFsL button').forEach(b=>b.classList.toggle('on',+b.dataset.v===c.l));
+    fs.querySelectorAll('#mkFsSt button').forEach(b=>b.classList.toggle('on',b.dataset.v===c.st));
+    $id('mkFsI').value=Math.round(c.i*100); $id('mkFsIv').textContent=Math.round(c.i*100)+'%';
+    $id('mkFsNw').classList.toggle('on',!!c.nw); $id('mkFsNew').style.opacity=c.nw?.35:1;
+    const all=$id('mkFsAll'); all.style.display=k[0]==='s'?'':'none'; all.classList.toggle('on', arr.secs.length>0 && arr.secs.every((x,i)=>S.sec[i]));
+    const hb=$id('mkFsHear'), on=!!S.hear; hb.classList.toggle('on',on); hb.innerHTML=(on?IC_STOP:IC_PLAY)+'<span>'+(on?'Stopp':'Anhören')+'</span>'; }
+  function openFs(k){ S.cur=k; const c=cfgOf(k); if(c && !c.ov) gen(c); fsPaint(); fs.classList.add('open'); ovRender(); }
+  function hearOff(){ if(!S.hear) return; arr.loop=S.hear.loop; S.hear=null; if(isPlaying) stop(); }
+  function fsClose(){ hearOff(); fs.classList.remove('open'); S.cur=null; ovRender(); }
+  fs.querySelector('.sp-bd').onclick=fsClose; fs.querySelector('.shx').onclick=fsClose; $id('mkFsOk').onclick=fsClose;
+  const chg=fn=>{ const c=cfgOf(S.cur); if(!c) return; fn(c); gen(c); fsPaint(); ovRender(); ovActionsRender(); };
+  fs.querySelectorAll('#mkFsL button').forEach(b=>b.onclick=()=>chg(c=>{ c.l=+b.dataset.v; }));
+  fs.querySelectorAll('#mkFsSt button').forEach(b=>b.onclick=()=>chg(c=>{ c.st=b.dataset.v; }));
+  $id('mkFsI').oninput=e=>{ const c=cfgOf(S.cur); c.i=e.target.value/100; $id('mkFsIv').textContent=e.target.value+'%'; };
+  $id('mkFsI').onchange=()=>chg(()=>{});
+  $id('mkFsNw').onclick=()=>chg(c=>{ c.nw=!c.nw; });
+  $id('mkFsNew').onclick=()=>chg(()=>{});
+  $id('mkFsAll').onclick=()=>{ const c=cfgOf(S.cur), on=arr.secs.every((x,i)=>S.sec[i]);
+    if(on){ Object.keys(S.sec).forEach(i=>{ if('s'+i!==S.cur) delete S.sec[i]; }); }
+    else arr.secs.forEach((x,i)=>{ S.sec[i]=Object.assign({},c,{ov:null}); gen(S.sec[i]); });
+    fsPaint(); ovRender(); hmToast(on?'Fill nur hier':'Fill an allen '+arr.secs.length+' Abschnitten',false); };
+  $id('mkFsDel').onclick=()=>{ const k=S.cur, c=cfgOf(k), b=barOf(k);
+    if(k[0]==='s') delete S.sec[+k.slice(1)]; else delete S.bar[+k.slice(1)];
+    fsClose(); ovActionsRender(); hmToast('Fill Takt '+(b+1)+' entfernt', true, ()=>{ if(k[0]==='s') S.sec[+k.slice(1)]=c; else S.bar[+k.slice(1)]=c; ovRender(); }); };
+  $id('mkFsHear').onclick=()=>{ if(S.hear){ hearOff(); fsPaint(); return; }
+    const b=barOf(S.cur); S.hear={loop:arr.loop}; arr.loop=[Math.max(0,b-1), b+1]; if(isPlaying) stop(); setTimeout(()=>{ start(); fsPaint(); },60); fsPaint(); };
+  // ---- Probe-Song, falls leer (nur im Speicher) ----
+  function demo(){ if(sgHas()) return; const pb=Math.max(1,PATTERN_LENGTH/16);
+    arrSecAdd('Intro',4); arrSecAdd('Strophe',8); arrSecAdd('Refrain',8);
+    ARR_GROUPS.forEach(g=>{ if(!dtById(g.id) && g.id!=='acid' && g.id!=='piano') return; for(let b=dtById(g.id)?0:4;b<20;b+=pb) arrStamp(g.id,b); });
+    arrFit(); }
+  // ---- Hilfe-Text ----
+  const help=document.querySelector('.sg-help li:last-child'), helpTxt=help && help.innerHTML;
+  function all(){ const on=NEU();
+    document.body.classList.toggle('mkmark', !!window.__mkMark && on);
+    if(help){ help.innerHTML=on ? helpTxt.replace('Fill ist im Song aus.','<span class="mk-c">Fill im Song: am Abschnitt bzw. Takt, nicht alle n Durchläufe.</span>') : helpTxt; }
+    if(!on || (S.cur && !cfgOf(S.cur))) fsClose(); else if(S.cur && (S.cur[0]==='s')!==(VAR()==='A')) fsClose();
+    ovRender(); }
+  window.__mkRender=all;
+  switchTab('song'); demo(); sgZoom=3; // gut lesbar, wird nicht gemerkt
+  ovSec=arr.secs.length>1 ? 1 : null; all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('songOverlay') || typeof w.switchTab!=='function' || typeof w.ovRender!=='function' || typeof w.generateFillOverride!=='function' || typeof w.drumSrc!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
