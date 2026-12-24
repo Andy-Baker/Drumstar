@@ -10,7 +10,7 @@ Another important goal is to push the current boundaries of audio in the browser
 
 The project will evolve over time. A backend is planned for features such as saving and sharing beats, patterns and complete songs.
 
-Built with: JavaScript, Web Audio API, HTML/CSS, GitHub Pages & Claude.
+Built with: JavaScript, Web Audio API (AudioWorklet), WebAssembly (C++ synths via WebCLAP), HTML/CSS, GitHub Pages & Claude.
 
 **▶ Try it live:** [andy-baker.github.io/Drumstar](https://andy-baker.github.io/Drumstar/) — runs in any modern browser, made for the phone, installable as an app (PWA) and usable offline.
 
@@ -90,6 +90,6 @@ The interface is in German — here's how to find your way around.
 
 - Plain HTML, CSS and JavaScript — no framework, no build step. What's in the repo runs as is.
 - Web Audio API with AudioWorklets; sample-accurate scheduler.
-- Own WebCLAP plugin host (C++ synths compiled to WebAssembly).
+- Own WebCLAP plugin host, written from scratch in plain JavaScript: loads open-source C++ synths compiled to WebAssembly, runs them inside an AudioWorklet and bridges host callbacks through a tiny WASM module generated at runtime.
 - Service worker for offline use; data stays in the browser (IndexedDB / localStorage).
 - Automated UI and audio tests with Playwright in [`tests/`](tests/).
