@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VOX-Spur: Text singen lassen (#111)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #111: Gesangsstimme als eigene Melodiespur VOX. Die echte App läuft im Rahmen, das Neue wird zur Laufzeit
+   in die Piano Roll eingehängt. Stellvertreter-Spur = KEYS (Klang im Mockup noch Klavier, Stimme anhören im Vox-Labor). */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+#side a,#info a{color:var(--blue-2)}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#111</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Eine neue Melodiespur <b>VOX</b>: Text eintippen, die Silben werden der Reihe nach auf die Noten verteilt und gesungen. Die Noten macht man wie bei jeder Melodiespur in der Piano Roll (zeichnen, einspielen, einpfeifen). Die Stimme kommt aus dem <a href="https://andy-baker.github.io/Drumstar/docs/test/vox-lab.html" target="_blank">Vox-Labor</a> (Vocoder mit Thorsten bzw. Formant ohne Download).</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen ist die Piano Roll offen. Stellvertreter für VOX ist die KEYS-Spur mit einer Probe-Melodie (nur im Speicher, nichts wird gesichert). <b>Klang im Mockup noch Klavier</b> – die Stimme hört man im Vox-Labor.</li>
+    <li><b>Neu A – Text in der Piano Roll:</b> Zeile <b>TEXT</b> über dem Raster. Tippen → die Silben springen sofort auf die Noten. Bindestrich trennt selbst (<code>Ro-bo-ter</code>), <code>_</code> hält die Silbe über die nächste Note (Melisma).</li>
+    <li><b>Neu B – Text im Klang-Fenster:</b> keine Zeile in der Piano Roll; Text steht im Klang-Fenster (Reiter Sound) zusammen mit der Stimme, darunter die Silben als Chips mit Notennummer.</li>
+    <li>In beiden: Klang-Taste oben rechts → Stimme (Vocoder / Roboter), Träger, Unison. „Spur hinzufügen“ (Spur-Menü ⋯) hat eine neue Kachel VOX.</li>
+    <li>Noten ohne Silbe (mehr Noten als Silben) sind blass und bleiben stumm.</li>
+  </ol>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> zeigt Text und Noten an einer Stelle: man sieht beim Tippen, welche Silbe auf welcher Note landet, und kann gleich Noten nachziehen. Kostet eine Zeile Höhe in der Piano Roll (nur bei VOX).<br>
+  <b>B</b> lässt die Piano Roll wie sie ist, aber man springt zwischen Fenster und Raster hin und her.<br>
+  Ich würde <b>A</b> nehmen.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Instrument VOX (Kachel in „Spur hinzufügen“, Farbe Rot)</li>
+    <li><span class="n">NEU</span> Silben auf den Noten in der Piano Roll; Noten ohne Silbe blass</li>
+    <li><span class="n">NEU</span> A: Zeile TEXT über dem Raster mit Zähler „Silben · Noten“</li>
+    <li><span class="n">NEU</span> Klang-Fenster VOX: Stimme Vocoder (Thorsten, 63 MB einmalig) · Roboter (ohne Download), Träger Saw · Square · Puls · Kehle, Unison; B zusätzlich Text + Silben-Chips</li>
+    <li>Unverändert: Noten zeichnen/einspielen/einpfeifen, Harmonie, Song, Mixer</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A oder B?</li>
+    <li>Mehr Noten als Silben: stumm (Mockup), Text von vorn wiederholen oder letzte Silbe halten?</li>
+    <li>Text pro Spur (gilt für Pattern und Song gleich) oder pro Song-Clip eigener Text (Strophe 1/2)?</li>
+    <li>Vocoder braucht 63 MB von Hugging Face + Rechenzeit (gerechnet wird nur nach Änderungen, nicht beim Abspielen). Erst nur Roboter (ohne Download) einbauen?</li>
+    <li>Farbe Rot ok?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur';
+  const VOXC='#ff4d6d';
+  const css=document.createElement('style'); css.textContent=`
+    .prn .mk-s{pointer-events:none;white-space:nowrap;font:700 11px 'JetBrains Mono',monospace;color:#2a0008;letter-spacing:.01em}
+    .prn.mk-hold{background:color-mix(in srgb,var(--c) 55%,transparent)}
+    .prn.mk-hold .mk-s{color:#fff;opacity:.85}
+    .prn.mk-mute{background:color-mix(in srgb,var(--c) 22%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent)}
+    #mkTx{flex:none;display:none;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 10px;border-radius:12px;background:var(--panel-inset);box-shadow:inset 0 2px 6px rgba(0,0,0,.6)}
+    #mkTx.on{display:flex}
+    #mkTx b{font:700 11px 'Rajdhani',sans-serif;letter-spacing:.14em;color:${VOXC};flex:none}
+    #mkTx input{flex:1;min-width:0;height:38px;border:0;background:transparent;color:var(--white);font:600 16px 'Rajdhani',sans-serif;outline:none}
+    #mkTx small{flex:none;font:600 11px 'JetBrains Mono',monospace;color:var(--dim);padding-right:6px}
+    #mkTx small.warn{color:#ffb347}
+    #mkVx{z-index:95;max-height:86vh;overflow:auto;gap:12px}
+    #mkVx .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:17px}
+    #mkVx .sh small{display:block;font:600 12px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:.04em}
+    #mkVx .lb{font:700 11px 'Rajdhani',sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;margin-bottom:6px}
+    #mkVx .vc{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    #mkVx .vc button{min-height:60px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--white);text-align:left;padding:8px 12px;font-family:'Rajdhani',sans-serif;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:2px}
+    #mkVx .vc button b{font-size:15px;letter-spacing:.05em} #mkVx .vc button small{font-size:12px;color:var(--dim)}
+    #mkVx .vc button.on{border-color:${VOXC};background:color-mix(in srgb,${VOXC} 14%,transparent)}
+    #mkVx .vc button.on b{color:${VOXC}}
+    #mkVx .dl{display:flex;align-items:center;gap:10px;font:600 12px 'Rajdhani',sans-serif;color:var(--dim)}
+    #mkVx .dl i{flex:1;height:5px;border-radius:3px;background:#0a0a0d;overflow:hidden} #mkVx .dl i::after{content:'';display:block;height:100%;width:100%;background:${VOXC}}
+    #mkVx .seg{display:flex;border-radius:9px;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+    #mkVx .seg button{flex:1;min-height:40px;border:0;background:var(--panel);color:var(--dim);font:700 13px 'Rajdhani',sans-serif;cursor:pointer}
+    #mkVx .seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+    #mkVx .seg button.on{background:rgba(63,169,255,.18);color:var(--blue-2)}
+    #mkVx .tg{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(255,255,255,.1);background:var(--panel);color:var(--metal);font:700 13px 'Rajdhani',sans-serif;cursor:pointer;width:100%}
+    #mkVx .tg i{width:38px;height:22px;border-radius:11px;background:#2a2e38;position:relative;flex:none}
+    #mkVx .tg i::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#7d818c;transition:left .15s}
+    #mkVx .tg.on i{background:rgba(63,169,255,.45)} #mkVx .tg.on i::after{left:19px;background:var(--blue-2)}
+    #mkVx .rw{display:grid;grid-template-columns:86px 1fr 44px;align-items:center;gap:10px;font:600 13px 'Rajdhani',sans-serif;color:var(--metal)}
+    #mkVx .rw input{accent-color:var(--blue);height:28px;width:100%} #mkVx .rw output{font:600 12px 'JetBrains Mono',monospace;color:var(--blue-2);text-align:right}
+    #mkVx textarea{width:100%;min-height:64px;resize:vertical;border-radius:10px;border:1px solid rgba(255,255,255,.12);background:#0a0a0d;color:var(--white);font:600 16px 'Rajdhani',sans-serif;padding:8px 10px;outline:none}
+    #mkVx textarea:focus{border-color:${VOXC}}
+    #mkVx .hint{font:500 12px 'Rajdhani',sans-serif;color:var(--dim);margin-top:4px}
+    #mkVx .chips{display:flex;flex-wrap:wrap;gap:5px}
+    #mkVx .chips span{display:inline-flex;align-items:baseline;gap:4px;padding:4px 8px;border-radius:7px;background:color-mix(in srgb,${VOXC} 16%,transparent);border:1px solid color-mix(in srgb,${VOXC} 45%,transparent);font:700 13px 'Rajdhani',sans-serif;color:var(--white)}
+    #mkVx .chips span small{font:600 10px 'JetBrains Mono',monospace;color:var(--dim)}
+    #mkVx .chips span.h{opacity:.6} #mkVx .chips span.x{background:transparent;border-style:dashed;color:var(--dim)}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px;border-radius:8px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:4px;font:700 10px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 5px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:7;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    body.mkmark #mkVx.mk-n{position:fixed;outline-offset:-3px;border-radius:16px 16px 0 0} body.mkmark #mkVx.mk-n::after{top:6px;right:70px}
+    body.mkmark #mkTx.mk-n::after{top:-9px}
+    body.mkmark .prn .mk-s{text-decoration:underline dashed #8be86a 1px;text-underline-offset:2px}
+  `; document.head.appendChild(css);
+  // ---- Stellvertreter-Spur: KEYS mit Probe-Melodie ----
+  const tr=TRACKS.find(t=>t.id==='piano'); if(!tr) return;
+  const ORIG={label:tr.label, color:tr.color};
+  if(tr.harm) tr.harm.mode='off'; delete tr.harmOwn;
+  const MEL=[[0,2,12],[2,2,12],[4,2,15],[6,2,17],[8,2,15],[10,2,12],[12,2,10],[14,4,12],[18,2,15],[20,2,17],[24,2,19],[26,2,17],[28,4,15]];
+  const MEL16=[[0,2,12],[2,2,12],[4,2,15],[6,2,17],[8,2,15],[10,1,12],[11,1,10],[12,2,12],[14,2,15]];
+  const LEN=PATTERN_LENGTH; tr.events=(LEN<32?MEL16:MEL).filter(m=>m[0]<LEN).map(([s,l,n])=>({s:evQ(s),l:evQ(Math.min(l,LEN-s)),n,v:0.8,a:false,sl:false}));
+  evTouch(tr);
+  const S={text:LEN<32 ? 'Ro-bo-ter tan-zen heu-te Nacht _' : 'Ro-bo-ter tan-zen heu-te Nacht _ sind Ma-schi-nen', voice:'voc', wave:'saw', uni:false, form:.5, breath:.3};
+  // ---- Silben (vereinfachte deutsche Trennung; die echte steckt im Vox-Labor) ----
+  const V='aeiouäöüyAEIOUÄÖÜY', NUC=/^(ei|ai|au|eu|äu|ie|aa|ee|oo)/i, UNIT=/^(sch|ch|ck|ph|qu|th)/i;
+  function sylWord(w){
+    if(w.includes('-')) return w.split('-').filter(Boolean);
+    const parts=[]; let i=0; const t=[]; // Einheiten: {s, v}
+    while(i<w.length){ let m=w.slice(i).match(NUC); if(m){ t.push({s:m[0],v:1}); i+=m[0].length; continue; }
+      m=w.slice(i).match(UNIT); if(m){ t.push({s:m[0],v:0}); i+=m[0].length; continue; }
+      t.push({s:w[i],v:V.includes(w[i])?1:0}); i++; }
+    const nuc=t.map((u,k)=>u.v?k:-1).filter(k=>k>=0); if(nuc.length<2) return [w];
+    let start=0;
+    for(let k=0;k<nuc.length-1;k++){ const a=nuc[k], b=nuc[k+1], cons=b-a-1; const cut=cons<=1 ? a+1 : b-1;
+      parts.push(t.slice(start,cut).map(u=>u.s).join('')); start=cut; }
+    parts.push(t.slice(start).map(u=>u.s).join('')); return parts; }
+  function syls(){ const out=[]; S.text.trim().split(/\s+/).filter(Boolean).forEach(w=>{ if(/^_+$/.test(w)){ for(const _ of w) out.push({h:1}); return; } sylWord(w).forEach(s=>out.push({s})); }); return out; }
+  function assign(){ // Note → Silbe (sortiert nach Start)
+    const ev=tr.events.filter(e=>!e.h).slice().sort((a,b)=>a.s-b.s||a.n-b.n), sy=syls(), map=new Map(); let last='';
+    ev.forEach((e,i)=>{ const x=sy[i]; if(!x) map.set(e,{mute:1}); else if(x.h) map.set(e,{hold:1,s:last}); else { last=x.s; map.set(e,{s:x.s}); } });
+    return {map, nN:ev.length, nS:sy.filter(x=>!x.h).length, nH:sy.filter(x=>x.h).length, sy}; }
+  // ---- Piano Roll: Silben auf den Noten ----
+  const _prDraw=prDraw;
+  prDraw=function(){ _prDraw(); if(!NEU() || prTr!==tr) return; const box=$id('prNotes'); if(!box) return;
+    const els=box.querySelectorAll('.prn'), A=assign(); let k=0;
+    tr.events.forEach(e=>{ if(prR.indexOf(e.n)<0) return; const el=els[k++]; if(!el) return; const m=A.map.get(e); if(!m) return;
+      if(m.mute){ el.classList.add('mk-mute'); return; }
+      if(m.hold){ el.classList.add('mk-hold'); el.insertAdjacentHTML('afterbegin','<span class="mk-s">–</span>'); return; }
+      el.insertAdjacentHTML('afterbegin','<span class="mk-s">'+m.s.replace(/</g,'&lt;')+'</span>'); });
+    txCount(A); };
+  const _name=prName; prName=function(t){ return (NEU() && t===tr) ? 'VOX' : _name(t); };
+  const _sub=prSubName; prSubName=function(t){ return (NEU() && t===tr) ? (S.voice==='voc'?'Vocoder · Thorsten':'Roboter') : _sub(t); };
+  // ---- A: Zeile TEXT über dem Raster ----
+  const tx=document.createElement('div'); tx.id='mkTx'; tx.className='mk-n';
+  tx.innerHTML='<b>TEXT</b><input id="mkTxIn" autocomplete="off" spellcheck="false" aria-label="Text"><small id="mkTxC"></small>';
+  $id('prWork').before(tx);
+  function txCount(A){ const c=$id('mkTxC'); if(!c) return; A=A||assign(); const used=A.nS+A.nH;
+    c.textContent=A.nS+' Silben · '+A.nN+' Noten'; c.classList.toggle('warn', used!==A.nN); }
+  $id('mkTxIn').addEventListener('input',e=>{ S.text=e.target.value; prDraw(); vxText(); });
+  // ---- Klang-Fenster VOX ----
+  const vx=document.createElement('div'); vx.id='mkVx'; vx.className='sheet mk-n'; document.body.appendChild(vx);
+  const IC_PLAY='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
+  function vxRender(){
+    const B=VAR()==='B';
+    vx.innerHTML='<div class="sh"><span>Klang · VOX<small>'+(B?'Text und Stimme':'Stimme')+'</small></span><button class="shx" aria-label="Schließen">✕</button></div>'
+      +(B?'<div><div class="lb">Text</div><textarea id="mkVxT" spellcheck="false"></textarea><div class="hint">Bindestrich trennt Silben selbst (Ro-bo-ter) · _ hält die Silbe über die nächste Note</div></div>'
+        +'<div><div class="lb">Silben → Noten <span id="mkVxN" style="letter-spacing:0;text-transform:none"></span></div><div class="chips" id="mkVxC"></div></div>':'')
+      +'<div><div class="lb">Stimme</div><div class="vc"><button data-v="voc"><b>VOCODER</b><small>Thorsten · klingt nach Mensch</small></button><button data-v="fmt"><b>ROBOTER</b><small>Formant · ohne Download</small></button></div></div>'
+      +(S.voice==='voc'?'<div class="dl">Stimme geladen (63 MB, im Gerät gespeichert)<i></i></div>':'')
+      +'<div><div class="lb">Träger</div><div class="seg" id="mkVxW">'+[['saw','Saw'],['square','Square'],['pulse','Puls'],['glottal','Kehle']].map(([v,t])=>'<button data-w="'+v+'">'+t+'</button>').join('')+'</div></div>'
+      +'<div class="rw"><span>Formant</span><input type="range" id="mkVxF" min="0" max="100"><output id="mkVxFo"></output></div>'
+      +'<div class="rw"><span>Hauch</span><input type="range" id="mkVxB" min="0" max="100"><output id="mkVxBo"></output></div>'
+      +'<button class="tg" id="mkVxU"><span>Unison (3 Stimmen)</span><i></i></button>'
+      +'<button class="tg" id="mkVxH" style="justify-content:center;gap:8px;color:var(--blue-2)">'+IC_PLAY+'<span>Anhören (im Vox-Labor)</span></button>';
+    vx.querySelector('.shx').onclick=vxClose;
+    vx.querySelectorAll('.vc button').forEach(b=>{ b.classList.toggle('on',b.dataset.v===S.voice); b.onclick=()=>{ S.voice=b.dataset.v; vxRender(); prRenderChrome(); }; });
+    vx.querySelectorAll('#mkVxW button').forEach(b=>{ b.classList.toggle('on',b.dataset.w===S.wave); b.onclick=()=>{ S.wave=b.dataset.w; vxRender(); }; });
+    const f=$id('mkVxF'), bb=$id('mkVxB'); f.value=S.form*100; $id('mkVxFo').textContent=Math.round(S.form*100); bb.value=S.breath*100; $id('mkVxBo').textContent=Math.round(S.breath*100);
+    f.oninput=()=>{ S.form=f.value/100; $id('mkVxFo').textContent=f.value; }; bb.oninput=()=>{ S.breath=bb.value/100; $id('mkVxBo').textContent=bb.value; };
+    $id('mkVxU').classList.toggle('on',S.uni); $id('mkVxU').onclick=()=>{ S.uni=!S.uni; vxRender(); };
+    $id('mkVxH').onclick=()=>window.open('https://andy-baker.github.io/Drumstar/docs/test/vox-lab.html','_blank');
+    if(B){ const ta=$id('mkVxT'); ta.value=S.text; ta.oninput=()=>{ S.text=ta.value; prDraw(); vxText(); }; vxText(); }
+  }
+  function vxText(){ const c=$id('mkVxC'); if(!c) return; const A=assign(); let h='', i=0;
+    A.sy.forEach(x=>{ i++; h+=x.h ? '<span class="h"><small>'+i+'</small>–</span>' : '<span><small>'+i+'</small>'+x.s.replace(/</g,'&lt;')+'</span>'; });
+    for(let k=A.sy.length;k<A.nN;k++) h+='<span class="x"><small>'+(k+1)+'</small>stumm</span>';
+    c.innerHTML=h; $id('mkVxN').textContent='· '+A.nS+' Silben, '+A.nN+' Noten'; }
+  function vxOpen(){ vxRender(); $id('sheetVeil').style.display='block'; vx.classList.add('open'); }
+  function vxClose(){ vx.classList.remove('open'); if(!document.querySelector('.sheet.open')) $id('sheetVeil').style.display='none'; }
+  const _cs=closeSheets; closeSheets=function(){ vx.classList.remove('open'); _cs(); };
+  // Klang-Taste der Piano Roll: bei VOX eigenes Fenster
+  prWin.addEventListener('click',e=>{ const b=e.target.closest('[data-pa=klang]'); if(!b || !NEU() || prTr!==tr) return; e.stopImmediatePropagation(); e.preventDefault(); vxOpen(); }, true);
+  // ---- Kachel VOX in „Spur hinzufügen“ ----
+  const _tt=trTiles; trTiles=function(){ const o=_tt(); if(NEU()) o.splice(o.findIndex(x=>x.drum)>=0?o.findIndex(x=>x.drum):o.length,0,{k:'vox', n:'VOX', d:'Gesang · Text', c:VOXC, mk:1}); return o; };
+  const _tas=trAddSheet; trAddSheet=function(src){ _tas(src); if(!NEU()) return; const tiles=trTiles().filter(o=>!src || !o.drum);
+    trSheet.querySelectorAll('.trs-tile').forEach(b=>{ const o=tiles[+b.dataset.i]; if(!o || !o.mk) return; b.classList.add('mk-n');
+      b.onclick=()=>{ closeSheets(); hmToast('Mockup: VOX = KEYS mit Text',false); prOpen(tr); }; }); };
+  // ---- Umschalten ----
+  function all(){ const on=NEU();
+    document.body.classList.toggle('mkmark', !!window.__mkMark && on);
+    tr.label=on ? 'VOX' : ORIG.label; tr.color=on ? VOXC : ORIG.color;
+    tx.classList.toggle('on', on && VAR()==='A' && prTr===tr);
+    $id('mkTxIn').value=S.text;
+    if(!on || vx.classList.contains('open')) vx.classList.contains('open') && (on ? vxRender() : vxClose());
+    if(prIsOpen()){ prBuildMenu(); prRender(); } }
+  window.__mkRender=all;
+  // Spurwechsel im Editor: Zeile nur bei VOX
+  const _pr=prRender; prRender=function(){ tx.classList.toggle('on', NEU() && VAR()==='A' && prTr===tr); return _pr(); };
+  selectTrack(TRACKS.indexOf(tr)); all(); prOpen(tr);
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('prWin') || typeof w.prOpen!=='function' || typeof w.prDraw!=='function' || typeof w.trTiles!=='function' || typeof w.evQ!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
