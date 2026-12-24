@@ -39,7 +39,7 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 <body>
 <div id="mbar">
   <span>#111</span>
-  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A">Neu A</button><button data-var="B">Neu B</button><button data-var="C" class="on">Neu C</button></span>
   <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
   <span class="sp"></span>
   <button id="infoBtn">ⓘ</button>
@@ -51,34 +51,37 @@ iframe{border:0;width:100%;height:100%;background:#050507;display:block}
 <div id="info"></div>
 <template id="notes">
   <h3>Idee</h3>
-  <p>Eine neue Melodiespur <b>VOX</b>: Text eintippen, die Silben werden der Reihe nach auf die Noten verteilt und gesungen. Die Noten macht man wie bei jeder Melodiespur in der Piano Roll (zeichnen, einspielen, einpfeifen). Die Stimme kommt aus dem <a href="https://andy-baker.github.io/Drumstar/docs/test/vox-lab.html" target="_blank">Vox-Labor</a> (Vocoder mit Thorsten bzw. Formant ohne Download).</p>
+  <p>Eine neue Melodiespur <b>VOX</b>: Text eintippen, die Silben werden der Reihe nach auf die Noten verteilt und gesungen. Noten macht man wie bei jeder Melodiespur (zeichnen, einspielen, einpfeifen). Stimme aus dem <a href="https://andy-baker.github.io/Drumstar/docs/test/vox-lab.html" target="_blank">Vox-Labor</a>. <b>Klang im Mockup noch Klavier</b> (Stellvertreter KEYS, nichts wird gesichert).</p>
+  <h3>Wie es andere lösen (Recherche 24.12.)</h3>
+  <ul>
+    <li><b>ACE Studio:</b> Textzeile direkt unter den Noten, Text wird in Silben getrennt und der Reihe nach verteilt. Zu viele Silben → Rest fällt weg (bzw. „Rest auffüllen“ auf folgende Noten), Noten ohne Silbe singen eine Standard-Silbe.</li>
+    <li><b>Synthesizer V:</b> Text auf die Noten tippen; <code>-</code> = Silbe über die nächste Note halten (Melisma), <code>+</code> = nächste Silbe desselben Worts. Unbekanntes wird „la“. „AI Retakes“ = mehrere Varianten (Tonhöhe/Timing) erzeugen und durchschalten.</li>
+    <li><b>Chimera</b> (Browser, MIT): Piano Roll, eine Silbe je Note, gehaltene Vokale gehen in die nächste Note über.</li>
+    <li>Gemeinsam: Text gehört <b>in/unter die Piano Roll</b>, Ausgleich über Halten (Melisma) und Standard-Silbe; keins teilt Noten automatisch.</li>
+  </ul>
   <h3>Ausprobieren</h3>
   <ol>
-    <li>Im Rahmen ist die Piano Roll offen. Stellvertreter für VOX ist die KEYS-Spur mit einer Probe-Melodie (nur im Speicher, nichts wird gesichert). <b>Klang im Mockup noch Klavier</b> – die Stimme hört man im Vox-Labor.</li>
-    <li><b>Neu A – Text in der Piano Roll:</b> Zeile <b>TEXT</b> über dem Raster. Tippen → die Silben springen sofort auf die Noten. Bindestrich trennt selbst (<code>Ro-bo-ter</code>), <code>_</code> hält die Silbe über die nächste Note (Melisma).</li>
-    <li><b>Neu B – Text im Klang-Fenster:</b> keine Zeile in der Piano Roll; Text steht im Klang-Fenster (Reiter Sound) zusammen mit der Stimme, darunter die Silben als Chips mit Notennummer.</li>
-    <li>In beiden: Klang-Taste oben rechts → Stimme (Vocoder / Roboter), Träger, Unison. „Spur hinzufügen“ (Spur-Menü ⋯) hat eine neue Kachel VOX.</li>
-    <li>Noten ohne Silbe (mehr Noten als Silben) sind blass und bleiben stumm.</li>
+    <li><b>Neu C (Vorschlag)</b> = A + Ausgleich: Zähler <b>8/9 ✓</b> in der Textzeile antippen → Regeln für <b>übrige Noten</b> (Halten · Wiederholen · „la“ · Stumm) und <b>übrige Silben</b> (Noten teilen · Weglassen). Würfel = <b>Variation</b>: andere Stellen fürs Halten bzw. andere Noten geteilt, mit Rückgängig. Text verlängern („… Nacht wir sind Ma-schi-nen“) zeigt das Teilen (schraffiert).</li>
+    <li><b>Neu A:</b> Zeile TEXT über dem Raster, übrige Noten stumm, `_` im Text hält von Hand.</li>
+    <li><b>Neu B:</b> Text im Klang-Fenster (Silben-Chips mit Notennummer).</li>
+    <li>Überall: Klang-Taste oben rechts → Stimme; „Spur hinzufügen“ hat eine Kachel VOX.</li>
   </ol>
-  <h3>Meine Meinung zu A/B</h3>
-  <p><b>A</b> zeigt Text und Noten an einer Stelle: man sieht beim Tippen, welche Silbe auf welcher Note landet, und kann gleich Noten nachziehen. Kostet eine Zeile Höhe in der Piano Roll (nur bei VOX).<br>
-  <b>B</b> lässt die Piano Roll wie sie ist, aber man springt zwischen Fenster und Raster hin und her.<br>
-  Ich würde <b>A</b> nehmen.</p>
+  <h3>Meine Meinung</h3>
+  <p><b>C</b>: Text dort, wo die Noten sind (wie ACE Studio/Synthesizer V), und ein Mismatch ist kein Fehler mehr, sondern eine Einstellung. Der Würfel passt zu Drumstar (wie beim Beat würfeln). B fällt raus: kein Vorbild macht das so.</p>
   <h3>Neu gegenüber dem aktuellen Stand</h3>
   <ul>
     <li><span class="n">NEU</span> Instrument VOX (Kachel in „Spur hinzufügen“, Farbe Rot)</li>
-    <li><span class="n">NEU</span> Silben auf den Noten in der Piano Roll; Noten ohne Silbe blass</li>
-    <li><span class="n">NEU</span> A: Zeile TEXT über dem Raster mit Zähler „Silben · Noten“</li>
-    <li><span class="n">NEU</span> Klang-Fenster VOX: Stimme Vocoder (Thorsten, 63 MB einmalig) · Roboter (ohne Download), Träger Saw · Square · Puls · Kehle, Unison; B zusätzlich Text + Silben-Chips</li>
+    <li><span class="n">NEU</span> Silben auf den Noten; gehaltene Noten „–“, „la“ kursiv, geteilte Noten schraffiert, stumme blass</li>
+    <li><span class="n">NEU</span> A/C: Zeile TEXT über dem Raster; C mit Zähler-Taste, Ausgleich-Karte und Würfel</li>
+    <li><span class="n">NEU</span> Klang-Fenster VOX: Stimme, Träger, Formant, Hauch, Unison; B zusätzlich Text + Silben-Chips</li>
     <li>Unverändert: Noten zeichnen/einspielen/einpfeifen, Harmonie, Song, Mixer</li>
   </ul>
   <h3>Noch offen</h3>
   <ol>
-    <li>A oder B?</li>
-    <li>Mehr Noten als Silben: stumm (Mockup), Text von vorn wiederholen oder letzte Silbe halten?</li>
-    <li>Text pro Spur (gilt für Pattern und Song gleich) oder pro Song-Clip eigener Text (Strophe 1/2)?</li>
-    <li>Vocoder braucht 63 MB von Hugging Face + Rechenzeit (gerechnet wird nur nach Änderungen, nicht beim Abspielen). Erst nur Roboter (ohne Download) einbauen?</li>
-    <li>Farbe Rot ok?</li>
+    <li>C so? Standard für übrige Noten „Halten“, für übrige Silben „Noten teilen“?</li>
+    <li>Soll der Würfel auch Rhythmus/Tonhöhe variieren (wie AI Retakes) oder nur die Verteilung?</li>
+    <li>Text pro Spur oder je Song-Clip (Strophe 1/2)?</li>
+    <li>Klang: erst im Vox-Labor besser machen (siehe Issue), dann einbauen?</li>
   </ol>
 </template>
 <script>
@@ -98,6 +101,22 @@ function MK(){
     #mkTx input{flex:1;min-width:0;height:38px;border:0;background:transparent;color:var(--white);font:600 16px 'Rajdhani',sans-serif;outline:none}
     #mkTx small{flex:none;font:600 11px 'JetBrains Mono',monospace;color:var(--dim);padding-right:6px}
     #mkTx small.warn{color:#ffb347}
+    #mkTx .fb{flex:none;height:34px;padding:0 9px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--metal);font:700 12px 'JetBrains Mono',monospace;cursor:pointer;display:flex;align-items:center;gap:5px}
+    #mkTx .fb.ok{color:#8be86a} #mkTx .fb.warn{color:#ffb347;border-color:rgba(255,179,71,.5)} #mkTx .fb.on{background:rgba(63,169,255,.18);border-color:var(--blue)}
+    #mkTx .fb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    #mkTx .fb.dc{width:38px;padding:0;justify-content:center;color:var(--blue-2)}
+    #mkFit{flex:none;display:none;flex-direction:column;gap:8px;padding:10px;border-radius:12px;background:#0f1015;border:1px solid rgba(63,169,255,.35)}
+    #mkFit.on{display:flex}
+    #mkFit .lb{font:700 11px 'Rajdhani',sans-serif;color:var(--dim);text-transform:uppercase;letter-spacing:.12em;display:flex;justify-content:space-between}
+    #mkFit .lb em{font-style:normal;color:#ffb347;letter-spacing:.02em;text-transform:none}
+    #mkFit .seg{display:flex;border-radius:9px;border:1px solid rgba(255,255,255,.1);overflow:hidden}
+    #mkFit .seg button{flex:1;min-height:38px;border:0;background:var(--panel);color:var(--dim);font:700 13px 'Rajdhani',sans-serif;cursor:pointer;padding:0 4px}
+    #mkFit .seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+    #mkFit .seg button.on{background:rgba(63,169,255,.18);color:var(--blue-2)}
+    #mkFit .seg.dis{opacity:.4}
+    #mkFit .hint{font:500 12px 'Rajdhani',sans-serif;color:var(--dim)}
+    .prn.mk-sp{box-shadow:inset 0 0 0 1.5px #fff8;background-image:repeating-linear-gradient(135deg,transparent 0 4px,rgba(255,255,255,.18) 4px 6px)}
+    .prn.mk-la .mk-s{font-style:italic;opacity:.75}
     #mkVx{z-index:95;max-height:86vh;overflow:auto;gap:12px}
     #mkVx .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;font-weight:700;font-size:17px}
     #mkVx .sh small{display:block;font:600 12px 'Rajdhani',sans-serif;color:var(--dim);letter-spacing:.04em}
@@ -132,6 +151,7 @@ function MK(){
     body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
     body.mkmark #mkVx.mk-n{position:fixed;outline-offset:-3px;border-radius:16px 16px 0 0} body.mkmark #mkVx.mk-n::after{top:6px;right:70px}
     body.mkmark #mkTx.mk-n::after{top:-9px}
+    body.mkmark #mkFit.mk-n{outline-offset:-2px} body.mkmark #mkFit.mk-n::after{top:-9px;right:auto;left:8px}
     body.mkmark .prn .mk-s{text-decoration:underline dashed #8be86a 1px;text-underline-offset:2px}
   `; document.head.appendChild(css);
   // ---- Stellvertreter-Spur: KEYS mit Probe-Melodie ----
@@ -142,7 +162,7 @@ function MK(){
   const MEL16=[[0,2,12],[2,2,12],[4,2,15],[6,2,17],[8,2,15],[10,1,12],[11,1,10],[12,2,12],[14,2,15]];
   const LEN=PATTERN_LENGTH; tr.events=(LEN<32?MEL16:MEL).filter(m=>m[0]<LEN).map(([s,l,n])=>({s:evQ(s),l:evQ(Math.min(l,LEN-s)),n,v:0.8,a:false,sl:false}));
   evTouch(tr);
-  const S={text:LEN<32 ? 'Ro-bo-ter tan-zen heu-te Nacht _' : 'Ro-bo-ter tan-zen heu-te Nacht _ sind Ma-schi-nen', voice:'voc', wave:'saw', uni:false, form:.5, breath:.3};
+  const S={text:LEN<32 ? 'Ro-bo-ter tan-zen heu-te Nacht' : 'Ro-bo-ter tan-zen heu-te Nacht wir sind Ma-schi-nen', voice:'voc', wave:'saw', uni:false, form:.5, breath:.3};
   // ---- Silben (vereinfachte deutsche Trennung; die echte steckt im Vox-Labor) ----
   const V='aeiouäöüyAEIOUÄÖÜY', NUC=/^(ei|ai|au|eu|äu|ie|aa|ee|oo)/i, UNIT=/^(sch|ch|ck|ph|qu|th)/i;
   function sylWord(w){
@@ -157,15 +177,44 @@ function MK(){
       parts.push(t.slice(start,cut).map(u=>u.s).join('')); start=cut; }
     parts.push(t.slice(start).map(u=>u.s).join('')); return parts; }
   function syls(){ const out=[]; S.text.trim().split(/\s+/).filter(Boolean).forEach(w=>{ if(/^_+$/.test(w)){ for(const _ of w) out.push({h:1}); return; } sylWord(w).forEach(s=>out.push({s})); }); return out; }
+  const C=()=>VAR()==='C';
+  function rng(seed){ let a=(seed*2654435761)>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^t>>>15,t|1); t^=t+Math.imul(t^t>>>7,t|61); return ((t^t>>>14)>>>0)/4294967296; }; }
+  const sorted=()=>tr.events.filter(e=>!e.h).slice().sort((a,b)=>a.s-b.s||a.n-b.n);
   function assign(){ // Note → Silbe (sortiert nach Start)
-    const ev=tr.events.filter(e=>!e.h).slice().sort((a,b)=>a.s-b.s||a.n-b.n), sy=syls(), map=new Map(); let last='';
-    ev.forEach((e,i)=>{ const x=sy[i]; if(!x) map.set(e,{mute:1}); else if(x.h) map.set(e,{hold:1,s:last}); else { last=x.s; map.set(e,{s:x.s}); } });
-    return {map, nN:ev.length, nS:sy.filter(x=>!x.h).length, nH:sy.filter(x=>x.h).length, sy}; }
+    const ev=sorted(), sy=syls(), map=new Map(); let last='';
+    let slots=sy; const extra=ev.length-sy.length;
+    if(C() && extra>0){ // C: übrige Noten nach Regel
+      if(S.more==='hold'){ // Variation 0 = letzte Silbe halten, sonst zufällige Stellen (nie die erste Note)
+        const R=rng(S.seed), pos=new Set();
+        if(!S.seed) for(let k=0;k<extra;k++) pos.add(ev.length-1-k);
+        else { const cand=ev.map((e,i)=>i).filter(i=>i>0); while(pos.size<extra && cand.length){ pos.add(cand.splice(Math.floor(R()*cand.length),1)[0]); } }
+        slots=[]; let j=0; ev.forEach((e,i)=>{ slots.push(pos.has(i) ? {h:1} : (sy[j++]||{h:1})); });
+      } else if(S.more==='rep'){ const w=sy.filter(x=>!x.h).length ? sy : [{s:'la'}]; slots=ev.map((e,i)=>Object.assign({},w[i%w.length],i>=sy.length?{rep:1}:{})); }
+      else if(S.more==='la'){ slots=sy.concat(Array.from({length:extra},()=>({s:'la',la:1}))); }
+    }
+    ev.forEach((e,i)=>{ const x=slots[i], sp=e.mkSp?{sp:1}:{};
+      if(!x) map.set(e,Object.assign({mute:1},sp)); else if(x.h) map.set(e,Object.assign({hold:1,s:last},sp));
+      else { last=x.s; map.set(e,Object.assign({s:x.s,la:x.la||x.rep},sp)); } });
+    const nS=sy.filter(x=>!x.h).length, nH=sy.filter(x=>x.h).length;
+    return {map, nN:ev.length, nS, nH, sy, left:Math.max(0,nS+nH-ev.length)}; }
+  // C: übrige Silben → Noten teilen (vorhandene Noten S.base bleiben, geteilte sind abgeleitet und schraffiert)
+  S.base=null; S.more='hold'; S.less='split'; S.seed=0;
+  const cloneEv=a=>a.map(e=>{ const o=Object.assign({},e); delete o.mkSp; return o; });
+  function fitApply(){ if(!S.base) S.base=cloneEv(tr.events);
+    let ev=cloneEv(S.base);
+    if(C() && S.less==='split'){ const sy=syls(); let need=sy.length-ev.filter(e=>!e.h).length; const R=rng(S.seed+7);
+      while(need>0){ const cand=ev.filter(e=>!e.h && e.l>=1.99); if(!cand.length) break;
+        let pick; if(!S.seed){ pick=cand.reduce((a,b)=>b.l>a.l || (b.l===a.l && b.s>a.s) ? b : a); }
+        else { const tot=cand.reduce((t,e)=>t+e.l,0); let r=R()*tot; pick=cand.find(e=>(r-=e.l)<=0)||cand[cand.length-1]; }
+        const h=evQ(Math.round(pick.l/2)), b=Object.assign({},pick,{s:evQ(pick.s+h), l:evQ(pick.l-h), mkSp:1}); pick.l=h; pick.mkSp=1; ev.push(b); need--; }
+      ev.sort((a,b)=>a.s-b.s); }
+    tr.events=ev; evTouch(tr); }
   // ---- Piano Roll: Silben auf den Noten ----
   const _prDraw=prDraw;
   prDraw=function(){ _prDraw(); if(!NEU() || prTr!==tr) return; const box=$id('prNotes'); if(!box) return;
     const els=box.querySelectorAll('.prn'), A=assign(); let k=0;
     tr.events.forEach(e=>{ if(prR.indexOf(e.n)<0) return; const el=els[k++]; if(!el) return; const m=A.map.get(e); if(!m) return;
+      if(m.sp) el.classList.add('mk-sp'); if(m.la) el.classList.add('mk-la');
       if(m.mute){ el.classList.add('mk-mute'); return; }
       if(m.hold){ el.classList.add('mk-hold'); el.insertAdjacentHTML('afterbegin','<span class="mk-s">–</span>'); return; }
       el.insertAdjacentHTML('afterbegin','<span class="mk-s">'+m.s.replace(/</g,'&lt;')+'</span>'); });
@@ -174,11 +223,33 @@ function MK(){
   const _sub=prSubName; prSubName=function(t){ return (NEU() && t===tr) ? (S.voice==='voc'?'Vocoder · Thorsten':'Roboter') : _sub(t); };
   // ---- A: Zeile TEXT über dem Raster ----
   const tx=document.createElement('div'); tx.id='mkTx'; tx.className='mk-n';
-  tx.innerHTML='<b>TEXT</b><input id="mkTxIn" autocomplete="off" spellcheck="false" aria-label="Text"><small id="mkTxC"></small>';
+  const IC_DICE='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
+  tx.innerHTML='<b>TEXT</b><input id="mkTxIn" autocomplete="off" spellcheck="false" aria-label="Text"><small id="mkTxC"></small>'
+    +'<button class="fb" id="mkFitB" aria-label="Silben und Noten ausgleichen"></button><button class="fb dc" id="mkDice" aria-label="Variation">'+IC_DICE+'</button>';
   $id('prWork').before(tx);
+  const fit=document.createElement('div'); fit.id='mkFit'; fit.className='mk-n'; tx.after(fit);
+  function fitRender(){ const A=assign(), ev=sorted().length, sy=A.nS+A.nH, base=(S.base||tr.events).filter(e=>!e.h).length;
+    const moreN=ev-sy, moreS=sy-base;
+    fit.innerHTML='<div><div class="lb"><span>Übrige Noten</span>'+(moreN>0?'<em>'+moreN+' ohne Silbe</em>':'')+'</div><div class="seg'+(moreN>0?'':' dis')+'" id="mkFM">'
+      +[['hold','Halten'],['rep','Wiederholen'],['la','„la“'],['mute','Stumm']].map(([v,t])=>'<button data-v="'+v+'" class="'+(S.more===v?'on':'')+'">'+t+'</button>').join('')+'</div></div>'
+      +'<div><div class="lb"><span>Übrige Silben</span>'+(moreS>0?'<em>'+moreS+' mehr als Noten</em>':'')+'</div><div class="seg'+(moreS>0?'':' dis')+'" id="mkFS">'
+      +[['split','Noten teilen'],['cut','Weglassen']].map(([v,t])=>'<button data-v="'+v+'" class="'+(S.less===v?'on':'')+'">'+t+'</button>').join('')+'</div></div>'
+      +'<div class="hint">Würfel = andere Verteilung (wo gehalten bzw. welche Noten geteilt werden). Geteilte Noten sind schraffiert und werden erst beim Bearbeiten echte Noten.</div>';
+    fit.querySelectorAll('#mkFM button').forEach(b=>b.onclick=()=>{ S.more=b.dataset.v; prDraw(); fitRender(); });
+    fit.querySelectorAll('#mkFS button').forEach(b=>b.onclick=()=>{ S.less=b.dataset.v; fitApply(); prDraw(); fitRender(); }); }
   function txCount(A){ const c=$id('mkTxC'); if(!c) return; A=A||assign(); const used=A.nS+A.nH;
-    c.textContent=A.nS+' Silben · '+A.nN+' Noten'; c.classList.toggle('warn', used!==A.nN); }
-  $id('mkTxIn').addEventListener('input',e=>{ S.text=e.target.value; prDraw(); vxText(); });
+    c.textContent=A.nS+' Silben · '+A.nN+' Noten'; c.classList.toggle('warn', used!==A.nN);
+    const fb=$id('mkFitB'); c.style.display=C()?'none':''; fb.style.display=$id('mkDice').style.display=C()?'':'none';
+    if(C()){ const ev=A.nN, d=used-ev; // nach Ausgleich
+      const off=(d<0 && S.more==='mute') || A.left>0;
+      fb.className='fb '+(off?'warn':'ok')+(fit.classList.contains('on')?' on':'');
+      fb.textContent=A.nS+'/'+ev+(off?' !':' ✓'); } }
+  $id('mkTxIn').addEventListener('input',e=>{ S.text=e.target.value; if(C()){ fitApply(); } prDraw(); vxText(); if(fit.classList.contains('on')) fitRender(); });
+  $id('mkFitB').onclick=()=>{ fit.classList.toggle('on'); if(fit.classList.contains('on')) fitRender(); prRender(); };
+  $id('mkDice').onclick=()=>{ const old=S.seed; S.seed=old+1; fitApply(); prDraw(); if(fit.classList.contains('on')) fitRender();
+    hmToast('Variation '+S.seed, true, ()=>{ S.seed=old; fitApply(); prDraw(); }); };
+  // eigene Änderungen an den Noten (C): geteilte Noten werden echte Noten
+  const _pc=prCommit; prCommit=function(){ if(NEU() && prTr===tr){ S.base=cloneEv(tr.events); } return _pc(); };
   // ---- Klang-Fenster VOX ----
   const vx=document.createElement('div'); vx.id='mkVx'; vx.className='sheet mk-n'; document.body.appendChild(vx);
   const IC_PLAY='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>';
@@ -221,17 +292,19 @@ function MK(){
   function all(){ const on=NEU();
     document.body.classList.toggle('mkmark', !!window.__mkMark && on);
     tr.label=on ? 'VOX' : ORIG.label; tr.color=on ? VOXC : ORIG.color;
-    tx.classList.toggle('on', on && VAR()==='A' && prTr===tr);
+    tx.classList.toggle('on', on && (VAR()==='A'||C()) && prTr===tr);
+    if(!C()) fit.classList.remove('on');
     $id('mkTxIn').value=S.text;
+    if(S.base) fitApply();
     if(!on || vx.classList.contains('open')) vx.classList.contains('open') && (on ? vxRender() : vxClose());
     if(prIsOpen()){ prBuildMenu(); prRender(); } }
   window.__mkRender=all;
   // Spurwechsel im Editor: Zeile nur bei VOX
-  const _pr=prRender; prRender=function(){ tx.classList.toggle('on', NEU() && VAR()==='A' && prTr===tr); return _pr(); };
-  selectTrack(TRACKS.indexOf(tr)); all(); prOpen(tr);
+  const _pr=prRender; prRender=function(){ tx.classList.toggle('on', NEU() && (VAR()==='A'||C()) && prTr===tr); fit.classList.toggle('on', fit.classList.contains('on') && C() && prTr===tr); return _pr(); };
+  fitApply(); selectTrack(TRACKS.indexOf(tr)); all(); prOpen(tr);
 }
 // ===== Mockup-Rahmen =====
-const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+const fR=document.getElementById('fR'); let VAR='C', MARK=true;
 function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('prWin') || typeof w.prOpen!=='function' || typeof w.prDraw!=='function' || typeof w.trTiles!=='function' || typeof w.evQ!=='function'){ setTimeout(inj,300); return; }
   w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
 fR.addEventListener('load',()=>setTimeout(inj,900));
