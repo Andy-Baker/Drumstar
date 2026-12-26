@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="de"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Körper-Rhythmus — Mockup #115</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+:root{ --panel:#16161c; --line:rgba(255,255,255,.1); --blue:#3fa9ff; --blue2:#8fd4ff; --tx:#f4f5f7; --dim:#7d818c;
+  --lcdbg:#04070a; --lcdfg:#5fc2ff; --g:#3fd67a; --y:#ffc247; --r:#ff5a5a; --neu:#7dd35a; --chg:#b98cff;
+  --herz:#ff6b7d; --atem:#2fd0c9; --bew:#b98cff; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html,body{ margin:0; background:#020203; color:var(--tx); font:15px/1.35 'Rajdhani',system-ui,sans-serif; }
+body{ padding:12px 12px 40px; max-width:430px; margin:0 auto; }
+h1{ font-size:20px; margin:0; } .sub{ color:var(--dim); font-size:14px; margin:2px 0 10px; }
+.seg{ display:flex; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:3px; gap:3px; }
+.seg button{ flex:1; font:700 14px 'Rajdhani'; color:var(--dim); background:none; border:0; border-radius:7px; padding:8px 2px; line-height:1.1; }
+.seg button small{ display:block; font-weight:600; font-size:11.5px; opacity:.8; }
+.seg button.on{ background:#1b2634; color:var(--tx); box-shadow:inset 0 0 0 1px #2c3c50; }
+.mk{ display:flex; gap:8px; margin-top:8px; }
+.chip{ display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:0 12px; border-radius:18px; border:1px solid #262a33; background:#121318; color:#c3c8d1; font:700 13px 'Rajdhani'; cursor:pointer; }
+.chip.on{ border-color:var(--blue); color:var(--blue2); background:#0f1823; }
+.chip svg{ width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2; }
+.mark .neu,.mark .chg{ position:relative; outline:2px dashed var(--neu); outline-offset:3px; border-radius:10px; }
+.mark .chg{ outline-color:var(--chg); }
+.mark .neu::after,.mark .chg::after{ content:'NEU'; position:absolute; top:-11px; right:6px; font:700 10px 'Rajdhani'; letter-spacing:.06em; padding:1px 5px; border-radius:4px; background:var(--neu); color:#0b1a05; z-index:3; }
+.mark .chg::after{ content:'GEÄNDERT'; background:var(--chg); color:#1a0b2a; }
+
+.phone{ position:relative; margin:12px auto 0; width:100%; max-width:390px; height:820px; overflow:hidden; overflow:clip; border-radius:22px; border:1px solid #1d222b; background:#0b0b0f; }
+.tbar{ display:flex; align-items:center; gap:7px; padding:8px 8px 9px; border-bottom:1px solid rgba(63,169,255,.25); }
+.tbar .lcd{ height:44px; border-radius:8px; background:var(--lcdbg); border:1px solid rgba(63,169,255,.25); flex:1; display:flex; align-items:center; padding:0 10px; gap:10px; font:400 22px 'VT323'; color:var(--lcdfg); }
+.tbar .lcd small{ font:600 11px 'Rajdhani'; color:var(--dim); letter-spacing:.08em; }
+.tbar .rnd{ width:44px; height:44px; border-radius:50%; background:#0f1823; border:1px solid rgba(63,169,255,.35); flex:none; display:flex; align-items:center; justify-content:center; color:var(--blue2); position:relative; }
+.tbar .rnd .led{ position:absolute; right:2px; top:2px; width:9px; height:9px; border-radius:50%; background:var(--herz); box-shadow:0 0 8px var(--herz); opacity:.25; }
+.tbar .rnd .led.on{ opacity:1; }
+#bpmLcd.follow{ color:var(--herz); }
+.sheet{ position:absolute; left:0; right:0; bottom:0; top:62px; background:#0f1015; border-top:1px solid rgba(63,169,255,.4); border-radius:16px 16px 0 0; padding:12px 14px 18px; overflow:auto; }
+.sh{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:17px; margin-bottom:10px; } .sh span{ flex:1; }
+.shx{ width:44px; height:44px; border-radius:9px; border:1px solid rgba(255,255,255,.12); background:var(--panel); color:var(--blue2); font-size:15px; flex:none; display:flex; align-items:center; justify-content:center; padding:0; }
+.uic{ width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.grp{ font:700 11px 'Rajdhani'; letter-spacing:.12em; text-transform:uppercase; color:var(--dim); margin:14px 0 6px; }
+.srow{ display:grid; grid-template-columns:64px 1fr 56px; align-items:center; gap:8px; min-height:44px; }
+.srow label{ font-size:14px; color:var(--dim); } .srow input{ accent-color:var(--blue); height:36px; width:100%; }
+.srow b{ font:400 20px 'VT323'; color:var(--lcdfg); text-align:right; }
+.toolrow{ width:100%; min-height:54px; display:flex; align-items:center; gap:12px; padding:6px 12px; border-radius:10px; border:1px solid rgba(63,169,255,.25); background:#04070a; color:var(--tx); text-align:left; font:600 16px 'Rajdhani'; margin-bottom:6px; cursor:pointer; }
+.toolrow .uic{ color:var(--blue2); } .toolrow span{ flex:1; } .toolrow small{ display:block; color:var(--dim); font-size:13px; font-weight:500; } .toolrow .chev{ color:var(--dim); }
+
+/* Quellen-Karten (A) */
+.card{ border:1px solid #262a33; background:#121318; border-radius:12px; padding:10px; margin-bottom:10px; }
+.card.on{ border-color:rgba(63,169,255,.35); }
+.card.off{ opacity:.5; }
+.ch{ display:flex; align-items:center; gap:10px; }
+.ch .ic{ width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:#0b0c10; flex:none; }
+.ch .t{ flex:1; font-weight:700; font-size:16px; line-height:1.15; } .ch .t small{ display:block; font-weight:500; font-size:12.5px; color:var(--dim); }
+.val{ font:400 28px/1 'VT323'; min-width:56px; text-align:right; } .val small{ font:600 11px 'Rajdhani'; color:var(--dim); display:block; letter-spacing:.06em; }
+.btn{ min-height:40px; padding:0 12px; border-radius:9px; border:1px solid rgba(63,169,255,.35); background:#0f1823; color:var(--blue2); font:700 14px 'Rajdhani'; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }
+.btn.live{ border-color:rgba(63,214,122,.5); color:#8fe0ad; background:#0c1a11; }
+.btn:disabled{ opacity:.4; }
+.wave{ display:block; width:100%; height:44px; margin:8px 0 2px; background:#0b0c10; border-radius:8px; }
+.to{ display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+.to button{ min-height:38px; padding:0 10px; border-radius:9px; border:1px solid #262a33; background:#0b0c10; color:#c3c8d1; font:700 14px 'Rajdhani'; cursor:pointer; }
+.to button.on{ border-color:var(--blue); color:var(--blue2); background:#0f1823; }
+.hint{ font-size:12.5px; color:var(--dim); margin-top:6px; }
+.hint.w{ color:#ffd48a; }
+
+/* Verbindungen (B) */
+.big{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.big .m{ background:#04070a; border:1px solid rgba(63,169,255,.2); border-radius:10px; padding:8px 6px; text-align:center; }
+.big .m b{ display:block; font:400 30px/1 'VT323'; } .big .m small{ font:600 11px 'Rajdhani'; letter-spacing:.08em; color:var(--dim); }
+.big .m.dead{ opacity:.4; }
+.lnk{ display:grid; grid-template-columns:auto 18px 1fr auto; align-items:center; gap:8px; min-height:54px; padding:6px 10px; border-radius:10px; border:1px solid #262a33; background:#121318; margin-bottom:6px; }
+.lnk .q{ font-weight:700; } .lnk .ar{ color:var(--dim); }
+.lnk .z{ font-weight:700; color:var(--blue2); } .lnk .z small{ display:block; font-weight:500; font-size:12px; color:var(--dim); }
+.bar{ height:6px; border-radius:3px; background:#262a33; overflow:hidden; margin-top:3px; } .bar i{ display:block; height:100%; background:var(--blue); width:50%; }
+.add{ width:100%; min-height:48px; border-radius:10px; border:1px dashed rgba(63,169,255,.4); background:none; color:var(--blue2); font:700 15px 'Rajdhani'; }
+.go{ width:100%; height:54px; margin-top:12px; border-radius:27px; border:2px solid rgba(63,214,122,.5); background:radial-gradient(circle at 35% 30%,#1d3a26,#0c1a11); color:#8fe0ad; font:700 16px 'Rajdhani'; letter-spacing:.1em; display:flex; align-items:center; justify-content:center; gap:8px; }
+.go.on{ border-color:var(--r); background:radial-gradient(circle at 35% 30%,#3a1d22,#1c0d10); color:#ff9a9a; }
+.list{ margin:16px 2px 0; font-size:14px; color:#b9c2cf; padding-left:18px; }
+.list li{ margin:4px 0; } .list .n{ color:var(--neu); font-weight:700; } .list .c{ color:var(--chg); font-weight:700; }
+.note{ margin:12px 2px 0; font-size:13.5px; color:var(--dim); }
+</style>
+</head><body>
+<h1>Körper-Rhythmus</h1>
+<div class="sub">Herzschlag, Atmung und Bewegung steuern Tempo und Klang – weich geglättet, damit es ruhig bleibt. „Simulieren“ spielt einen Ruhepuls und Atem vor (kein echter Sensor nötig).</div>
+<div class="seg" id="vSeg"><button data-v="cur">Aktuell<small>Werkzeuge</small></button><button data-v="A" class="on">A<small>Karte je Quelle</small></button><button data-v="B">B<small>Verbindungen</small></button></div>
+<div class="mk"><span class="chip on" id="markBtn"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="3 3"/></svg>Neues markieren</span><span class="chip" id="simBtn"><svg viewBox="0 0 24 24"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>Simulieren</span></div>
+
+<div class="phone mark" id="app">
+  <div class="tbar"><span class="rnd"><svg class="uic" viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19" fill="currentColor" stroke="none"/></svg></span><span class="lcd"><span id="bpmLcd">120</span><small>BPM</small><span style="flex:1"></span><small id="lcdSrc"></small></span><span class="rnd" id="gear"><svg class="uic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg><i class="led" id="gearLed"></i></span></div>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<ul class="list" id="newList"></ul>
+<div class="note">Technik: Herz über Web Bluetooth (Standard „Heart Rate“, Brustgurt/Uhr mit HF-Übertragung) – nur Chrome/Android, nicht iPhone. Atem und Bewegung über den Bewegungssensor des Handys (wie beim Wah-Kippen). Glukose nur über Hersteller-Cloud → hier ausgegraut, später.</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const S={ v:'A', mark:true, sim:false, on:{herz:false,atem:false,bew:false}, hr:null, hrS:null, br:0, mv:0, t0:performance.now(),
+  herzTo:'tempo', herzF:'x2', atemTo:'hall', bewTo:'filter', weich:70, run:false, pulse:0, hist:{herz:[],atem:[],bew:[]} };
+const IC={
+  herz:'<svg class="uic" viewBox="0 0 24 24" style="color:var(--herz)"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/></svg>',
+  atem:'<svg class="uic" viewBox="0 0 24 24" style="color:var(--atem)"><path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3M3 12h8"/></svg>',
+  bew:'<svg class="uic" viewBox="0 0 24 24" style="color:var(--bew)"><rect x="8" y="3" width="8" height="18" rx="2" transform="rotate(-15 12 12)"/><path d="M3 8a8 8 0 0 0 0 8M21 8a8 8 0 0 1 0 8"/></svg>',
+  glu:'<svg class="uic" viewBox="0 0 24 24" style="color:var(--dim)"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
+  bt:'<svg class="uic" viewBox="0 0 24 24"><path d="M7 7l10 10-5 4V3l5 4L7 17"/></svg>',
+  back:'<svg class="uic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', chev:'<svg class="uic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>' };
+const TO={ herz:[['tempo','Tempo'],['hall','Hall'],['aus','–']], atem:[['hall','Hall'],['vol','Lautstärke'],['filter','Filter'],['pad','Flächen']], bew:[['filter','Filter'],['wah','Wah'],['delay','Delay'],['vol','Lautstärke']] };
+const TON={tempo:'Tempo',hall:'Hall-Anteil',vol:'Lautstärke',filter:'Filter (Acid/Cosmic)',pad:'Cosmic-Fläche lauter',wah:'Wah-Pedal',delay:'Delay-Anteil',aus:'–'};
+
+function toolRows(){
+  return '<div class="grp">Werkzeuge</div>'+
+   '<button class="toolrow"><svg class="uic" viewBox="0 0 24 24"><path d="M9 3v7a3 3 0 0 0 6 0V3M12 13v8M9 21h6"/></svg><span>Stimmgerät<small>Gitarre übers Mikro stimmen</small></span>'+IC.chev+'</button>'+
+   '<button class="toolrow"><svg class="uic" viewBox="0 0 24 24"><path d="M9 3h6l4 18H5z"/><path d="M12 17l4-11"/></svg><span>Metronom<small>Üben mit Klick, auch 5/4, 7/4, 9/4</small></span>'+IC.chev+'</button>'+
+   '<button class="toolrow"><svg class="uic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M10.5 17.2h3"/></svg><span>MIDI-Keyboard<small>USB oder Bluetooth, Tastatur teilen</small></span>'+IC.chev+'</button>';
+}
+function settings(){
+  return '<div class="sh"><span>Einstellungen · ganzes Pattern</span><button class="shx">✕</button></div>'+
+   '<div class="srow"><label>Master</label><input type="range" value="85"><b>85</b></div><div class="srow"><label>Swing</label><input type="range" value="0"><b>0</b></div><div class="srow"><label>Humanize</label><input type="range" value="0"><b>0</b></div>'+
+   toolRows()+(S.v==='cur'?'':'<button class="toolrow neu" id="krOpen">'+IC.herz.replace('uic"','uic" ')+'<span>Körper-Rhythmus<small>Herzschlag, Atem, Bewegung steuern den Beat</small></span>'+IC.chev+'</button>');
+}
+function wave(k){ return '<canvas class="wave" id="w_'+k+'" width="340" height="44"></canvas>'; }
+function chips(k,cur){ return '<div class="to" data-k="'+k+'">'+TO[k].map(([v,n])=>'<button data-v="'+v+'" class="'+(v===cur?'on':'')+'">'+n+'</button>').join('')+'</div>'; }
+function sheetA(){
+  const c=(k,title,sub,btn,extra)=>'<div class="card '+(S.on[k]?'on':'')+'"><div class="ch"><span class="ic">'+IC[k]+'</span><span class="t">'+title+'<small>'+sub+'</small></span><span class="val" id="v_'+k+'" style="color:var(--'+k+')">–<small></small></span></div>'+
+    wave(k)+'<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><button class="btn '+(S.on[k]?'live':'')+'" data-con="'+k+'">'+btn+'</button><span style="flex:1"></span><span class="hint" style="margin:0">steuert</span></div>'+chips(k,S[k+'To'])+(extra||'')+'</div>';
+  return '<div class="sh"><button class="shx">'+IC.back+'</button><span>Körper-Rhythmus</span><button class="shx">✕</button></div>'+
+   c('herz','Herzschlag','Brustgurt oder Uhr (Bluetooth)',IC.bt+(S.on.herz?'Verbunden':'Verbinden'),
+     '<div class="grp" style="margin-top:10px">Puls → Tempo</div><div class="to" id="herzF">'+[['x1','1 : 1'],['x2','× 2'],['ruh','etwas ruhiger']].map(([v,n])=>'<button data-v="'+v+'" class="'+(v===S.herzF?'on':'')+'">'+n+'</button>').join('')+'</div><div class="hint">Ruhepuls 60–70 → ×2 = 120–140 BPM. „Ruhiger“ = Tempo 3 % unter dem Puls, zieht sanft nach unten.</div>')+
+   c('atem','Atmung','Handy auf Brust oder Bauch legen','Handy auflegen')+
+   c('bew','Bewegung','Handy in der Hand schwenken','Sensor an')+
+   '<div class="card off"><div class="ch"><span class="ic">'+IC.glu+'</span><span class="t">Glukosewert<small>nur über Hersteller-App – später</small></span></div></div>'+
+   '<div class="grp">Übergänge</div><div class="srow"><label>Weich</label><input type="range" min="0" max="100" value="'+S.weich+'" id="weich"><b id="weichV">'+S.weich+'</b></div>'+
+   '<div class="hint">Weich = Werte ändern sich über mehrere Sekunden; Tempo höchstens ±2 BPM je Takt.</div>'+
+   '<button class="go '+(S.run?'on':'')+'" id="go">'+(S.run?'STOPP':'BEAT STARTEN')+'</button>';
+}
+function sheetB(){
+  const m=(k,lbl,unit)=>'<div class="m '+(S.on[k]?'':'dead')+'"><b id="v_'+k+'" style="color:var(--'+k+')">–</b><small>'+lbl+'</small></div>';
+  const l=(k,q)=>'<div class="lnk"><span class="q">'+IC[k]+'</span><span class="ar">→</span><span class="z">'+TON[S[k+'To']]+'<small>'+q+'</small><div class="bar"><i id="b_'+k+'"></i></div></span><button class="shx" style="width:40px;height:40px">⋯</button></div>';
+  return '<div class="sh"><button class="shx">'+IC.back+'</button><span>Körper-Rhythmus</span><button class="shx">✕</button></div>'+
+   '<div class="big">'+m('herz','PULS')+m('atem','ATEM/MIN')+m('bew','BEWEGUNG')+'</div>'+
+   '<div style="display:flex;gap:6px;margin-top:8px"><button class="btn '+(S.on.herz?'live':'')+'" data-con="herz" style="flex:1">'+IC.bt+'Gurt</button><button class="btn '+(S.on.atem?'live':'')+'" data-con="atem" style="flex:1">'+IC.atem+'Atem</button><button class="btn '+(S.on.bew?'live':'')+'" data-con="bew" style="flex:1">'+IC.bew+'Bewegung</button></div>'+
+   wave('atem')+
+   '<div class="grp">Verbindungen</div>'+l('herz','Puls × 2, weich')+l('atem','Einatmen = mehr Hall')+l('bew','Schwenken öffnet den Filter')+
+   '<button class="add">+ Verbindung</button>'+
+   '<div class="grp">Übergänge</div><div class="srow"><label>Weich</label><input type="range" min="0" max="100" value="'+S.weich+'" id="weich"><b id="weichV">'+S.weich+'</b></div>'+
+   '<button class="go '+(S.run?'on':'')+'" id="go">'+(S.run?'STOPP':'BEAT STARTEN')+'</button>';
+}
+let page='set';
+function render(){
+  $('app').classList.toggle('mark',S.mark); $('markBtn').classList.toggle('on',S.mark); $('simBtn').classList.toggle('on',S.sim);
+  document.querySelectorAll('#vSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.v));
+  if(S.v==='cur') page='set';
+  $('sheet').innerHTML= page==='set' ? settings() : (S.v==='A'?sheetA():sheetB());
+  const o=$('krOpen'); if(o) o.onclick=()=>{ page='kr'; render(); };
+  const back=$('sheet').querySelector('.sh .shx'); if(page==='kr' && back) back.onclick=()=>{ page='set'; render(); };
+  $('sheet').querySelectorAll('[data-con]').forEach(b=>b.onclick=()=>{ const k=b.dataset.con; S.on[k]=!S.on[k]; if(S.on[k]) S.sim=true; render(); });
+  $('sheet').querySelectorAll('.to[data-k]').forEach(g=>g.onclick=e=>{ const t=e.target.closest('button'); if(!t) return; S[g.dataset.k+'To']=t.dataset.v; render(); });
+  const hf=$('herzF'); if(hf) hf.onclick=e=>{ const t=e.target.closest('button'); if(t){ S.herzF=t.dataset.v; render(); } };
+  const w=$('weich'); if(w) w.oninput=()=>{ S.weich=+w.value; $('weichV').textContent=S.weich; };
+  const g=$('go'); if(g) g.onclick=()=>{ S.run=!S.run; render(); };
+  // Kennzeichnung: Lampe am Zahnrad + BPM-Farbe = neu
+  $('gear').classList.toggle('neu', S.v!=='cur'); $('bpmLcd').parentNode.classList.toggle('chg', S.v!=='cur' && S.on.herz && S.herzTo==='tempo');
+  $('newList').innerHTML = S.v==='cur' ? '<li>Aktueller Stand: unter Werkzeuge nur Stimmgerät, Metronom, MIDI.</li>' :
+   '<li><span class="n">NEU</span> Werkzeug „Körper-Rhythmus“ unter Einstellungen → Werkzeuge</li>'+
+   '<li><span class="n">NEU</span> Fenster mit '+(S.v==='A'?'einer Karte je Quelle (Herz · Atem · Bewegung · Glukose später), Live-Kurve, Ziel-Chips':'großer Live-Anzeige und Liste „Quelle → Ziel“ (+ Verbindung)')+'</li>'+
+   '<li><span class="n">NEU</span> Regler „Weich“ für alle Übergänge</li>'+
+   '<li><span class="n">NEU</span> Lampe am Zahnrad schlägt im Puls, solange ein Sensor verbunden ist</li>'+
+   '<li><span class="c">GEÄNDERT</span> BPM-Anzeige wird rot und zeigt „♥“, wenn der Puls das Tempo führt (Hand am Tempo = Puls-Führung aus)</li>';
+}
+document.querySelectorAll('#vSeg button').forEach(b=>b.onclick=()=>{ S.v=b.dataset.v; if(S.v!=='cur') page='kr'; render(); });
+$('markBtn').onclick=()=>{ S.mark=!S.mark; render(); };
+$('simBtn').onclick=()=>{ S.sim=!S.sim; if(S.sim && !S.on.herz && !S.on.atem && !S.on.bew){ S.on.herz=S.on.atem=true; } render(); };
+
+/* ---------- Simulation: Ruhepuls, Atem 6/min, Bewegung zufällig ---------- */
+let last=performance.now(), beatT=0, bpmShown=120;
+function tick(now){
+  const dt=Math.min(.1,(now-last)/1000); last=now; const t=(now-S.t0)/1000;
+  if(S.sim){
+    const hr=66+5*Math.sin(t/23)+2*Math.sin(t/7.3)+ (S.on.atem?2.5*Math.sin(t*2*Math.PI/10):0);   // Atem moduliert den Puls (RSA)
+    const tau=.3+S.weich/100*8, a=1-Math.exp(-dt/tau);
+    S.hr=hr; S.hrS = S.hrS==null?hr:S.hrS+(hr-S.hrS)*a;
+    S.br=.5+.5*Math.sin(t*2*Math.PI/10); S.mv=Math.max(0,Math.min(1,S.mv+(Math.random()-.5)*dt*3));
+    beatT+=dt; if(beatT>=60/hr){ beatT=0; S.pulse=1; }
+  }
+  S.pulse*=Math.exp(-dt*8);
+  const H=S.hist; if(S.sim){ H.herz.push(S.on.herz? .5+.45*S.pulse:0); H.atem.push(S.on.atem?S.br:0); H.bew.push(S.on.bew?S.mv:0); for(const k in H) if(H[k].length>170) H[k].shift(); }
+  for(const k of ['herz','atem','bew']){ const c=$('w_'+k); if(!c) continue; const x=c.getContext('2d'); x.clearRect(0,0,340,44); x.strokeStyle=getComputedStyle(document.body).getPropertyValue('--'+k); x.lineWidth=2; x.beginPath(); H[k].forEach((v,i)=>{ const px=i*2, py=40-v*36; i?x.lineTo(px,py):x.moveTo(px,py); }); x.stroke(); }
+  const set=(k,txt,unit)=>{ const e=$('v_'+k); if(e) e.innerHTML=txt+(S.v==='A'?'<small>'+unit+'</small>':''); };
+  set('herz', S.on.herz&&S.hr?Math.round(S.hr):'–','PULS'); set('atem', S.on.atem&&S.sim?'6':'–','ATEM/MIN'); set('bew', S.on.bew&&S.sim?Math.round(S.mv*100):'–','%');
+  const bb=(k,v)=>{ const e=$('b_'+k); if(e) e.style.width=Math.round(v*100)+'%'; };
+  bb('herz', S.hrS?(S.hrS-55)/30:0); bb('atem', S.on.atem?S.br:0); bb('bew', S.on.bew?S.mv:0);
+  // Tempo folgt dem geglätteten Puls, höchstens ±2 BPM je Takt
+  const follow=S.v!=='cur' && S.on.herz && S.herzTo==='tempo' && S.hrS;
+  if(follow){ const f=S.herzF==='x2'?2:1, want=Math.max(60,Math.min(200,S.hrS*f*(S.herzF==='ruh'?.97:1))); const maxStep=2*dt*(bpmShown/240); bpmShown+=Math.max(-maxStep,Math.min(maxStep,want-bpmShown)); }
+  $('bpmLcd').textContent=(follow?'♥ ':'')+Math.round(bpmShown); $('bpmLcd').classList.toggle('follow',!!follow);
+  $('lcdSrc').textContent = follow ? 'PULS '+Math.round(S.hrS) : '';
+  $('gearLed').classList.toggle('on', S.v!=='cur' && (S.on.herz||S.on.atem||S.on.bew) && S.pulse>.35);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+page='kr'; render();
+</script>
+</body></html>
