@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Song: Clips verschieben (#122)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #122: Clips in der Song-Zeitleiste verschieben. Die echte App läuft im Rahmen,
+   das Neue wird zur Laufzeit in den Song-Reiter eingehängt. Verschobene Clips spielen über die echten Spuren (Play). */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#122</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Clips im Song an eine andere Stelle <b>verschieben</b>, statt löschen und neu einsetzen. Verschoben wird der Clip einer Spur (alle Zeilen der Spur zusammen, z. B. alle DRUMS-Zeilen).</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen ist der Reiter <b>Song</b> offen. Ist dein Song leer, setzt das Mockup ein paar Clips ein (nur im Speicher, nichts wird gespeichert).</li>
+    <li><b>Neu A – Halten + Ziehen:</b> Clip kurz halten (0,4 s, Handy vibriert), dann ziehen. Ein Rahmen zeigt das Ziel, rastet auf Takte; am Rand scrollt die Zeitleiste mit. Loslassen = verschieben. Kurz antippen wählt den Clip wie bisher, Wischen scrollt wie bisher.</li>
+    <li><b>Neu B – Pfeile:</b> Clip antippen → in der Leiste unten <b>◀ ▶</b> (je 1 Takt). Halten = schnell weiter.</li>
+    <li>Am Ziel liegender Clip wird <b>überschrieben</b> (nur der überdeckte Teil). Rückgängig im Toast.</li>
+  </ol>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> ist am direktesten und schnell für weite Wege. Contra: braucht Halten, damit Scrollen weiter geht; auf kleinem Zoom fummelig.<br>
+  <b>B</b> ist genau und ohne Fehlgriff, aber für weite Wege mühsam.<br>
+  Ich würde <b>beides</b> nehmen: A zum Grob-Verschieben, ◀ ▶ zum Feinjustieren – die Pfeile kosten fast nichts.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> A: Clip halten + ziehen, Ziel-Rahmen, Mitscrollen am Rand</li>
+    <li><span class="n">NEU</span> B: ◀ ▶ in der Clip-Leiste</li>
+    <li><span class="c">GEÄNDERT</span> Hinweis unten in der Leiste</li>
+    <li>Toast „DRUMS · Takt 5 → 9“ mit Rückgängig</li>
+    <li>Unverändert: Antippen wählt, leere Stelle = Einsetzen, Muster A/B, Bearbeiten, Kopieren, Löschen</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A, B oder beides?</li>
+    <li>Am Ziel liegt schon ein Clip: <b>überschreiben</b> (Mockup), <b>tauschen</b>, oder dort gar nicht ablegen lassen?</li>
+    <li>Nur diese Spur (Mockup) oder Umschalter „alle Spuren“ (ganzer Takt-Block wandert mit)?</li>
+    <li>Block gleicher Clips (A A A A): nur den gehaltenen Clip (Mockup) oder den ganzen Block?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur';
+  const css=document.createElement('style'); css.textContent=`
+    .mk-ghost{position:absolute;top:3px;bottom:3px;border-radius:6px;border:2px dashed #fff;background:rgba(var(--c),.35);pointer-events:none;z-index:4}
+    .sg-clip.mk-lift{opacity:.35}
+    body.mkdrag .sg-tl{touch-action:none}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px;border-radius:9px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:2px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+    #ovActions .mk-arr{display:flex;gap:3px} #ovActions .mk-arr button{min-width:36px}
+  `; document.head.appendChild(css);
+  if(sgZoom<3) sgZoom=3; // größerer Zoom zum Ausprobieren (nur im Mockup, nicht gemerkt)
+  // Demo-Clips, falls der Song leer ist (nur im Speicher)
+  if(!arrHasClips()){ ARR_GROUPS.forEach((g,i)=>{ [0,4].forEach(b=>{ if(i<3 || b===4) arrStamp(g.id,b); }); }); arrFit(); }
+  const lab=gid=>(ARR_GROUPS.find(g=>g.id===gid)||{}).label||gid;
+  // ---- Verschieben (nur Daten): Clip der Gruppe bei Takt from → Takt to, Ziel wird überschrieben ----
+  function moveClip(gid, from, to){
+    const c0=arrClipAt(gid, from); if(!c0) return false; const st=c0.start, n=c0.bars;
+    to=Math.max(0, Math.min(ARR_MAX-n, to)); if(to===st) return false;
+    arrGroupTracks(gid).forEach(tr=>{ const L=arr.clips[tr.id]||[], me=L.find(c=>c.start===st), out=[];
+      L.forEach(c=>{ if(c===me) return; const e=c.start+c.bars;
+        if(e<=to || c.start>=to+n){ out.push(c); return; }
+        const l=clipSlice(c,c.start,to), r=clipSlice(c,to+n,e); if(l) out.push(l); if(r) out.push(r); });
+      if(me) out.push(clipMoved(me,to-st));
+      arr.clips[tr.id]=out; arrSort(tr.id); });
+    arrFit(); return to;
+  }
+  function moved(gid, st, to, sn){ ovSel={gid,start:to}; ovSec=null; ovRender();
+    hmToast(lab(gid)+' · Takt '+(st+1)+' → '+(to+1), true, ()=>{ arrRestore(sn); ovSel=null; ovRender(); }); }
+  // ---- A: Halten + Ziehen ----
+  const D={t:0, on:false, gid:null, st:0, n:0, grab:0, x0:0, y0:0, to:0, tl:null, gh:null, raf:0, x:0, eat:false};
+  function tlAt(gid){ return ovRows.querySelector('.ar-tl[data-g="'+gid+'"]'); }
+  function ghostAt(b){ const W=sgW(); D.to=Math.max(0,Math.min(ARR_MAX-D.n,b));
+    if(!D.gh || !D.gh.isConnected){ D.gh=document.createElement('i'); D.gh.className='mk-ghost'; tlAt(D.gid).appendChild(D.gh); }
+    D.gh.style.left=(D.to*W+1)+'px'; D.gh.style.width=(D.n*W-2)+'px'; }
+  function barAt(x){ const tl=tlAt(D.gid); return Math.floor((x-tl.getBoundingClientRect().left)/sgW()); }
+  function edge(){ if(!D.on) return; const sc=ovRows.querySelector('.sg-tl'), r=sc.getBoundingClientRect(), L=r.left+SG_LW;
+    const v=D.x<L+28 ? -10 : D.x>r.right-28 ? 10 : 0; if(v){ sc.scrollLeft+=v; ghostAt(barAt(D.x)-D.grab); } D.raf=requestAnimationFrame(edge); }
+  function dragEnd(ok){ clearTimeout(D.t); cancelAnimationFrame(D.raf); document.body.classList.remove('mkdrag');
+    if(!D.on) return; D.on=false; D.eat=true; setTimeout(()=>{ D.eat=false; },350);
+    if(D.gh) D.gh.remove(); D.gh=null;
+    if(ok && D.to!==D.st){ const sn=arrSnap(), r=moveClip(D.gid,D.st,D.to); if(r!==false) moved(D.gid,D.st,r,sn); else ovRender(); } else ovRender(); }
+  ovRows.addEventListener('pointerdown', ev=>{
+    if(VAR()!=='A') return; const tl=ev.target.closest('.ar-tl'); if(!tl || !ev.target.closest('.sg-clip')) return;
+    const gid=tl.dataset.g, b=Math.floor((ev.clientX-tl.getBoundingClientRect().left)/sgW()), c=arrClipAt(gid,b); if(!c) return;
+    Object.assign(D,{gid, st:c.start, n:c.bars, grab:b-c.start, x0:ev.clientX, y0:ev.clientY, x:ev.clientX, on:false});
+    clearTimeout(D.t); D.t=setTimeout(()=>{ D.on=true; document.body.classList.add('mkdrag'); try{ navigator.vibrate && navigator.vibrate(15); }catch(e){}
+      ovRows.querySelectorAll('.ar-tl[data-g="'+gid+'"] .sg-clip').forEach(el=>{ const l=parseFloat(el.style.left), W=sgW(); if(l>=D.st*W && l<(D.st+D.n)*W) el.classList.add('mk-lift'); });
+      ghostAt(D.st); edge(); }, 400);
+  }, true);
+  window.addEventListener('pointermove', ev=>{ D.x=ev.clientX;
+    if(!D.on){ if(D.t && Math.hypot(ev.clientX-D.x0, ev.clientY-D.y0)>8){ clearTimeout(D.t); D.t=0; } return; }
+    ev.preventDefault(); ghostAt(barAt(ev.clientX)-D.grab); }, {passive:false});
+  window.addEventListener('touchmove', ev=>{ if(D.on) ev.preventDefault(); }, {passive:false});
+  window.addEventListener('pointerup', ()=>{ clearTimeout(D.t); D.t=0; dragEnd(true); });
+  window.addEventListener('pointercancel', ()=>{ clearTimeout(D.t); D.t=0; dragEnd(false); });
+  ovRows.addEventListener('click', ev=>{ if(D.eat){ ev.stopPropagation(); ev.preventDefault(); } }, true);
+  // ---- B: Pfeile in der Clip-Leiste; Hinweis ----
+  const IC_L='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>', IC_R='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const _oar=ovActionsRender;
+  window.ovActionsRender=function(){ _oar(); if(!NEU()) return;
+    const h=ovActions.querySelector('.sg-hint'); if(h){ h.classList.add('mk-c'); h.textContent=VAR()==='A' ? 'Antippen = wählen · halten + ziehen = verschieben · leere Stelle = einsetzen' : 'Clip antippen = wählen, mit ◀ ▶ verschieben · leere Stelle = einsetzen'; }
+    if(VAR()!=='B' || !ovSel) return;
+    const box=document.createElement('div'); box.className='mk-arr mk-n';
+    const step=d=>{ const c=arrClipAt(ovSel.gid,ovSel.start); if(!c) return; const sn=arrSnap(), r=moveClip(ovSel.gid,c.start,c.start+d); if(r===false) return; moved(ovSel.gid,c.start,r,sn); };
+    [[IC_L,-1],[IC_R,1]].forEach(([ic,d])=>{ const b=sgBtn('', ic, '', ()=>{}); let t=0, iv=0, fired=false;
+      b.onpointerdown=()=>{ fired=false; t=setTimeout(()=>{ iv=setInterval(()=>{ fired=true; step(d); },160); },380); };
+      const stop=()=>{ clearTimeout(t); clearInterval(iv); }; b.onpointerup=stop; b.onpointerleave=stop;
+      b.onclick=()=>{ if(!fired) step(d); fired=false; }; box.appendChild(b); });
+    const ed=$id('ovEdit'); if(ed) ed.before(box); else ovActions.appendChild(box); };
+  function all(){ document.body.classList.toggle('mkmark', !!window.__mkMark && NEU()); ovRender(); }
+  window.__mkRender=all;
+  switchTab('song'); all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('ovRows') || typeof w.switchTab!=='function' || typeof w.ovRender!=='function' || typeof w.clipSlice!=='function' || typeof w.hmToast!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
