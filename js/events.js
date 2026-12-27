@@ -294,6 +294,19 @@ function arrStampBeat(d, gids, b){
   if(d.kind!=='beat') res.miss=d.tracks.filter(t=>!used.has(t.id) && (Array.isArray(d.mel) ? d.mel.some(m=>m.id===t.id) : INSTR[t.id]) && ((t.events&&t.events.length) || (t.harm&&t.harm.mode&&t.harm.mode!=='off'))).length;
   arrFit(); return res;
 }
+// #122: Clip der Gruppe bei Takt from nach Takt to verschieben (alle Zeilen der Gruppe). Am Ziel liegende Clips werden
+// überschrieben (nur der überdeckte Teil, Rest bleibt über clipSlice). Rückgabe = neuer Start bzw. false (nichts geändert)
+function arrMoveClip(gid, from, to){
+  const c0=arrClipAt(gid, from); if(!c0) return false; const st=c0.start, n=c0.bars;
+  to=Math.max(0, Math.min(ARR_MAX-n, Math.round(to))); if(to===st) return false;
+  arrGroupTracks(gid).forEach(tr=>{ const L=arr.clips[tr.id]||[], me=L.find(c=>c.start===st), out=[];
+    L.forEach(c=>{ if(c===me) return; const e=c.start+c.bars;
+      if(e<=to || c.start>=to+n){ out.push(c); return; }
+      const l=clipSlice(c,c.start,to), r=clipSlice(c,to+n,e); if(l) out.push(l); if(r) out.push(r); });
+    if(me) out.push(clipMoved(me,to-st));
+    arr.clips[tr.id]=out; arrSort(tr.id); });
+  arrFit(); return to;
+}
 function arrRemove(gid, b){ arrGroupTracks(gid).forEach(tr=>{ arr.clips[tr.id]=(arr.clips[tr.id]||[]).filter(c=>!(b>=c.start && b<c.start+c.bars)); }); arrFit(); }
 function arrFillAll(){ const patBars=Math.max(1, PATTERN_LENGTH/16); ARR_GROUPS.forEach(g=>{ for(let b=0;b<arr.bars;b+=patBars) arrStamp(g.id,b); }); }
 function arrHasClips(){ return Object.keys(arr.clips).some(k=>arr.clips[k].length>0); }

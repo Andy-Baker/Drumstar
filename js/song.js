@@ -133,7 +133,7 @@ function ovActionsRender(){
     return;
   }
   const hint=document.createElement('div'); hint.className='sg-hint';
-  hint.textContent=arrHasClips() ? 'Clip oder Abschnitt antippen · leere Stelle = Pattern oder Beat einsetzen' : 'Leere Stelle in einer Spur antippen = Pattern oder gespeicherten Beat einsetzen';
+  hint.textContent=arrHasClips() ? 'Antippen = wählen · halten + ziehen = verschieben · leere Stelle = einsetzen' : 'Leere Stelle in einer Spur antippen = Pattern oder gespeicherten Beat einsetzen';
   ovActions.appendChild(hint);
 }
 // ---- #105: Einsetzen an einer leeren Stelle (Mockup docs/mockups/issue-105.html A): aktuelles Pattern, Beat oder Spur-Beat ----
@@ -239,6 +239,38 @@ function ovPlayhead(step){
 let sgTouch=false; // Nutzer scrollt gerade selbst: nicht mitziehen
 ovRows.addEventListener('pointerdown', ()=>{ sgTouch=true; });
 window.addEventListener('pointerup', ()=>{ setTimeout(()=>{ sgTouch=false; }, 1500); });
+// ---- #122: Clip verschieben (Mockup docs/mockups/issue-122.html A): 0,4 s halten, ziehen, Rahmen rastet auf Takte, Mitscrollen am Rand ----
+const SG_DR={t:0, on:false, gid:null, st:0, n:0, grab:0, x0:0, y0:0, x:0, to:0, gh:null, raf:0, eat:false};
+function sgDrTl(){ return ovRows.querySelector('.ar-tl[data-g="'+SG_DR.gid+'"]'); }
+function sgDrBar(x){ const tl=sgDrTl(); return tl ? Math.floor((x-tl.getBoundingClientRect().left)/sgW()) : SG_DR.to; }
+function sgDrGhost(b){ const D=SG_DR, W=sgW(); D.to=Math.max(0, Math.min(ARR_MAX-D.n, b));
+  if(!D.gh || !D.gh.isConnected){ const tl=sgDrTl(); if(!tl) return; D.gh=document.createElement('i'); D.gh.className='sg-ghost'; tl.appendChild(D.gh); }
+  D.gh.style.left=(D.to*W+1)+'px'; D.gh.style.width=(D.n*W-2)+'px'; }
+function sgDrEdge(){ const D=SG_DR; if(!D.on) return; const sc=ovRows.querySelector('.sg-tl');
+  if(sc){ const r=sc.getBoundingClientRect(), v=D.x<r.left+SG_LW+28 ? -10 : D.x>r.right-28 ? 10 : 0; if(v){ sc.scrollLeft+=v; sgDrGhost(sgDrBar(D.x)-D.grab); } }
+  D.raf=requestAnimationFrame(sgDrEdge); }
+function sgDrEnd(drop){ const D=SG_DR; clearTimeout(D.t); D.t=0; cancelAnimationFrame(D.raf); document.body.classList.remove('sgdrag');
+  if(!D.on) return; D.on=false; D.eat=true; setTimeout(()=>{ D.eat=false; }, 350);
+  if(D.gh) D.gh.remove(); D.gh=null;
+  const sn=arrSnap(), r=drop && D.to!==D.st ? arrMoveClip(D.gid, D.st, D.to) : false;
+  if(r===false){ ovRender(); return; }
+  const gid=D.gid, st=D.st, g=ARR_GROUPS.find(x=>x.id===gid); ovSel={gid, start:r}; ovSec=null; ovRender();
+  hmToast((g?g.label:gid)+' · Takt '+(st+1)+' → '+(r+1), true, ()=>{ arrRestore(sn); ovSel=null; ovRender(); }); }
+ovRows.addEventListener('pointerdown', e=>{
+  const tl=e.target.closest('.ar-tl'); if(!tl || !e.target.closest('.sg-clip') || e.button>0) return;
+  const gid=tl.dataset.g, b=Math.floor((e.clientX-tl.getBoundingClientRect().left)/sgW()), c=arrClipAt(gid,b); if(!c) return;
+  const D=SG_DR; Object.assign(D, {gid, st:c.start, n:c.bars, grab:b-c.start, x0:e.clientX, y0:e.clientY, x:e.clientX, to:c.start, on:false});
+  clearTimeout(D.t); D.t=setTimeout(()=>{ D.t=0; D.on=true; document.body.classList.add('sgdrag'); try{ navigator.vibrate && navigator.vibrate(15); }catch(x){}
+    const W=sgW(); tl.querySelectorAll('.sg-clip').forEach(el=>{ const l=parseFloat(el.style.left); if(l>=D.st*W && l<(D.st+D.n)*W) el.classList.add('lift'); });
+    sgDrGhost(D.st); sgDrEdge(); }, 400);
+}, true);
+window.addEventListener('pointermove', e=>{ const D=SG_DR; D.x=e.clientX;
+  if(!D.on){ if(D.t && Math.hypot(e.clientX-D.x0, e.clientY-D.y0)>8){ clearTimeout(D.t); D.t=0; } return; }
+  e.preventDefault(); sgDrGhost(sgDrBar(e.clientX)-D.grab); }, {passive:false});
+window.addEventListener('touchmove', e=>{ if(SG_DR.on) e.preventDefault(); }, {passive:false});
+window.addEventListener('pointerup', ()=>sgDrEnd(true));
+window.addEventListener('pointercancel', ()=>sgDrEnd(false));
+ovRows.addEventListener('click', e=>{ if(SG_DR.eat){ e.stopPropagation(); e.preventDefault(); } }, true); // Loslassen nach dem Ziehen ist kein Antippen
 // ---- Kopfleiste ----
 $id('sgZoomIn').addEventListener('click', ()=>sgZoomSet(sgZoom+1));
 $id('sgZoomOut').addEventListener('click', ()=>sgZoomSet(sgZoom-1));

@@ -145,6 +145,27 @@ async def main():
       return {only:(arr.clips.bd||[]).length===1 && !(arr.clips.arp||[]).length && !(arr.clips[dtById('perc').rows[0]]||[]).length, spur:t.includes('DRUMS-Beats')}; })()""")
     ok('#105: „Nur DRUMS“ setzt nur DRUMS ein, zeigt DRUMS-Beats', r['only'] and r['spur'], r)
     await pg.evaluate("sgBpAll=true; arr.clips={}; arrFit(); ovSel=null; ovRender()")
+    # #122: Clip verschieben – Engine (Ziel überschreiben, Rest bleibt) und Halten + Ziehen
+    r=await pg.evaluate("""(()=>{ arr.clips={}; arr.secs=[]; arrFit(); const g=ARR_GROUPS[0].id, k=arrGroupTracks(g)[0].id;
+      arrStamp(g,0,2); arrStamp(g,4,4); const a=arrMoveClip(g,0,6), L=(arr.clips[k]||[]).map(c=>c.start+'/'+c.bars).join();
+      const same=arrMoveClip(g,6,6), neg=arrMoveClip(g,6,-5), L2=(arr.clips[k]||[]).map(c=>c.start+'/'+c.bars).join();
+      return {a, L, same, neg, L2, rows:arrGroupTracks(g).every(t=>(arr.clips[t.id]||[]).map(c=>c.start).join()==='0,4')}; })()""")
+    ok('#122: arrMoveClip überschreibt nur den überdeckten Teil, gleiche Stelle = nichts, Rand = Takt 1, alle Zeilen der Spur', r['a']==6 and r['L']=='4/2,6/2' and r['same'] is False and r['neg']==0 and r['L2']=='0/2,4/2' and r['rows'], r)
+    await pg.evaluate("(()=>{ arr.clips={}; arrFit(); const g=ARR_GROUPS[0].id; arrStamp(g,0,1); arrStamp(g,4,1); ovSel=null; ovSec=null; ovRender(); $id('ovRows').querySelector('.sg-tl').scrollLeft=0; })()")
+    W=await pg.evaluate("sgW()"); bb=await pg.locator('.ar-tl').first.bounding_box()
+    x0=bb['x']+W*0.5; y0=bb['y']+bb['height']/2
+    await pg.mouse.click(x0,y0); await pg.wait_for_timeout(150)
+    r=await pg.evaluate("({sel:ovSel&&ovSel.start, c:(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]||[]).map(c=>c.start).join()})")
+    ok('#122: kurz antippen wählt nur, verschiebt nicht', r['sel']==0 and r['c']=='0,4', r)
+    await pg.evaluate("ovSel=null; ovRender()")
+    await pg.mouse.move(x0,y0); await pg.mouse.down(); await pg.wait_for_timeout(550)
+    for i in range(1,9): await pg.mouse.move(x0+i*W/4*2.5, y0); await pg.wait_for_timeout(20)
+    gh=await pg.evaluate("(e=>e&&parseFloat(e.style.left))(document.querySelector('.sg-ghost'))")
+    await pg.screenshot(path=f'{OUT}/song_verschieben.png')
+    await pg.mouse.up(); await pg.wait_for_timeout(200)
+    r=await pg.evaluate("({c:(arr.clips[arrGroupTracks(ARR_GROUPS[0].id)[0].id]||[]).map(c=>c.start).join(), sel:ovSel&&ovSel.start, ghost:!!document.querySelector('.sg-ghost'), toast:document.body.innerText.includes('Takt 1 → 6')})")
+    ok('#122: halten + ziehen → Rahmen, Clip auf Takt 6, Nachbar bleibt, gewählt, Toast', gh is not None and r['c']=='4,5' and r['sel']==5 and not r['ghost'] and r['toast'], {'ghost':gh, **r})
+    await pg.evaluate("(()=>{ arr.clips={}; arrFit(); ovSel=null; ovRender(); })()")
     # Abspielkopf
     await pg.evaluate("ovPlayhead(16*5+8)")
     r=await pg.evaluate("(e=>({d:e.style.display, l:parseFloat(e.style.left)}))($id('sgPh'))")
