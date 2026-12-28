@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beats sichern: Warnung, Erinnerung, Speicherschutz (#125)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #125: Warnung bei leerem Speicher, Backup-Erinnerung, Anzeige „Speicher geschützt“.
+   Die echte App läuft im Rahmen; das Neue wird zur Laufzeit eingehängt. Zahlen sind Beispiele, Sichern/Wiederherstellen/Speichern sind hier nur nachgestellt. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#safeBtn[hidden]{display:none}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:82px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:82px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#125</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn" aria-label="Erklärung">ⓘ</button>
+  <span class="vs" id="scn"><button data-sc="leer" class="on">1 Leer</button><button data-sc="erin">2 Erinnerung</button><button data-sc="fen">3 Backup</button></span>
+  <button id="safeBtn" aria-label="Speicherschutz umschalten">Schutz: nein</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Nach dem Verlust vom 28.12.: Drumstar soll <b>merken, wenn der Speicher plötzlich leer ist</b>, rechtzeitig <b>ans Backup erinnern</b> und zeigen, ob Chrome den Speicher <b>schützt</b>.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li><b>1 Leer:</b> App-Start, die Beats sind weg. „Aktuell“ = heute (Demo-Beats, kein Hinweis).</li>
+    <li><b>2 Erinnerung:</b> mehrere Beats sind noch nicht gesichert. Bei B zusätzlich „Speichern“ antippen.</li>
+    <li><b>3 Backup:</b> neue Zeile im Backup-Fenster, oben rechts zwischen „Schutz: ja/nein“ umschalten.</li>
+  </ol>
+  <p>Die Zahlen sind Beispiele. Sichern, Wiederherstellen und Speichern sind hier nur nachgestellt, an deinen Daten ändert sich nichts.</p>
+  <h3>Varianten</h3>
+  <p><b>A:</b> Bei leerem Speicher fragt ein Fenster beim Start, wie es weitergeht; Demo-Beats kommen erst nach deiner Wahl. Die Erinnerung steht ruhig im Beats-Fenster.<br><b>+</b> nicht zu übersehen, stört beim Musikmachen nicht. <b>−</b> die Erinnerung siehst du nur im Beats-Fenster.</p>
+  <p><b>B:</b> App startet wie heute mit Demo-Beats, darüber ein Hinweis-Balken. Die Erinnerung kommt als Meldung nach dem Speichern.<br><b>+</b> nichts blockiert, Erinnerung im richtigen Moment. <b>−</b> Balken nimmt Platz weg, Meldungen klickt man schnell weg.</p>
+  <h3>Meine Meinung</h3>
+  <p><b>A.</b> Ein Verlust ist selten und wichtig, da darf ein Fenster kommen. Die Erinnerung soll dagegen nicht nerven.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Fenster (A) bzw. Balken (B) „Speicher ist leer“ mit dem letzten bekannten Bestand</li>
+    <li><span class="n">NEU</span> Erinnerung ab 3 ungesicherten Beats oder Songs; „Später“ = 7 Tage Ruhe</li>
+    <li><span class="n">NEU</span> Zeile „Speicher geschützt / nicht geschützt“ im Backup-Fenster</li>
+    <li><span class="c">GEÄNDERT</span> A: Demo-Beats werden nach einem Verlust nicht mehr still eingespielt, und die Backup-Kachel bekommt einen orangen Punkt</li>
+    <li>Unverändert: neue Geräte starten mit den Demo-Beats, Backup-Datei und Wiederherstellen</li>
+  </ul>
+  <h3>Grenze</h3>
+  <p>Löscht jemand alle Browserdaten, ist auch der Merker weg. Dann sieht Drumstar aus wie auf einem neuen Gerät und kann nicht warnen. Dagegen hilft nur die Backup-Datei.</p>
+  <h3>Noch offen</h3>
+  <ol><li>A, B oder gemischt?</li><li>Erinnerung ab 3 ungesicherten: passt das?</li></ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur', SC=()=>window.__mkSc||'leer';
+  const css=document.createElement('style'); css.textContent=`
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:8px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a;right:0}
+    body.mkmark .sheet.mk-n{position:fixed;outline-offset:-3px} body.mkmark .sheet.mk-n::after{top:4px;right:70px}
+    #mkLeer .lead{font-size:15px;line-height:1.4;color:var(--metal);margin:0 0 12px} #mkLeer .lead b{color:var(--white)}
+    #mkLeer .nb-opt+.nb-opt{margin-top:8px} #mkLeer .hl{text-align:left;margin-top:12px;line-height:1.4}
+    .mkw{border:1px solid rgba(255,157,122,.45);background:rgba(255,157,122,.09);border-radius:12px;padding:12px;font-family:'Rajdhani',sans-serif;color:var(--metal);font-size:14px;line-height:1.35;flex-shrink:0}
+    .mkw b{display:flex;align-items:center;gap:8px;color:var(--white);font-size:16px;margin-bottom:2px} .mkw b i{width:8px;height:8px;border-radius:50%;background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7);flex:none}
+    .mkw .r{display:flex;gap:8px;margin-top:10px} .mkw .r button{flex:1;min-height:44px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.12);color:var(--blue-2);font:700 14px 'Rajdhani',sans-serif;cursor:pointer}
+    .mkw .r button.sec{border-color:rgba(255,255,255,.12);background:var(--panel-inset);color:var(--metal);flex:0 0 34%}
+    #mkBan{margin:10px 12px 12px}
+    #pbBackupBtn{position:relative} #pbBackupBtn .mkdot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7)}
+    .mksafe{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;border:1px solid rgba(75,224,138,.35);background:rgba(75,224,138,.07);font-size:13px;line-height:1.35;color:var(--metal)}
+    .mksafe b{display:block;color:var(--white);font-size:14px} .mksafe .uic{width:22px;height:22px;flex:none;color:#4be08a}
+    .mksafe.no{border-color:rgba(255,157,122,.45);background:rgba(255,157,122,.08)} .mksafe.no .uic{color:#ff9d7a}
+    #mkT{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:90;max-width:496px;margin:0 auto;background:#14100f;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+  `; document.head.appendChild(css);
+  const SH=(p)=>'<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>'+p+'</svg>';
+  const say=t=>hmToast(t,false);
+  const H=(html)=>{ const d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild; };
+  // Fenster „Speicher ist leer“ (A)
+  const L=H('<div class="sheet mk-n" id="mkLeer" role="dialog" aria-label="Speicher ist leer"><div class="sh"><span>Deine Beats sind nicht mehr da</span></div>'+
+    '<p class="lead">Zuletzt waren hier <b>31 Beats, 2 Songs und 14 Samples</b>. Jetzt ist der Speicher im Browser leer.</p>'+
+    bkOpt(BK_IC.load,'pri','Backup wiederherstellen …','Letztes Backup: 12.12. Die Datei drumstar-backup-….zip liegt meist in „Downloads“.','mkRest')+
+    bkOpt(BK_CAT[0][3],'','Mit Demo-Beats starten','26 Beats zum Ausprobieren. Wiederherstellen geht auch später.','mkDemo')+
+    bkOpt('<path d="M12 5v14M5 12h14"/>','','Leer starten','Ohne Beats in der Liste.','mkNone')+
+    '<div class="hl">Sonst einen anderen Browser oder ein anderes Icon benutzt? Dann können deine Beats dort noch liegen.</div></div>');
+  document.body.appendChild(L);
+  const _cs=closeSheets, lock=()=>L.classList.contains('open');
+  function leerZu(){ L.classList.remove('open'); $id('sheetVeil').style.display='none'; }
+  $id('sheetVeil').addEventListener('click',()=>{ if(NEU() && VAR()==='A' && SC()==='leer' && lock()) $id('sheetVeil').style.display='block'; }); // nur über eine Wahl zu
+  $id('mkRest').onclick=()=>{ leerZu(); say('Mockup: hier öffnet sich die Dateiauswahl'); };
+  $id('mkDemo').onclick=()=>{ leerZu(); say('26 Demo-Beats geladen (nachgestellt)'); };
+  $id('mkNone').onclick=()=>{ leerZu(); say('Leer gestartet (nachgestellt)'); };
+  // Sichern/Speichern nur nachstellen
+  const block=(ids,fn)=>document.addEventListener('click',e=>{ const b=e.target.closest(ids); if(!b) return; e.stopImmediatePropagation(); e.preventDefault(); fn(b); },true);
+  block('#bkSave,#bkLoad',b=>say(b.id==='bkSave'?'Mockup: hier wird gesichert':'Mockup: hier öffnet sich die Dateiauswahl'));
+  block('#patternSaveBtn,#patternCopyBtn,#grpSaveBtn',()=>{ if(VAR()==='B' && SC()==='erin') toastB(); else say('Mockup: nicht wirklich gespeichert'); });
+  function toastB(){ rm('mkT'); const t=H('<div class="mkw mk-n" id="mkT" role="status"><b><i></i>Gespeichert · 5 Beats ohne Backup</b>Sie liegen nur in diesem Browser.<div class="r"><button>Jetzt sichern</button><button class="sec">Später</button></div></div>');
+    document.body.appendChild(t); const [a,b]=t.querySelectorAll('button'); a.onclick=()=>{ rm('mkT'); bkOpen(); }; b.onclick=()=>{ rm('mkT'); say('Erinnerung in 7 Tagen'); }; }
+  const rm=id=>{ const x=$id(id); if(x) x.remove(); };
+  // Backup-Fenster: Zeile Speicherschutz, Beispielstand
+  const _home=bkHome;
+  bkHome=async function(){ await _home(); if(!NEU()) return; const l=bkBody.querySelector('.bk-last');
+    if(SC()!=='leer'){ l.className='bk-last'; l.querySelector('span').textContent='Letztes Backup: vor 16 Tagen · seitdem 5 neu oder geändert'; }
+    if(bkBody.querySelector('.mksafe')) return; const y=!!window.__mkSafe;
+    l.before(H('<div class="mksafe mk-n'+(y?'':' no')+'">'+(y ? SH('<path d="M9 12l2 2 4-4"/>')+'<span><b>Speicher geschützt</b>Der Browser räumt deine Beats nicht von selbst weg.</span>'
+      : SH('<path d="M12 8v5M12 16v.5"/>')+'<span><b>Speicher nicht geschützt</b>Bei wenig Platz kann der Browser alles löschen. Drumstar auf den Startbildschirm legen und von dort öffnen hilft oft.</span>')+'</div>')); };
+  function all(){
+    document.body.classList.toggle('mkmark', !!window.__mkMark && NEU());
+    closeSheets(); leerZu(); closeAllOverlays(); ['mkBan','mkRem','mkT'].forEach(rm); $id('pbBackupBtn').classList.remove('mk-c'); const d=$id('pbBackupBtn').querySelector('.mkdot'); if(d) d.remove();
+    switchTab('pattern'); const v=VAR(), s=SC();
+    if(s==='fen'){ $id('lcdPatternBtn').click(); bkOpen(); return; }
+    if(s==='leer'){
+      if(v==='A'){ $id('sheetVeil').style.display='block'; L.classList.add('open'); }
+      if(v==='B'){ const b=H('<div class="mkw mk-n" id="mkBan"><b><i></i>Deine Beats sind nicht mehr da</b>Zuletzt waren hier 31 Beats, 2 Songs und 14 Samples. Jetzt sind nur Demo-Beats geladen.<div class="r"><button>Wiederherstellen …</button><button class="sec">Ausblenden</button></div></div>');
+        const p=$id('panelMain'); p.insertBefore(b,p.firstChild); p.scrollTop=0; window.scrollTo(0,0); const [x,y]=b.querySelectorAll('button'); x.onclick=()=>say('Mockup: hier öffnet sich die Dateiauswahl'); y.onclick=()=>rm('mkBan'); }
+      return; }
+    $id('lcdPatternBtn').click(); patternsOverlay.scrollTop=0;
+    if(v==='A'){ const b=$id('pbBackupBtn'); b.classList.add('mk-c'); b.appendChild(H('<i class="mkdot"></i>'));
+      const r=H('<div class="mkw mk-n" id="mkRem"><b><i></i>5 Beats ohne Backup</b>Letztes Backup vor 16 Tagen.<div class="r"><button>Jetzt sichern</button><button class="sec">Später</button></div></div>');
+      $id('pbTop').after(r); const [x,y]=r.querySelectorAll('button'); x.onclick=bkOpen; y.onclick=()=>{ rm('mkRem'); say('Erinnerung in 7 Tagen'); }; }
+    if(v==='B') toastB();
+  }
+  window.__mkRender=all; all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true, SCN='leer', SAFE=false;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('bkSheet') || typeof w.bkOpen!=='function' || typeof w.switchTab!=='function' || typeof w.hmToast!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.__mkSc=SCN; w.__mkSafe=SAFE; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const again=()=>{ const w=fR.contentWindow; if(w){ w.__mkSc=SCN; w.__mkSafe=SAFE; w.__mkRender && w.__mkRender(); } };
+const sb=document.getElementById('safeBtn'), sbS=()=>{ sb.hidden=SCN!=='fen'; sb.textContent='Schutz: '+(SAFE?'ja':'nein'); }; sbS();
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ SCN=b.dataset.sc; document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b)); sbS(); again(); });
+sb.onclick=()=>{ SAFE=!SAFE; sbS(); again(); };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
