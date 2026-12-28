@@ -1792,6 +1792,20 @@ html,body{min-height:100%;height:100%;}
 
 /* Backup (#95, Mockup docs/mockups/issue-95.html A) */
 #bkBody{display:flex;flex-direction:column;gap:8px}
+/* #125: Speicherschutz, Erinnerung, Speicher leer */
+.bk-safe{display:flex;gap:10px;align-items:flex-start;border-radius:10px;padding:10px 12px;border:1px solid rgba(75,224,138,.35);background:rgba(75,224,138,.07);font-size:13px;line-height:1.35;color:var(--metal)}
+.bk-safe b{display:block;color:var(--white);font-size:14px} .bk-safe .uic{width:22px;height:22px;flex:none;color:#4be08a}
+.bk-safe.no{border-color:rgba(255,157,122,.45);background:rgba(255,157,122,.08)} .bk-safe.no .uic{color:#ff9d7a}
+#bkRem{border:1px solid rgba(255,157,122,.45);background:rgba(255,157,122,.09);border-radius:12px;padding:12px;font-family:'Rajdhani',sans-serif;color:var(--metal);font-size:14px;line-height:1.35;flex-shrink:0}
+#bkRem[hidden]{display:none} #bkRem p{margin:0}
+#bkRem b{display:flex;align-items:center;gap:8px;color:var(--white);font-size:16px;margin-bottom:2px}
+#bkRem i,#pbBackupBtn.due::after{width:8px;height:8px;border-radius:50%;background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7);flex:none}
+#pbBackupBtn{position:relative} #pbBackupBtn.due::after{content:'';position:absolute;top:7px;right:7px}
+#bkRem .r{display:flex;gap:8px;margin-top:10px}
+#bkRem button{flex:1;min-height:44px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.12);color:var(--blue-2);font:700 14px 'Rajdhani',sans-serif;cursor:pointer}
+#bkRem button.sec{flex:0 0 34%;border-color:rgba(255,255,255,.12);background:var(--panel-inset);color:var(--metal)}
+#lossTxt{font-size:15px;line-height:1.4;color:var(--metal);margin:0 0 12px} #lossTxt b{color:var(--white)}
+#lossBody .nb-opt+.nb-opt{margin-top:8px} #lossSheet .hl{text-align:left;margin-top:12px;line-height:1.4}
 .bk-inv{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .bk-inv div{display:flex;align-items:center;gap:8px;background:var(--panel-inset);border-radius:9px;padding:9px 10px;font-size:13px;min-width:0}
 .bk-inv .uic{width:18px;height:18px;color:var(--blue-2);flex:none}

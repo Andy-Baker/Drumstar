@@ -142,7 +142,7 @@ function idbOpen(){
 async function saveSampleLibraryEntry(entry){
   const db=await idbOpen();
   const tx=db.transaction(IDB_SAMPLES,'readwrite');
-  tx.objectStore(IDB_SAMPLES).put(entry, entry.id);
+  tx.objectStore(IDB_SAMPLES).put(entry, entry.id); invSoon();
 }
 async function loadSampleLibraryEntry(id){
   const db=await idbOpen();
@@ -165,7 +165,7 @@ async function werkSampleEntry(id){
 async function deleteSampleLibraryEntry(id){
   const db=await idbOpen();
   const tx=db.transaction(IDB_SAMPLES,'readwrite');
-  tx.objectStore(IDB_SAMPLES).delete(id);
+  tx.objectStore(IDB_SAMPLES).delete(id); invSoon(true);
 }
 async function listSampleLibrary(){
   const db=await idbOpen();

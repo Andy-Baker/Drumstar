@@ -20,7 +20,7 @@ SEED="""(async()=>{
   return true; })()"""
 WIPE="""(async()=>{ const db=await idbOpen();
   for(const s of [IDB_PATTERNS, IDB_SONGS, IDB_SAMPLES, IDB_DRUMSETS, IDB_BEATS]) await new Promise(r=>{ const tx=db.transaction(s,'readwrite'); tx.objectStore(s).clear(); tx.oncomplete=r; });
-  localStorage.removeItem('mrm44_padSampleIds'); localStorage.setItem('mrm44_lastPatternId',''); db.close(); return true; })()"""
+  localStorage.removeItem('mrm44_inv'); localStorage.removeItem('mrm44_padSampleIds'); localStorage.setItem('mrm44_lastPatternId',''); db.close(); return true; })()"""
 
 async def main():
   async with async_playwright() as p:
@@ -92,6 +92,42 @@ async def main():
     await p2.evaluate("__ps.ans=true"); r=await p2.evaluate(SV); ok('Abgelehnt: beim Speichern erneut, dann zugesagt', r==[n0+1,True], r)
     r=await p2.evaluate(SV); ok('Zugesagt: keine weitere Anfrage', r==[n0+1,True], r)
     ok('Speicherschutz: keine Skriptfehler', not errs, errs[:3])
+    # --- Verlust + Erinnerung (#125)
+    demo=json.load(open(__import__('pathlib').Path(__file__).resolve().parent.parent/'default-beats.json',encoding='utf8'))['patterns']
+    c3=await b.new_context(viewport={'width':360,'height':780},accept_downloads=True); q=await c3.new_page(); e3=[]; q.on('pageerror',lambda e:e3.append(str(e)[:200]))
+    async def start(): await q.goto('about:blank'); await q.goto(URL,wait_until='domcontentloaded'); await q.wait_for_timeout(1800)
+    KILL="(async()=>{ const db=await idbOpen(); for(const s of [IDB_PATTERNS, IDB_SONGS, IDB_SAMPLES, IDB_DRUMSETS, IDB_BEATS]) await new Promise(r=>{ const tx=db.transaction(s,'readwrite'); tx.objectStore(s).clear(); tx.oncomplete=r; }); })()"
+    NEU="(async()=>{ const p=(await listPatternsFromIndexedDB())[0]; for(let i=0;i<%d;i++) await savePatternToIndexedDB(Object.assign({},p,{id:genId(),name:'Eigen '+i+' '+Date.now(),savedAt:Date.now()})); await new Promise(r=>setTimeout(r,700)); })()"
+    N="listPatternsFromIndexedDB().then(a=>a.length)"; OPEN="document.getElementById('lossSheet').classList.contains('open')"
+    REM="(()=>{ const b=document.getElementById('bkRem'); return [!b.hidden, b.querySelector('b span').textContent, document.getElementById('pbBackupBtn').classList.contains('due')]; })()"
+    await start()
+    ok('DEMO_LAST/DEMO_N passen zu default-beats.json', await q.evaluate("[DEMO_LAST,DEMO_N]")==[max(p['savedAt'] for p in demo),len(demo)])
+    ok('Neues Gerät: Demo-Beats ohne Fenster', await q.evaluate(N)==len(demo) and not await q.evaluate(OPEN))
+    await q.evaluate(KILL); await start(); ok('Nur Demo-Beats verloren: kein Fenster', await q.evaluate(N)==len(demo) and not await q.evaluate(OPEN))
+    await q.evaluate(NEU%2); await q.click('#lcdPatternBtn'); await q.wait_for_timeout(400); r=await q.evaluate(REM); ok('2 ungesicherte: keine Erinnerung', r[0]==False and r[2]==False, r)
+    await q.evaluate(NEU%1); await q.evaluate("refreshPatternList()"); await q.wait_for_timeout(300); r=await q.evaluate(REM); ok('3 ungesicherte: Zeile + Punkt', r==[True,'3 Beats ohne Backup',True], r)
+    await q.screenshot(path=OUT+'/erinnerung.png')
+    await q.click('#bkRemNo'); await q.evaluate("refreshPatternList()"); await q.wait_for_timeout(300); r=await q.evaluate(REM); ok('Später: Zeile weg, Punkt bleibt', r[0]==False and r[2]==True, r)
+    await q.evaluate("localStorage.removeItem('mrm44_bkSnooze'); refreshPatternList()"); await q.wait_for_timeout(300); await q.click('#bkRemGo'); await q.wait_for_timeout(500)
+    ok('Backup-Fenster zeigt Speicherschutz', await q.evaluate("!!document.querySelector('#bkBody .bk-safe')")); await q.screenshot(path=OUT+'/schutz.png')
+    async with q.expect_download() as dl: await q.click('#bkSave')
+    zp=OUT+'/verlust.zip'; await (await dl.value).save_as(zp); await q.wait_for_timeout(500); r=await q.evaluate(REM); ok('Nach dem Sichern: Erinnerung weg', r[0]==False and r[2]==False, r)
+    await q.evaluate(KILL); await start()
+    ok('Verlust: Fenster, keine Demo-Beats', await q.evaluate(OPEN) and await q.evaluate(N)==0); t=await q.text_content('#lossTxt'); ok('Verlust: Bestand genannt', str(len(demo)+3)+' Beats' in t, t)
+    await q.screenshot(path=OUT+'/verlust.png')
+    r=await q.evaluate("(()=>{ const b=document.getElementById('lossSheet').getBoundingClientRect(); return [Math.round(b.top),Math.round(b.bottom),innerHeight,document.getElementById('lossSheet').scrollHeight-document.getElementById('lossSheet').clientHeight]; })()"); ok('Fenster passt ins Bild', r[0]>=0 and r[1]<=r[2]+1 and r[3]<=1, r)
+    await q.mouse.click(100,30); await q.wait_for_timeout(300); ok('Daneben tippen schließt nicht', await q.evaluate(OPEN))
+    await start(); ok('Neu geladen ohne Wahl: Fenster wieder da', await q.evaluate(OPEN) and await q.evaluate(N)==0)
+    await q.set_input_files('#bkFile', zp); await q.wait_for_timeout(700); await q.click('#bkX'); await q.wait_for_timeout(400); ok('Wiederherstellen abgebrochen: Fenster wieder da', await q.evaluate(OPEN))
+    await q.set_input_files('#bkFile', zp); await q.wait_for_timeout(700); await q.click('#bkGo'); await q.wait_for_timeout(1200)
+    ok('Wiederhergestellt: alle Beats, Fenster zu', await q.evaluate(N)==len(demo)+3 and not await q.evaluate(OPEN) and await q.evaluate("$id('sheetVeil').style.display")=='none', await q.evaluate(N))
+    await start(); ok('Danach normaler Start', await q.evaluate(N)==len(demo)+3 and not await q.evaluate(OPEN))
+    await q.evaluate(KILL); await start(); await q.click('#lossNone'); await q.wait_for_timeout(600); await start()
+    ok('Leer starten bleibt leer', await q.evaluate(N)==0 and not await q.evaluate(OPEN), await q.evaluate(N))
+    await q.evaluate("(async()=>{ await savePatternToIndexedDB(collectPatternData('Solo', genId())); await new Promise(r=>setTimeout(r,700)); })()"); await q.evaluate(KILL); await start(); ok('Auch ein einzelner eigener Beat zählt', await q.evaluate(OPEN), await q.text_content('#lossTxt'))
+    await q.click('#lossDemo'); await q.wait_for_timeout(1200); ok('Demo-Beats nach Wahl', await q.evaluate(N)==len(demo) and not await q.evaluate(OPEN))
+    await q.evaluate(NEU%1); await q.evaluate("(async()=>{ for(const p of await listPatternsFromIndexedDB()) await deletePatternFromIndexedDB(p.id); await new Promise(r=>setTimeout(r,800)); })()"); await start()
+    ok('Selbst alles gelöscht: kein Fenster', not await q.evaluate(OPEN)); ok('Verlust/Erinnerung: keine Skriptfehler', not e3, e3[:3])
     await b.close()
   print(f"\n{sum(r.startswith('PASS') for r in res)}/{len(res)} bestanden"); sys.exit(0 if all(r.startswith('PASS') for r in res) else 1)
 asyncio.run(main())

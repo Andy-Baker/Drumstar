@@ -251,6 +251,9 @@ async function importDefaultBeatsIfEmpty(){
   try{
     const existing=await listPatternsFromIndexedDB();
     if(existing.length>0) return; // schon Beats vorhanden -> nichts tun
+    const lost=await invLost(); // #125: Speicher verworfen → erst fragen, statt still Demo-Beats einzuspielen
+    if(lost && await lossAsk(lost)==='restore') return;
+    if(localStorage.getItem('mrm44_noDemo')==='1') return; // „Leer starten“ gewählt
     const res=await fetch('./default-beats.json', {cache:'no-store'});
     if(!res.ok) return; // Datei existiert nicht — kein Fehler, einfach überspringen
     const parsed=await res.json();

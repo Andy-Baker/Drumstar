@@ -5,8 +5,8 @@
 // kitId = Kit der Drum-Spur (#68) bzw. Drum-Kit; nur gemerkt, beim Laden wird das Kit nicht umgeschaltet.
 // =========================================================================
 let beatTab='all';
-async function beatPut(d){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).put(d, d.id); }
-async function beatDelete(id){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).delete(id); }
+async function beatPut(d){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).put(d, d.id); invSoon(); }
+async function beatDelete(id){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).delete(id); invSoon(true); }
 async function beatAll(){
   const db=await idbOpen(), out=[];
   await new Promise((res,rej)=>{ const q=db.transaction(IDB_BEATS,'readonly').objectStore(IDB_BEATS).openCursor(); q.onsuccess=e=>{ const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(); }; q.onerror=()=>rej(q.error); });
@@ -182,8 +182,8 @@ function drumSetApply(ds){
   drumSet.buffers={}; updateKitLabel(); drumSetLoadBuffers();
 }
 // ---- Speichern (Store "drumsets"; gleiche id überschreibt) ----
-async function dsPut(d){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).put(d,d.id); }
-async function dsDel(id){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).delete(id); }
+async function dsPut(d){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).put(d,d.id); invSoon(); }
+async function dsDel(id){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).delete(id); invSoon(true); }
 let dsMig=null; // Umzug alter Sets läuft nur einmal, auch bei gleichzeitigen Aufrufen
 async function dsAll(again){
   const db=await idbOpen(), out=[];

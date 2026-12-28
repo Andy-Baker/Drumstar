@@ -217,8 +217,30 @@ function storagePersist(){
     storeAsk=null; return storeSafe;
   })());
 }
+// Merker „was lag hier zuletzt“ (v173, #125): localStorage mrm44_inv = {p Beats, s Songs, m Samples, x Sets/Rhythmen/Folgen/Spur-Beats, o eigene Beats, t}.
+// Ist IndexedDB beim Start ganz leer, der Merker aber nicht, hat der Browser den Speicher verworfen → invLost() → Fenster in js/backup.js.
+const INV_KEY='mrm44_inv', DEMO_LAST=1793387581074, DEMO_N=26; // neuester savedAt und Anzahl in default-beats.json (tests/test-backup.py prüft beides)
+async function invCount(){
+  const db=await idbOpen(), n=st=>new Promise((res,rej)=>{ const q=db.transaction(st,'readonly').objectStore(st).count(); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); });
+  const pt=await listPatternsFromIndexedDB(), p=pt.length;
+  return {p, s:await n(IDB_SONGS), m:await n(IDB_SAMPLES), x:await n(IDB_BEATS)+await n(IDB_DRUMSETS), o:Math.max(p-DEMO_N, pt.filter(b=>(b.savedAt||0)>DEMO_LAST).length), t:Date.now()};
+}
+function invGet(){ try{ return JSON.parse(localStorage.getItem(INV_KEY)||'null'); }catch(e){ return null; } }
+function invClear(){ try{ localStorage.removeItem(INV_KEY); }catch(e){} }
+let invT=0, invDel=false;
+// del = der Nutzer hat selbst gelöscht: nur dann darf der Merker auf „leer“ gehen
+async function invTouch(del){
+  try{ const I=await invCount(); if(!(I.p+I.s+I.m+I.x)){ if(del) invClear(); return; } localStorage.setItem(INV_KEY, JSON.stringify(I)); }catch(e){}
+}
+function invSoon(del){ if(del) invDel=true; clearTimeout(invT); invT=setTimeout(()=>{ const d=invDel; invDel=false; invTouch(d); }, 400); }
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) invTouch(false); });
+// Merker, wenn eigene Inhalte verschwunden sind, sonst null. Nur Demo-Beats verloren = kein Verlust.
+async function invLost(){
+  const I=invGet(); if(!I || !(I.o+I.s+I.m+I.x>0)) return null;
+  const N=await invCount(); return N.p+N.s+N.m+N.x ? null : I;
+}
 async function savePatternToIndexedDB(data){
-  storagePersist();
+  storagePersist(); invSoon();
   const db=await idbOpen();
   const tx=db.transaction(IDB_PATTERNS,'readwrite');
   tx.objectStore(IDB_PATTERNS).put(data, data.id);
@@ -234,7 +256,7 @@ async function loadPatternFromIndexedDB(id){
 async function deletePatternFromIndexedDB(id){
   const db=await idbOpen();
   const tx=db.transaction(IDB_PATTERNS,'readwrite');
-  tx.objectStore(IDB_PATTERNS).delete(id);
+  tx.objectStore(IDB_PATTERNS).delete(id); invSoon(true);
 }
 // Liest alle gespeicherten Patterns. Ältere Einträge (vor der ID-Umstellung) waren
 // per Name statt per ID keyed und haben kein data.id-Feld — die werden hier einmalig
@@ -320,6 +342,7 @@ function prowFinish(row, loadBtn, more){
     row.classList.toggle('open',open); mb.classList.toggle('on',open); });
 }
 async function refreshPatternList(){
+  bkRemind();
   if(beatTab!=='all'){ return beatRenderGroupList(); }
   const items=await listPatternsFromIndexedDB();
   patternList.innerHTML='';
@@ -639,9 +662,9 @@ songToggleBtn.addEventListener('click', ()=> switchTab('song'));
 
 // Song-Übersicht (Zeitleiste, Abschnitte, Clips bearbeiten): js/song.js (#103)
 // ---- Song speichern/laden (IndexedDB-Store "songs"): kompletter Zustand + Arrangement ----
-async function songPut(d){ storagePersist(); const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); }
+async function songPut(d){ storagePersist(); const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); invSoon(); }
 async function songGet(id){ const db=await idbOpen(); return new Promise((res,rej)=>{ const r=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-async function songDel(id){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).delete(id); }
+async function songDel(id){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).delete(id); invSoon(true); }
 async function songAll(){
   const db=await idbOpen(), out=[];
   await new Promise((res,rej)=>{ const q=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).openCursor(); q.onsuccess=e=>{ const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(); }; q.onerror=()=>rej(q.error); });
