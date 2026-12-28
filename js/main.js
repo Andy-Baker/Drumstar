@@ -5,6 +5,7 @@ transportOn('start', synOnStart); transportOn('start', ()=>setTimeout(audSample,
 transportOn('stop', synOnStop); transportOn('step', synOnStep); // SYNTH (#67)
 restoreSampleAssignments().then(psInit, psInit); // Pad-Sets (#117) nach der Pad-Belegung
 nbDefault=collectPatternData('Neuer Beat', null); // „Leer, Standard“ = Zustand beim ersten Start
+storagePersist(); // dauerhafter Speicher: vor dem Laden der Beats anfordern
 restoreLastOpenedOrSeed().then(restoreLastSong).then(shareCheckHash); // #32: geteilter Link → Sheet
 midiUiInit(); // MIDI-Keyboard (#73/#79): Werkzeug zeigen, eingeschaltet → verbinden
 // Versionsnummer im Fuß (aus dem ?v= der geladenen index.html = tatsächlich laufender Stand).

@@ -206,7 +206,19 @@ function applyPatternData(data){
   if(isPlaying) stop();
   applyTrackAndFillData(data);
 }
+// Dauerhafter Speicher (v172): ohne diese Zusage darf der Browser IndexedDB (Beats, Songs, Samples) bei Platzmangel verwerfen.
+// Chrome entscheidet ohne Rückfrage (installiert, oft genutzt …), eine Ablehnung ist nicht endgültig → bei jedem Start und beim Speichern erneut.
+// Liefert true, wenn der Speicher geschützt ist. Schützt nicht vor „Browserdaten löschen“, dafür gibt es das Backup.
+let storeSafe=false, storeAsk=null; // storeAsk: laufende Anfrage (nie zwei gleichzeitig)
+function storagePersist(){
+  if(storeSafe) return Promise.resolve(true);
+  return storeAsk || (storeAsk=(async()=>{
+    try{ const S=navigator.storage; if(S && S.persist) storeSafe=(await S.persisted()) || (await S.persist()); }catch(e){}
+    storeAsk=null; return storeSafe;
+  })());
+}
 async function savePatternToIndexedDB(data){
+  storagePersist();
   const db=await idbOpen();
   const tx=db.transaction(IDB_PATTERNS,'readwrite');
   tx.objectStore(IDB_PATTERNS).put(data, data.id);
@@ -627,7 +639,7 @@ songToggleBtn.addEventListener('click', ()=> switchTab('song'));
 
 // Song-Übersicht (Zeitleiste, Abschnitte, Clips bearbeiten): js/song.js (#103)
 // ---- Song speichern/laden (IndexedDB-Store "songs"): kompletter Zustand + Arrangement ----
-async function songPut(d){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); }
+async function songPut(d){ storagePersist(); const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); }
 async function songGet(id){ const db=await idbOpen(); return new Promise((res,rej)=>{ const r=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
 async function songDel(id){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).delete(id); }
 async function songAll(){

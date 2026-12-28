@@ -82,6 +82,16 @@ async def main():
     await pg.set_input_files('#bkFile', files=[{'name':'x.zip','mimeType':'application/zip','buffer':b'kein zip'}]); await pg.wait_for_timeout(500)
     ok('Kaputte Datei: Meldung', 'kein gültiges' in (await pg.text_content('#bkBody')))
     ok('Keine JS-Fehler', not errs, errs)
+    # --- Dauerhafter Speicher: Anfrage beim Start, nach Ablehnung beim Speichern erneut, nach Zusage nicht mehr
+    c2=await b.new_context(); await c2.add_init_script("""window.__ps={n:0, ans:false};
+      Object.defineProperty(navigator,'storage',{value:{persisted:async()=>false, persist:async()=>{ __ps.n++; return __ps.ans; }}});""")
+    p2=await c2.new_page(); p2.on('pageerror',lambda e:errs.append(str(e)[:200]))
+    await p2.goto(URL,wait_until='domcontentloaded'); await p2.wait_for_timeout(1800)
+    n0=await p2.evaluate("__ps.n"); ok('Speicherschutz beim Start angefragt', n0>=1, n0)
+    SV="(async()=>{ const p=(await listPatternsFromIndexedDB())[0]; await savePatternToIndexedDB(p); await new Promise(r=>setTimeout(r,50)); return [__ps.n, storeSafe]; })()"
+    await p2.evaluate("__ps.ans=true"); r=await p2.evaluate(SV); ok('Abgelehnt: beim Speichern erneut, dann zugesagt', r==[n0+1,True], r)
+    r=await p2.evaluate(SV); ok('Zugesagt: keine weitere Anfrage', r==[n0+1,True], r)
+    ok('Speicherschutz: keine Skriptfehler', not errs, errs[:3])
     await b.close()
   print(f"\n{sum(r.startswith('PASS') for r in res)}/{len(res)} bestanden"); sys.exit(0 if all(r.startswith('PASS') for r in res) else 1)
 asyncio.run(main())
