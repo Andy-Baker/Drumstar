@@ -237,7 +237,11 @@ function stop(){
 // verfügbar, kein eigener DB-Store nötig für zwei simple Werte.
 const LAST_PATTERN_KEY='mrm44_lastPatternId';
 function rememberLastPattern(id){
-  try{ localStorage.setItem(LAST_PATTERN_KEY, id); } catch(err){ /* z.B. privater Modus ohne localStorage */ }
+  try{ localStorage.setItem(LAST_PATTERN_KEY, id);
+    // Zuletzt geöffnet gewinnt: Beat nach einem Song → Start mit dem Beat. Der Song bleibt im Song-Tab offen (nur der Start-Merker geht).
+    // Ausnahme: Clip aus dem Song als Beat gespeichert = weiter Arbeit am Song.
+    if(!editClip) localStorage.removeItem('mrm44_lastSongId');
+  } catch(err){ /* z.B. privater Modus ohne localStorage */ }
 }
 
 // Importiert ./default-beats.json (gleiches Format wie ein normaler Export)

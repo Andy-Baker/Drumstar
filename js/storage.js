@@ -775,7 +775,9 @@ songSaveBtn.addEventListener('click', async ()=>{
 });
 songUpdateBtn.addEventListener('click', async ()=>{
   if(!currentSongId) return;
-  await songPut(songCollect(currentSongName,currentSongId)); songRefreshList(); ovSay('„'+currentSongName+'“ aktualisiert');
+  await songPut(songCollect(currentSongName,currentSongId));
+  try{ localStorage.setItem('mrm44_lastSongId', currentSongId); }catch(e){} // wieder zuletzt benutzt → Start mit dem Song
+  songRefreshList(); ovSay('„'+currentSongName+'“ aktualisiert');
 });
 async function restoreLastSong(){
   let id=null; try{ id=localStorage.getItem('mrm44_lastSongId'); }catch(e){}

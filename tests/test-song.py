@@ -174,6 +174,21 @@ async def main():
     await pg.screenshot(path=f'{OUT}/song.png')
     # Seite passt aufs Handy: Aktionsleiste sichtbar
     ok('Kein waagerechter Überlauf der Seite', await pg.evaluate("document.documentElement.scrollWidth<=innerWidth+1"))
+    # Start: zuletzt Geöffnetes gewinnt (Beat nach Song → Beat; Song danach aktualisiert → Song; Clip als Beat gespeichert → Song)
+    async def neu(): await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(2200)
+    lcd="lcdPatternName.textContent"
+    await neu(); await pg.evaluate("(async()=>{ const d=songCollect('Startsong',genId()); await songPut(d); songSetCurrent(d.id,d.name); })()")
+    await neu(); ok('Start nach Song: Song', await pg.evaluate(lcd)=='♫ Startsong')
+    async def beat():
+      await pg.click('#lcdPatternBtn'); await pg.wait_for_timeout(400); await pg.locator('#patternList .pload').first.click(); await pg.wait_for_timeout(400)
+      return await pg.evaluate(lcd)
+    nm=await beat(); ok('Beat laden lässt den Song im Song-Tab offen', await pg.evaluate("currentSongName")=='Startsong')
+    await neu(); r=await pg.evaluate(lcd); ok('Start nach Song, dann Beat: Beat', r==nm and '♫' not in r, r)
+    await pg.evaluate("(async()=>{ const s=(await songAll()).find(x=>x.name==='Startsong'); songApply(s); songSetCurrent(s.id,s.name); })()"); await beat()
+    await pg.evaluate("songUpdateBtn.click()"); await pg.wait_for_timeout(400)
+    await neu(); ok('Start nach „Song aktualisieren“: Song', await pg.evaluate(lcd)=='♫ Startsong')
+    await pg.evaluate("editClip={}; rememberLastPattern('x'); editClip=null")
+    ok('Clip aus dem Song als Beat gespeichert: Start bleibt beim Song', await pg.evaluate("!!localStorage.getItem('mrm44_lastSongId')"))
     ok('Keine JS-Fehler', not errs, errs)
     await b.close()
   print('\n'.join(r for r in res if r.startswith('FAIL')) or 'alle OK')
