@@ -6,7 +6,7 @@
 // Loop-Bereich (arr.loop), Aktionsleiste unten (#ovActions). Datenmodell und Bearbeitung: js/events.js.
 // =========================================================================
 const SG_ZOOM=[6,10,16,26,40]; // px je Takt
-let sgZoom=2; try{ const z=+localStorage.getItem('mrm44_sgZoom'); if(z>=0 && z<SG_ZOOM.length) sgZoom=z; }catch(e){}
+let sgZoom=2; try{ const v=localStorage.getItem('mrm44_sgZoom'), z=v==null?-1:+v; if(Number.isInteger(z) && z>=0 && z<SG_ZOOM.length) sgZoom=z; }catch(e){} // ohne Eintrag Stufe 2 (16 px), #123
 const SG_LW=64; // Breite der Namensspalte
 const ovRows=$id('ovRows'), ovActions=$id('ovActions'), sgMini=$id('sgMini');
 let ovSel=null, ovSec=null; // gewählter Clip {gid,start} bzw. Abschnitt (Index)

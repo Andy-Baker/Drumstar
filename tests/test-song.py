@@ -12,6 +12,7 @@ async def main():
     pg.on('pageerror',lambda e:errs.append(str(e)[:200]))
     await pg.goto(URL,wait_until='domcontentloaded'); await pg.wait_for_timeout(1800)
     await pg.click('#songToggleBtn'); await pg.wait_for_timeout(300)
+    ok('#123: ohne gemerkten Zoom startet die Zeitleiste mit 16 px je Takt', await pg.evaluate("localStorage.getItem('mrm44_sgZoom')===null && sgW()===16"))
     r=await pg.evaluate("({rows:document.querySelectorAll('#ovRows .ar-row').length, groups:ARR_GROUPS.length, on:arr.enabled, hint:!!document.querySelector('#ovActions .sg-hint'), mini:getComputedStyle($id('sgMini')).display})")
     ok('Leerer Song: Zeile je Gruppe, Hinweis, Song aus, keine Übersicht', r['rows']==r['groups'] and r['hint'] and not r['on'] and r['mini']=='none', r)
     await pg.screenshot(path=f'{OUT}/song_leer.png')
