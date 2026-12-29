@@ -6,7 +6,7 @@
 // =========================================================================
 let beatTab='all';
 async function beatPut(d){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).put(d, d.id); invSoon(); }
-async function beatDelete(id){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).delete(id); invSoon(true); }
+async function beatDelete(id){ const db=await idbOpen(); db.transaction(IDB_BEATS,'readwrite').objectStore(IDB_BEATS).delete(id); if(typeof cloudDel==='function') cloudDel(IDB_BEATS, id); invSoon(true); }
 async function beatAll(){
   const db=await idbOpen(), out=[];
   await new Promise((res,rej)=>{ const q=db.transaction(IDB_BEATS,'readonly').objectStore(IDB_BEATS).openCursor(); q.onsuccess=e=>{ const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(); }; q.onerror=()=>rej(q.error); });
@@ -183,7 +183,7 @@ function drumSetApply(ds){
 }
 // ---- Speichern (Store "drumsets"; gleiche id überschreibt) ----
 async function dsPut(d){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).put(d,d.id); invSoon(); }
-async function dsDel(id){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).delete(id); invSoon(true); }
+async function dsDel(id){ const db=await idbOpen(); db.transaction(IDB_DRUMSETS,'readwrite').objectStore(IDB_DRUMSETS).delete(id); if(typeof cloudDel==='function') cloudDel(IDB_DRUMSETS, id); invSoon(true); }
 let dsMig=null; // Umzug alter Sets läuft nur einmal, auch bei gleichzeitigen Aufrufen
 async function dsAll(again){
   const db=await idbOpen(), out=[];
@@ -469,11 +469,12 @@ function pbRender(syncName){
   const k=pbKind(), dirty=pbDirty();
   if(syncName || document.activeElement!==pbName) pbName.value = k==='song' ? '' : (currentLoadedPatternName||'');
   pbState.classList.toggle('ok', k==='beat' && !dirty);
-  pbState.querySelector('span').textContent = k==='beat' ? (dirty?'Ungespeicherte Änderungen':'Gespeichert') : k==='song' ? 'Gehört zum Song · Speichern legt einen Beat an' : 'Noch nicht gespeichert';
+  pbState.querySelector('span').textContent = k==='beat' ? (dirty?'Ungespeicherte Änderungen':'Gespeichert'+pbCloud()) : k==='song' ? 'Gehört zum Song · Speichern legt einen Beat an' : 'Noch nicht gespeichert';
   const done=k==='beat' && !dirty; patternSaveBtn.classList.toggle('done',done); patternSaveBtn.querySelector('span').textContent=done?'Gespeichert':'Speichern';
   patternCopyBtn.disabled = k!=='beat';
   lcdPatternBtn.classList.toggle('unsaved', dirty);
 }
+function pbCloud(){ const c=typeof cloudBeatState==='function' ? cloudBeatState(currentLoadedPatternId) : ''; return c==='ok' ? ' · online' : c==='open' ? (CLOUD.st==='off' ? ' · wartet auf Netz' : CLOUD.st==='wait' ? ' · geht nach dem Stoppen online' : ' · wird hochgeladen') : ''; } // #127
 function pbSoon(){ clearTimeout(pbTimer); pbTimer=setTimeout(()=>pbRender(), 350); }
 ['pointerup','change','keyup'].forEach(t=>document.addEventListener(t, pbSoon, true));
 pbName.addEventListener('input', ()=>pbRender());

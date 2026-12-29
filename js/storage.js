@@ -232,7 +232,7 @@ let invT=0, invDel=false;
 async function invTouch(del){
   try{ const I=await invCount(); if(!(I.p+I.s+I.m+I.x)){ if(del) invClear(); return; } localStorage.setItem(INV_KEY, JSON.stringify(I)); }catch(e){}
 }
-function invSoon(del){ if(del) invDel=true; clearTimeout(invT); invT=setTimeout(()=>{ const d=invDel; invDel=false; invTouch(d); }, 400); }
+function invSoon(del){ if(typeof cloudSoon==='function') cloudSoon(); if(del) invDel=true; clearTimeout(invT); invT=setTimeout(()=>{ const d=invDel; invDel=false; invTouch(d); }, 400); }
 document.addEventListener('visibilitychange', ()=>{ if(document.hidden) invTouch(false); });
 // Merker, wenn eigene Inhalte verschwunden sind, sonst null. Nur Demo-Beats verloren = kein Verlust.
 async function invLost(){
@@ -240,7 +240,7 @@ async function invLost(){
   const N=await invCount(); return N.p+N.s+N.m+N.x ? null : I;
 }
 async function savePatternToIndexedDB(data){
-  storagePersist(); invSoon();
+  storagePersist(); if(typeof cloudPatTouch==='function') cloudPatTouch(data); invSoon(); // #127: nach dem Schreiben abgleichen
   const db=await idbOpen();
   const tx=db.transaction(IDB_PATTERNS,'readwrite');
   tx.objectStore(IDB_PATTERNS).put(data, data.id);
@@ -256,7 +256,7 @@ async function loadPatternFromIndexedDB(id){
 async function deletePatternFromIndexedDB(id){
   const db=await idbOpen();
   const tx=db.transaction(IDB_PATTERNS,'readwrite');
-  tx.objectStore(IDB_PATTERNS).delete(id); invSoon(true);
+  tx.objectStore(IDB_PATTERNS).delete(id); if(typeof cloudDel==='function') cloudDel(IDB_PATTERNS, id); invSoon(true);
 }
 // Liest alle gespeicherten Patterns. Ältere Einträge (vor der ID-Umstellung) waren
 // per Name statt per ID keyed und haben kein data.id-Feld — die werden hier einmalig
@@ -664,7 +664,7 @@ songToggleBtn.addEventListener('click', ()=> switchTab('song'));
 // ---- Song speichern/laden (IndexedDB-Store "songs"): kompletter Zustand + Arrangement ----
 async function songPut(d){ storagePersist(); const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).put(d, d.id); invSoon(); }
 async function songGet(id){ const db=await idbOpen(); return new Promise((res,rej)=>{ const r=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).get(id); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-async function songDel(id){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).delete(id); invSoon(true); }
+async function songDel(id){ const db=await idbOpen(); db.transaction(IDB_SONGS,'readwrite').objectStore(IDB_SONGS).delete(id); if(typeof cloudDel==='function') cloudDel(IDB_SONGS, id); invSoon(true); }
 async function songAll(){
   const db=await idbOpen(), out=[];
   await new Promise((res,rej)=>{ const q=db.transaction(IDB_SONGS,'readonly').objectStore(IDB_SONGS).openCursor(); q.onsuccess=e=>{ const c=e.target.result; if(c){ out.push(c.value); c.continue(); } else res(); }; q.onerror=()=>rej(q.error); });

@@ -2073,3 +2073,21 @@ body.sgdrag .sg-tl{touch-action:none}
 #sgBeatPick .sp-lcd button .l span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 #sgBeatPick .sp-lcd button .uic{width:18px;height:18px;flex:none;color:#5b8db5}
 #sgBeatPick .sp-e{padding:12px 14px;font:17px 'VT323',monospace;color:#5b8db5}
+
+/* Online-Speicher (#127, Mockup docs/mockups/issue-127.html A) */
+#bkSheet{max-height:calc(100% - 12px);overflow-y:auto}
+.cl-card{border:1px solid rgba(63,169,255,.3);background:linear-gradient(180deg,#121621,#0d0f15);border-radius:14px;padding:14px;color:var(--metal);font-size:14px;line-height:1.35}
+.cl-hd{display:flex;gap:12px;align-items:center} .cl-hd .uic{width:28px;height:28px;flex:none;color:var(--blue-2)} .cl-hd span{min-width:0;overflow-wrap:anywhere} .cl-hd b{display:block;color:var(--white);font-size:17px} .cl-hd em{font-style:normal}
+.cl-card.ok .cl-hd .uic{color:#4be08a} .cl-card.off .cl-hd .uic{color:#ff9d7a}
+.cl-card input{width:100%;height:50px;margin-top:12px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:#07090d;color:var(--white);font:600 17px 'Rajdhani',sans-serif;padding:0 14px;outline:none;box-sizing:border-box;user-select:text;-webkit-user-select:text}
+.cl-card input:focus{border-color:var(--blue)} .cl-card input.cd{font:700 22px 'JetBrains Mono',monospace;letter-spacing:.25em;text-align:center;padding:0}
+.cl-go{width:100%;height:50px;margin-top:10px;border-radius:10px;border:1px solid var(--blue);background:rgba(63,169,255,.22);color:#fff;font:700 16px 'Rajdhani',sans-serif;cursor:pointer} .cl-go:disabled{opacity:.5}
+.cl-lk{border:0;background:none;color:var(--blue-2);font:600 14px 'Rajdhani',sans-serif;min-height:44px;padding:0 4px;cursor:pointer;flex:none}
+.cl-er{color:#ff9d7a;margin-top:8px} .cl-er:empty{display:none}
+.cl-ft{display:flex;align-items:center;gap:14px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);padding-top:4px;color:var(--dim);font-size:13px} .cl-ft span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cl-card .bk-busy{margin-top:12px}
+#bkFileBox{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:var(--panel)} #bkFileBox summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;list-style:none} #bkFileBox summary::-webkit-details-marker{display:none}
+#bkFileBox summary span{flex:1;min-width:0} #bkFileBox summary b{display:block;font-size:16px;color:var(--white)} #bkFileBox summary small{font-size:12px;color:var(--dim)} #bkFileBox summary .uic{width:22px;height:22px;flex:none;color:var(--blue-2)} #bkFileBox summary .uic:last-child{width:18px;height:18px;color:var(--dim)} #bkFileBox[open] summary .uic:last-child{transform:rotate(180deg)}
+#bkFileBox>div{padding:2px 12px 12px;display:flex;flex-direction:column;gap:8px}
+#pbBackupBtn.cl-ok::after,#pbBackupBtn.cl-up::after,#pbBackupBtn.cl-off::after{content:'';position:absolute;top:7px;right:7px;width:8px;height:8px;border-radius:50%;background:#4be08a;box-shadow:0 0 6px rgba(75,224,138,.6)}
+#pbBackupBtn.cl-up::after{background:var(--blue);box-shadow:0 0 6px var(--blue)} #pbBackupBtn.cl-off::after{background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7)}

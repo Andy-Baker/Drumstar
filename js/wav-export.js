@@ -142,7 +142,7 @@ function idbOpen(){
 async function saveSampleLibraryEntry(entry){
   const db=await idbOpen();
   const tx=db.transaction(IDB_SAMPLES,'readwrite');
-  tx.objectStore(IDB_SAMPLES).put(entry, entry.id); invSoon();
+  tx.objectStore(IDB_SAMPLES).put(entry, entry.id); if(typeof cloudSmpTouch==='function') cloudSmpTouch(entry.id); invSoon();
 }
 async function loadSampleLibraryEntry(id){
   const db=await idbOpen();
@@ -165,7 +165,7 @@ async function werkSampleEntry(id){
 async function deleteSampleLibraryEntry(id){
   const db=await idbOpen();
   const tx=db.transaction(IDB_SAMPLES,'readwrite');
-  tx.objectStore(IDB_SAMPLES).delete(id); invSoon(true);
+  tx.objectStore(IDB_SAMPLES).delete(id); if(typeof cloudDel==='function') cloudDel(IDB_SAMPLES, id); invSoon(true);
 }
 async function listSampleLibrary(){
   const db=await idbOpen();
@@ -326,14 +326,14 @@ async function applySampleToPad(i, entry){
   try{
     const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]');
     ids[i]=entry.id;
-    localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids));
+    localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); if(typeof cloudSoon==='function') cloudSoon();
   }catch(e){}
   updatePadUI(i); if(typeof psMark==='function') psMark(); // Pad-Set „geändert“ (#117)
 }
 // Pad leeren (Verweis weg, Sample bleibt in der Bibliothek)
 function padClear(i){
   padSamples[i].buffer=null; padSamples[i].offset=0; padSampleId[i]=null; padSamples[i].name='';
-  try{ const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); }catch(e){}
+  try{ const ids=JSON.parse(localStorage.getItem('mrm44_padSampleIds')||'[]'); ids[i]=null; localStorage.setItem('mrm44_padSampleIds', JSON.stringify(ids)); }catch(e){} if(typeof cloudSoon==='function') cloudSoon();
   updatePadUI(i); if(typeof psMark==='function') psMark();
 }
 // Lädt beim Start: erst die einmalige Migration, dann die zuletzt gespeicherten Zuordnungen

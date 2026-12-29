@@ -143,6 +143,7 @@ async function bkApply(R){
 
 // ---- Oberfläche: Sheet #bkSheet (Einstieg Kachel „Backup“ im Beats-Fenster) ----
 const bkBody=$id('bkBody'), bkTitle=$id('bkT');
+let bkFileOpen=false; // Backup-Datei aufgeklappt?
 let bkBusyNow=false, bkLastFile=null;
 function bkOpt(ic, cls, b, s, id){ return '<button class="nb-opt '+cls+'" id="'+id+'">'+bkIc(ic)+'<span><b>'+b+'</b><small>'+s+'</small></span></button>'; }
 function bkSince(t){ const d=Math.floor((Date.now()-t)/86400000); return d<=0 ? 'heute' : d===1 ? 'gestern' : 'vor '+d+' Tagen'; }
@@ -152,15 +153,18 @@ async function bkHome(){
   const since=last ? BK_CAT.reduce((s,[k])=>s+A[k].filter(x=>(x.savedAt||0)>last).length,0) : 0;
   const ok=last && !since;
   const safe=await storagePersist(), app=matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-  bkBody.innerHTML=
+  const info=!last ? 'Noch kein Backup' : 'Letztes Backup: '+bkSince(last)+(since ? ' · seitdem '+since+' neu oder geändert' : ' · alles drin');
+  bkBody.innerHTML='<div id="clCard"></div>'+ // Online-Speicher (#127), js/cloud-ui.js
+    '<details id="bkFileBox"'+(bkFileOpen ? ' open' : '')+'><summary>'+bkIc(BK_IC.file)+'<span><b>Backup-Datei</b><small>'+info+'</small></span>'+bkIc('<path d="M6 9l6 6 6-6"/>')+'</summary><div>'+
     '<div class="bk-safe'+(safe?'':' no')+'">'+bkIc('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>'+(safe ? '<path d="M9 12l2 2 4-4"/>' : '<path d="M12 8v5M12 16v.5"/>'))+
       (safe ? '<span><b>Speicher geschützt</b>Der Browser räumt deine Beats nicht von selbst weg.</span>'
         : '<span><b>Speicher nicht geschützt</b>Bei wenig Platz kann der Browser alles löschen. '+(app ? 'Drumstar fragt bei jedem Start erneut nach dem Schutz.' : 'Drumstar auf den Startbildschirm legen und von dort öffnen hilft oft.')+'</span>')+'</div>'+
-    '<div class="bk-last'+(ok?' ok':'')+'"><i></i><span>'+(!last ? 'Noch kein Backup' : 'Letztes Backup: '+bkSince(last)+(since ? ' · seitdem '+since+' neu oder geändert' : ' · alles drin'))+'</span></div>'+
+    '<div class="bk-last'+(ok?' ok':'')+'"><i></i><span>'+info+'</span></div>'+
     '<div class="bk-inv">'+BK_CAT.map(([k,,n,ic])=>'<div>'+bkIc(ic)+'<span>'+n+(k==='samples' && size ? ' · '+bkMB(size) : '')+'</span><b>'+A[k].length+'</b></div>').join('')+'</div>'+
     bkOpt(BK_IC.save,'pri','Alles sichern','Eine Datei mit allem oben: Beats, Songs, Samples mit Schnitten und Grundton, Sets, Rhythmen, Akkordfolgen, Pad-Belegung.','bkSave')+
     bkOpt(BK_IC.load,'','Wiederherstellen …','Backup-Datei wählen. Vorhandenes bleibt, nur Fehlendes kommt dazu.','bkLoad')+
-    '<div class="hl">Ohne Backup liegt alles nur in diesem Browser. Chrome-Daten löschen = weg.</div>';
+    '<div class="hl">'+(cloudIn() ? 'Die Datei ist die zweite, unabhängige Kopie. Ab und zu eine reicht.' : 'Ohne Backup liegt alles nur in diesem Browser. Chrome-Daten löschen = weg.')+'</div></div></details>';
+  $id('bkFileBox').ontoggle=e=>{ bkFileOpen=e.target.open; }; clCard();
   $id('bkSave').onclick=bkDoSave; $id('bkLoad').onclick=()=>$id('bkFile').click();
 }
 function bkBusy(t){ bkBody.innerHTML='<div class="hl bk-l"></div><div class="bk-busy"><i></i></div>'; bkBody.querySelector('.bk-l').textContent=t; }
@@ -214,7 +218,7 @@ async function bkRemind(){
   const box=$id('bkRem'), dot=$id('pbBackupBtn'); let b=0, s=0, zz=0; const last=bkLastGet();
   try{ const since=Math.max(last, DEMO_LAST), neu=x=>(x.savedAt||0)>since; // Demo-Beats zählen nie
     b=(await bkStoreAll(IDB_PATTERNS)).filter(neu).length; s=(await bkStoreAll(IDB_SONGS)).filter(neu).length; zz=+localStorage.getItem(BK_SNOOZE)||0; }catch(e){}
-  const due=b+s>=BK_REM_N; dot.classList.toggle('due', due); box.hidden=!(due && Date.now()>zz);
+  const due=b+s>=BK_REM_N && !(typeof cloudIn==='function' && cloudIn() && Date.now()-(cloudS.last||0)<BK_REM_D*86400000); /* online gesichert (#127): keine Erinnerung */ dot.classList.toggle('due', due); box.hidden=!(due && Date.now()>zz);
   if(box.hidden) return;
   box.querySelector('b span').textContent=bkList([b && bkN(b,'Beat','Beats'), s && bkN(s,'Song','Songs')].filter(Boolean))+' ohne Backup';
   box.querySelector('p').textContent=last ? 'Letztes Backup: '+bkSince(last)+'.' : 'Noch kein Backup. Alles liegt nur in diesem Browser.';
@@ -227,14 +231,15 @@ $id('bkRemNo').addEventListener('click', ()=>{ try{ localStorage.setItem(BK_SNOO
 let LOSS=null;
 function lossShow(){ $id('sheetVeil').style.display='block'; $id('lossSheet').classList.add('open'); }
 function lossBack(){ if(LOSS) lossShow(); }
-function lossDone(how){ const f=LOSS; LOSS=null; $id('lossSheet').classList.remove('open'); $id('sheetVeil').style.display='none'; if(how!=='restore') invClear(); if(f) f(how); }
+function lossDone(how){ const f=LOSS; LOSS=null; $id('lossSheet').classList.remove('open'); $id('sheetVeil').style.display='none'; if(how!=='restore'){ invClear(); if(cloudIn()){ cloudS.noPull=true; cloudKeep(); } } if(f) f(how); }
 function lossAsk(I){ // → 'restore' | 'demo' | 'leer'
   const last=bkLastGet(), parts=[I.p && bkN(I.p,'Beat','Beats'), I.s && bkN(I.s,'Song','Songs'), I.m && bkN(I.m,'Sample','Samples')].filter(Boolean);
   $id('lossTxt').innerHTML='Zuletzt '+(parts.length===1 && /^1 /.test(parts[0]) ? 'war' : 'waren')+' hier <b>'+(bkList(parts)||'eigene Sets und Rhythmen')+'</b>. Jetzt ist der Speicher im Browser leer.';
-  $id('lossBody').innerHTML=bkOpt(BK_IC.load,'pri','Backup wiederherstellen …',(last ? 'Letztes Backup: '+new Date(last).toLocaleDateString('de-DE')+'. ' : 'Hier wurde noch keins gemacht. Vielleicht hast du eins von einem anderen Gerät. ')+'Die Datei „drumstar-backup-….zip“ liegt meist in „Downloads“.','lossRest')+
+  $id('lossBody').innerHTML=bkOpt(CL_IC.ok,'pri','Online zurückholen',cloudIn() ? 'Beats, Songs und Samples aus dem Online-Speicher.'+(cloudS.last ? ' Zuletzt gesichert '+clAgo(cloudS.last)+'.' : '') : 'Mit E-Mail und Code anmelden, dann kommt alles zurück.','lossCloud')+
+    bkOpt(BK_IC.load,'','Backup wiederherstellen …',(last ? 'Letztes Backup: '+new Date(last).toLocaleDateString('de-DE')+'. ' : 'Hier wurde noch keins gemacht. Vielleicht hast du eins von einem anderen Gerät. ')+'Die Datei „drumstar-backup-….zip“ liegt meist in „Downloads“.','lossRest')+
     bkOpt(BK_CAT[0][3],'','Mit Demo-Beats starten','Beats zum Ausprobieren. Wiederherstellen geht auch später.','lossDemo')+
     bkOpt('<path d="M12 5v14M5 12h14"/>','','Leer starten','Ohne Beats in der Liste.','lossNone');
-  return new Promise(res=>{ LOSS=res; lossShow();
+  return new Promise(res=>{ LOSS=res; lossShow(); $id('lossCloud').onclick=clLoss;
     $id('lossRest').onclick=()=>$id('bkFile').click();
     $id('lossDemo').onclick=()=>{ try{ localStorage.removeItem('mrm44_noDemo'); }catch(e){} lossDone('demo'); };
     $id('lossNone').onclick=()=>{ try{ localStorage.setItem('mrm44_noDemo','1'); }catch(e){} lossDone('leer'); }; });

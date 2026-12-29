@@ -107,10 +107,10 @@
 
       <div class="legal-content">
         <h1>Datenschutzerklärung</h1>
-        <p class="sub">Stand: Oktober 2026</p>
+        <p class="sub">Stand: Dezember 2026</p>
 
         <h2>1. Überblick</h2>
-        <p>MRM-44 / Drumstar ist eine rein clientseitige Web-App (HTML/CSS/JavaScript, Web Audio API). Es gibt kein eigenes Backend, keine Datenbank auf einem eigenen Server, keine Nutzerkonten und keine Zahlungsfunktion. Alle Klänge werden im Browser synthetisiert, alle Patterns und Aufnahmen werden ausschließlich lokal auf deinem Gerät gespeichert.</p>
+        <p>MRM-44 / Drumstar ist eine Web-App, die in deinem Browser läuft (HTML/CSS/JavaScript, Web Audio API). Ohne Anmeldung werden alle Patterns und Aufnahmen ausschließlich lokal auf deinem Gerät gespeichert. Nur wer sich freiwillig beim Online-Speicher anmeldet, sichert seine Inhalte zusätzlich auf einem Server (siehe Punkt 6). Eine Zahlungsfunktion gibt es nicht.</p>
 
         <h2>2. Verantwortlicher</h2>
         <div class="adrbox">Andreas Becker<br>Frühmesserstr. 23<br>69231 Rauenberg<br>Deutschland<br>E-Mail: willspass@gmail.com</div>
@@ -123,24 +123,29 @@
 
         <h2>5. Lokale Datenspeicherung im Browser</h2>
         <span class="tag-local">✓ bleibt auf deinem Gerät</span>
-        <p>Für folgende Funktionen nutzt die App die im Browser eingebaute IndexedDB, um Daten <strong>ausschließlich lokal auf deinem Gerät</strong> zu speichern:</p>
+        <p>Für folgende Funktionen nutzt die App die im Browser eingebaute IndexedDB, um Daten <strong>lokal auf deinem Gerät</strong> zu speichern:</p>
         <ul>
           <li>Gespeicherte Beats/Patterns (Steps, Tempo, Kit-Auswahl, Effekt-Einstellungen)</li>
           <li>Über das Mikrofon aufgenommene Samples (Mic-Sample-Track und Sample-Pads)</li>
         </ul>
-        <p>Diese Daten werden zu keinem Zeitpunkt an einen Server übertragen. Sie sind an den jeweiligen Browser und Ursprung (Origin) gebunden und lassen sich jederzeit über die Browsereinstellungen (Website-Daten löschen) oder die entsprechenden Lösch-Buttons in der App entfernen. Ein Klick auf „Neu laden“/ein Gerätewechsel führt nicht automatisch zum Verlust der Daten, ein Löschen der Browserdaten hingegen schon.</p>
+        <p>Ohne Anmeldung beim Online-Speicher (Punkt 6) werden diese Daten nicht an einen Server übertragen. Sie sind an den jeweiligen Browser und Ursprung (Origin) gebunden und lassen sich jederzeit über die Browsereinstellungen (Website-Daten löschen) oder die entsprechenden Lösch-Buttons in der App entfernen. Ein Klick auf „Neu laden“/ein Gerätewechsel führt nicht automatisch zum Verlust der Daten, ein Löschen der Browserdaten hingegen schon.</p>
         <p>Zusätzlich installiert die App bei Nutzung als Progressive Web App (PWA) über einen Service Worker (<code>sw.js</code>) die App-Dateien im Cache des Browsers, damit die App auch offline startet. Auch das betrifft ausschließlich deinen Browser-Cache, keine Übertragung an Dritte.</p>
 
-        <h2>6. Mikrofonzugriff</h2>
-        <p>Die Sample-Aufnahmefunktion (MIC SAMPLE, Sample-Pads) fragt über die Standard-Berechtigungsabfrage deines Browsers Zugriff auf dein Mikrofon an. Ohne deine ausdrückliche Erlaubnis findet keine Aufnahme statt (Art. 6 Abs. 1 lit. a DSGVO, Einwilligung). Die aufgenommenen Audiodaten werden ausschließlich lokal verarbeitet und wie unter Punkt 5 beschrieben lokal gespeichert — es findet keine Übertragung an einen Server statt. Du kannst die Mikrofon-Berechtigung jederzeit über die Website-Einstellungen deines Browsers widerrufen.</p>
+        <h2>6. Online-Speicher (freiwillig)</h2>
+        <p>Meldest du dich im Backup-Fenster mit deiner E-Mail-Adresse an, sichert die App alles, was du speicherst, zusätzlich online: Beats, Songs, Drum- und Pad-Sets, Rhythmen, Akkordfolgen, die Pad-Belegung und deine Samples einschließlich eigener Aufnahmen. Verarbeitet werden außerdem deine E-Mail-Adresse, Zeitpunkte der Anmeldung und technische Zugriffsdaten wie die IP-Adresse. Die Anmeldung wird im Speicher deines Browsers gemerkt.</p>
+        <p>Technischer Dienstleister ist Supabase, die Daten liegen in einem Rechenzentrum in Frankfurt am Main. Als Anbieter mit Sitz außerhalb der EU kann Supabase im Einzelfall auch von dort zugreifen, etwa für Support. Weitere Informationen: <a href="https://supabase.com/privacy" target="_blank" rel="noopener">Supabase Privacy Policy</a>. Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von dir gewünschten Funktion).</p>
+        <p>Deine Inhalte sind nur mit deiner Anmeldung abrufbar und werden nicht veröffentlicht. Als Betreiber habe ich technisch Zugriff auf die Datenbank. In der App Gelöschtes wird online zunächst nur als gelöscht markiert, ältere Fassungen bleiben erhalten. Möchtest du alles endgültig löschen lassen, genügt eine E-Mail an die Adresse unter Punkt 2. „Abmelden“ beendet das Sichern, löscht aber nichts.</p>
 
-        <h2>7. Cookies, Tracking, Analyse</h2>
+        <h2>7. Mikrofonzugriff</h2>
+        <p>Die Sample-Aufnahmefunktion (MIC SAMPLE, Sample-Pads) fragt über die Standard-Berechtigungsabfrage deines Browsers Zugriff auf dein Mikrofon an. Ohne deine ausdrückliche Erlaubnis findet keine Aufnahme statt (Art. 6 Abs. 1 lit. a DSGVO, Einwilligung). Die aufgenommenen Audiodaten werden lokal verarbeitet und wie unter Punkt 5 beschrieben lokal gespeichert. An einen Server gehen sie nur, wenn du beim Online-Speicher angemeldet bist (Punkt 6). Du kannst die Mikrofon-Berechtigung jederzeit über die Website-Einstellungen deines Browsers widerrufen.</p>
+
+        <h2>8. Cookies, Tracking, Analyse</h2>
         <p>Diese Seite setzt keine Cookies, keine Analyse- oder Tracking-Tools (z. B. Google Analytics) und keine Werbenetzwerke ein.</p>
 
-        <h2>8. Deine Rechte</h2>
-        <p>Dir stehen nach der DSGVO grundsätzlich folgende Rechte zu, soweit personenbezogene Daten von dir verarbeitet werden: Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) sowie Widerspruch gegen die Verarbeitung (Art. 21). Da diese App so gut wie keine Daten an mich als Betreiber übermittelt (alles bleibt lokal auf deinem Gerät bzw. wird nur technisch von GitHub beim Hosting verarbeitet), betreffen Auskunfts- oder Löschanfragen an mich in der Praxis meist nur den unter Punkt 3 genannten Hosting-Anbieter. Zudem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.</p>
+        <h2>9. Deine Rechte</h2>
+        <p>Dir stehen nach der DSGVO grundsätzlich folgende Rechte zu, soweit personenbezogene Daten von dir verarbeitet werden: Auskunft (Art. 15), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) sowie Widerspruch gegen die Verarbeitung (Art. 21). Für Daten im Online-Speicher (Punkt 6) wende dich dafür an mich. Ohne Anmeldung übermittelt die App keine Inhalte an mich; dann geht es in der Praxis nur um die Zugriffsdaten beim unter Punkt 3 genannten Hosting-Anbieter. Zudem hast du das Recht, dich bei einer Datenschutz-Aufsichtsbehörde zu beschweren.</p>
 
-        <h2>9. Kontakt</h2>
+        <h2>10. Kontakt</h2>
         <p>Für Fragen zum Datenschutz wende dich an die im <a href="./impressum.html">Impressum</a> genannte E-Mail-Adresse.</p>
       </div>
 

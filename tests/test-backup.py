@@ -39,6 +39,7 @@ async def main():
     ok('Bestand zeigt alle Arten', inv==[c0[k] for k in ['patterns','songs','samples','drumsets','rh','hm','pad','beats']], inv)
     ok('Noch kein Backup', 'Noch kein Backup' in await pg.text_content('#bkBody .bk-last'))
     await pg.screenshot(path=OUT+'/backup_home.png')
+    await pg.click('#bkFileBox summary')
     async with pg.expect_download() as dl:
       await pg.click('#bkSave')
     d=await dl.value; path=OUT+'/backup.zip'; await d.save_as(path)
@@ -110,6 +111,7 @@ async def main():
     await q.click('#bkRemNo'); await q.evaluate("refreshPatternList()"); await q.wait_for_timeout(300); r=await q.evaluate(REM); ok('Später: Zeile weg, Punkt bleibt', r[0]==False and r[2]==True, r)
     await q.evaluate("localStorage.removeItem('mrm44_bkSnooze'); refreshPatternList()"); await q.wait_for_timeout(300); await q.click('#bkRemGo'); await q.wait_for_timeout(500)
     ok('Backup-Fenster zeigt Speicherschutz', await q.evaluate("!!document.querySelector('#bkBody .bk-safe')")); await q.screenshot(path=OUT+'/schutz.png')
+    await q.click('#bkFileBox summary')
     async with q.expect_download() as dl: await q.click('#bkSave')
     zp=OUT+'/verlust.zip'; await (await dl.value).save_as(zp); await q.wait_for_timeout(500); r=await q.evaluate(REM); ok('Nach dem Sichern: Erinnerung weg', r[0]==False and r[2]==False, r)
     await q.evaluate(KILL); await start()

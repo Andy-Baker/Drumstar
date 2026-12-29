@@ -40,8 +40,8 @@ def check_version():
     return ok
 
 def main():
-    pick = sys.argv[1:] or ['audio', 'ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'tuner', 'metronom', 'midi', 'song', 'raster', 'harmonie', 'padsets']
-    if pick == ['schnell']: pick = ['ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'tuner', 'metronom', 'midi', 'song', 'raster', 'harmonie', 'padsets']
+    pick = sys.argv[1:] or ['audio', 'ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'cloud', 'tuner', 'metronom', 'midi', 'song', 'raster', 'harmonie', 'padsets']
+    if pick == ['schnell']: pick = ['ui', 'editor', 'fx', 'walkthrough', 'sw', 'tempo', 'synth', 'backup', 'cloud', 'tuner', 'metronom', 'midi', 'song', 'raster', 'harmonie', 'padsets']
     tmp = pathlib.Path(tempfile.mkdtemp(prefix='drumstar-test-'))
     site = tmp / 'site'
     shutil.copytree(ROOT, site, ignore=shutil.ignore_patterns('.git', 'tests'))
@@ -66,6 +66,7 @@ def main():
                     'tempo': [script, url, str(out)],
                     'synth': [script, url, str(out)],
                     'backup': [script, url, str(out)],
+                    'cloud': [script, url, str(out)],
                     'tuner': [script, url, str(out)],
                     'metronom': [script, url, str(out)],
                     'midi': [script, url, str(out)],
