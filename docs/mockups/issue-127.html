@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Online-Speicher: Anmelden, Status, Zurückholen (#127)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #127: Online-Speicher Stufe 1. Die echte App läuft im Rahmen; das Neue wird zur Laufzeit eingehängt.
+   Alles ist nachgestellt: keine Verbindung zum Server, nichts wird gesendet oder gespeichert. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#safeBtn[hidden]{display:none}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:82px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:82px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#127</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn" aria-label="Erklärung">ⓘ</button>
+  <span class="vs" id="scn"><button data-sc="an" class="on">1 Anmelden</button><button data-sc="st">2 Status</button><button data-sc="zu">3 Zurückholen</button></span>
+  <button id="safeBtn" aria-label="Zustand wechseln">Zustand</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Alles, was du <b>speicherst</b>, liegt automatisch auch online. Einmal anmelden, danach musst du nichts mehr tun. Das Handy bleibt die Arbeitskopie und läuft ohne Netz weiter.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li><b>1 Anmelden:</b> E-Mail → Code (beliebige 6 Ziffern) → erster Upload.</li>
+    <li><b>2 Status:</b> oben rechts die Zustände durchschalten: Gesichert, Lädt hoch, Offline, Abgemeldet. In B die Zeile antippen.</li>
+    <li><b>3 Zurückholen:</b> Der Speicher ist leer, wie am 28.12. „Aktuell“ = nur Backup-Datei.</li>
+  </ol>
+  <p>Alles nachgestellt, Zahlen sind Beispiele. Es wird nichts gesendet, an deinen Daten ändert sich nichts.</p>
+  <h3>Varianten</h3>
+  <p><b>A · Alles unter „Backup“:</b> Die Kachel zeigt den Zustand als Punkt, das Fenster hat oben „Online“, darunter die Datei.<br><b>+</b> ein Ort für alles, kein zusätzlicher Platz. <b>−</b> den genauen Stand siehst du erst nach dem Antippen.</p>
+  <p><b>B · Eigene Zeile:</b> Im Beats-Fenster steht immer eine Zeile mit dem Stand, eigenes Fenster „Online-Speicher“.<br><b>+</b> Stand immer im Blick. <b>−</b> nimmt dauerhaft Platz, zwei Orte fürs Sichern.</p>
+  <h3>Meine Meinung</h3>
+  <p><b>A.</b> Wenn es läuft, willst du nichts davon sehen. Der Punkt reicht, und die Karte „Aktueller Beat“ sagt bei beiden zusätzlich „Gespeichert · online“.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Anmeldung per E-Mail-Code, ohne Passwort</li>
+    <li><span class="n">NEU</span> Anzeige: gesichert, lädt hoch, offline, abgemeldet</li>
+    <li><span class="n">NEU</span> „Online zurückholen“ als erste Wahl, wenn der Speicher leer ist</li>
+    <li><span class="c">GEÄNDERT</span> „Gespeichert“ heißt „Gespeichert · online“, sobald der Beat oben ist</li>
+    <li><span class="c">GEÄNDERT</span> A: Backup-Kachel mit Wolke und Punkt; im Fenster ist die Backup-Datei eingeklappt</li>
+    <li>Unverändert: Backup-Datei, Import, Export, Speichern von Hand (kein Autosave)</li>
+  </ul>
+  <h3>Grenze</h3>
+  <p>Sind alle Browserdaten gelöscht, ist auch die Anmeldung weg. Dann einmal neu anmelden, danach kommt alles zurück. Nicht gespeicherte Entwürfe gehen nicht online.</p>
+  <h3>Noch offen</h3>
+  <ol><li>A oder B?</li></ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur', SC=()=>window.__mkSc||'an';
+  let ST='out', RUN=0; // out · code · up · ok · off
+  const css=document.createElement('style'); css.textContent=`
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:8px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a;right:0}
+    .mkon{border:1px solid rgba(63,169,255,.3);background:linear-gradient(180deg,#121621,#0d0f15);border-radius:14px;padding:14px;font-family:'Rajdhani',sans-serif;color:var(--metal);font-size:14px;line-height:1.35;margin-bottom:6px}
+    .mkhd{display:flex;gap:12px;align-items:center}.mkhd .uic{width:28px;height:28px;flex:none;color:var(--blue-2)} .mkhd span{min-width:0} .mkhd b{display:block;color:var(--white);font-size:17px}
+    .mkon.ok .mkhd .uic{color:#4be08a}.mkon.off .mkhd .uic{color:#ff9d7a}
+    .mkon input{width:100%;height:50px;margin-top:12px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:#07090d;color:var(--white);font:600 17px 'Rajdhani',sans-serif;padding:0 14px;outline:none;user-select:text;-webkit-user-select:text}
+    .mkon input:focus{border-color:var(--blue)} .mkon input.cd{font:700 24px 'JetBrains Mono',monospace;letter-spacing:.35em;text-align:center;padding:0}
+    .mkon .go{width:100%;height:50px;margin-top:10px;border-radius:10px;border:1px solid var(--blue);background:rgba(63,169,255,.22);color:#fff;font:700 16px 'Rajdhani',sans-serif;cursor:pointer}
+    .mkon .lk{border:0;background:none;color:var(--blue-2);font:600 14px 'Rajdhani',sans-serif;min-height:44px;padding:0 4px;cursor:pointer}
+    .mkon .er{color:#ff9d7a;margin-top:8px} .mkon .er:empty{display:none}
+    .mkft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;border-top:1px solid rgba(255,255,255,.07);padding-top:4px;color:var(--dim);font-size:13px}.mkft span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mkbar{height:6px;border-radius:3px;background:#07090d;margin-top:12px;overflow:hidden}.mkbar i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+    #pbBackupBtn{position:relative}.mkdot{width:9px;height:9px;border-radius:50%;flex:none;background:#7d818c} #pbBackupBtn .mkdot{position:absolute;top:7px;right:7px}
+    .mkdot.ok{background:#4be08a;box-shadow:0 0 6px rgba(75,224,138,.6)}.mkdot.up{background:var(--blue);box-shadow:0 0 6px var(--blue)}.mkdot.off,.mkdot.out{background:#ff9d7a;box-shadow:0 0 6px rgba(255,157,122,.7)}
+    #mkRow{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:6px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:var(--panel-inset);color:var(--metal);font:600 14px 'Rajdhani',sans-serif;text-align:left;cursor:pointer;flex-shrink:0}
+    #mkRow .t{flex:1;min-width:0} #mkRow b{color:var(--white)} #mkRow .uic{width:16px;height:16px;color:var(--dim)}
+    #mkLeer .lead{font-size:15px;line-height:1.4;color:var(--metal);margin:0 0 12px} #mkLeer .lead b{color:var(--white)} #mkLeer .nb-opt+.nb-opt{margin-top:8px}
+    #mkLeer .mkbar{margin:14px 0}
+    #bkSheet{max-height:calc(100% - 12px);overflow-y:auto}
+    #mkFile{border:1px solid rgba(255,255,255,.1);border-radius:12px;background:var(--panel);margin-top:12px} #mkFile summary{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;cursor:pointer;list-style:none;font-family:'Rajdhani',sans-serif} #mkFile summary::-webkit-details-marker{display:none}
+    #mkFile summary span{flex:1} #mkFile summary b{display:block;font-size:16px;color:var(--white)} #mkFile summary small{font-size:12px;color:var(--dim)} #mkFile summary .uic{width:22px;height:22px;color:var(--blue-2)} #mkFile summary .chev{width:18px;height:18px;color:var(--dim)} #mkFile[open] .chev{transform:rotate(180deg)}
+    #mkFile>div{padding:2px 12px 12px;display:flex;flex-direction:column;gap:8px}
+  `; document.head.appendChild(css);
+  const CL='<path d="M7 18.5h10.2a3.8 3.8 0 0 0 .6-7.55A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/>';
+  const ICO={ok:CL+'<path d="M9.3 13.6l2 2 3.6-3.8"/>', up:CL+'<path d="M12 16v-4.6M10 13.2l2-2 2 2"/>', off:CL+'<path d="M12 11v2.6M12 15.8v.2"/>', out:CL};
+  const say=t=>hmToast(t,false), H=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.firstElementChild; };
+  const rm=id=>{ const x=$id(id); if(x) x.remove(); };
+  const hd=(i,b,t)=>'<div class="mkhd">'+bkIc(ICO[i])+'<span><b>'+b+'</b>'+t+'</span></div>';
+  const TXT={ok:['Alles online gesichert','Zuletzt vor 2 Minuten'], up:['Wird gesichert …','3 von 47 fehlen noch'], off:['Offline','2 Beats warten und gehen hoch, sobald wieder Netz da ist.'], out:['Nicht online gesichert','Melde dich an, dann sichert Drumstar alles von selbst.'], code:['Code eingeben','']};
+  const FT='<div class="mkft"><span>andreas@beispiel.de</span><button class="lk" data-mk="logout">Abmelden</button></div>';
+  // Karte „Online“ (in A im Backup-Fenster, in B im eigenen Fenster)
+  function card(box){
+    const t=TXT[ST]; box.className='mkon mk-n '+ST;
+    if(ST==='out') box.innerHTML=hd('out',t[0],t[1])+'<input type="email" inputmode="email" autocomplete="off" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"><div class="er"></div><button class="go" data-mk="mail">Code schicken</button>';
+    else if(ST==='code') box.innerHTML=hd('out','Code eingeben','6 Ziffern, eben per E-Mail geschickt.')+'<input class="cd" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="······" aria-label="Code"><div class="er"></div><button class="go" data-mk="code">Anmelden</button><button class="lk" data-mk="back">Andere E-Mail-Adresse</button>';
+    else if(ST==='up') box.innerHTML=hd('up',t[0],'<span class="pt">'+t[1]+'</span>')+'<div class="mkbar"><i style="width:94%"></i></div>'+FT;
+    else box.innerHTML=hd(ST,t[0],t[1])+FT;
+    const er=m=>box.querySelector('.er').textContent=m, inp=box.querySelector('input');
+    box.onclick=e=>{ const b=e.target.closest('[data-mk]'); if(!b) return; const k=b.dataset.mk;
+      if(k==='mail'){ if(!/.+@.+\..+/.test(inp.value)) return er('Bitte eine gültige E-Mail-Adresse eingeben.'); ST='code'; paint(); }
+      if(k==='code'){ if(!/^\d{6}$/.test(inp.value)) return er('Der Code hat 6 Ziffern.'); ST='up'; paint(); upload(); }
+      if(k==='back'||k==='logout'){ RUN++; ST='out'; paint(); if(k==='logout') say('Abgemeldet. Deine Beats bleiben auf dem Handy.'); } };
+  }
+  function upload(){ const r=++RUN; let n=0; const f=()=>{ if(r!==RUN) return; n=Math.min(47,n+3); document.querySelectorAll('.mkon .pt').forEach(x=>x.textContent=n+' von 47 hochgeladen'); document.querySelectorAll('.mkon .mkbar i').forEach(x=>x.style.width=n/47*100+'%');
+    if(n>=47){ ST='ok'; paint(); say('Alles online gesichert'); } else setTimeout(f,160); }; f(); }
+  // B: eigenes Fenster
+  const O=H('<div class="sheet" id="mkOn" role="dialog" aria-label="Online-Speicher"><div class="sh"><span>Online-Speicher</span><button class="shx" aria-label="Schließen">✕</button></div><div class="mkon"></div><div class="hl">Gesichert werden Beats, Songs, Samples, Sets, Rhythmen und Akkordfolgen, sobald du sie speicherst.</div></div>');
+  document.body.appendChild(O); O.querySelector('.shx').onclick=()=>closeSheets();
+  const _cs=closeSheets; closeSheets=function(){ _cs.apply(this,arguments); O.classList.remove('open'); };
+  $id('sheetVeil').addEventListener('click',()=>{ if(L.classList.contains('open')) $id('sheetVeil').style.display='block'; else O.classList.remove('open'); });
+  const openOn=()=>{ if(VAR()==='A') return bkOpen(); closeSheets(); card(O.querySelector('.mkon')); $id('sheetVeil').style.display='block'; O.classList.add('open'); };
+  // 3: Speicher leer
+  const L=H('<div class="sheet" id="mkLeer" role="dialog" aria-label="Speicher ist leer"></div>'); document.body.appendChild(L);
+  function leer(){
+    L.innerHTML='<div class="sh"><span>Deine Beats sind nicht mehr da</span></div><p class="lead">Zuletzt waren hier <b>31 Beats, 2 Songs und 14 Samples</b>. Jetzt ist der Speicher im Browser leer.</p>'+
+      (NEU() ? bkOpt(ICO.ok,'pri mk-n','Online zurückholen','31 Beats, 2 Songs, 14 Samples. Zuletzt gesichert heute, 12:40 Uhr.','mkGet') : '')+
+      bkOpt(BK_IC.load,NEU()?'':'pri','Backup wiederherstellen …','Letztes Backup: 12.12. Die Datei liegt meist in „Downloads“.','mkRest')+
+      bkOpt(BK_CAT[0][3],'','Mit Demo-Beats starten','Beats zum Ausprobieren. Wiederherstellen geht auch später.','mkDemo')+
+      bkOpt('<path d="M12 5v14M5 12h14"/>','','Leer starten','Ohne Beats in der Liste.','mkNone');
+    $id('sheetVeil').style.display='block'; L.classList.add('open');
+    const zu=t=>{ L.classList.remove('open'); $id('sheetVeil').style.display='none'; say(t); };
+    $id('mkRest').onclick=()=>zu('Mockup: hier öffnet sich die Dateiauswahl'); $id('mkDemo').onclick=()=>zu('Demo-Beats geladen (nachgestellt)'); $id('mkNone').onclick=()=>zu('Leer gestartet (nachgestellt)');
+    if(NEU()) $id('mkGet').onclick=()=>{ L.innerHTML='<div class="sh"><span>Wird zurückgeholt …</span></div><p class="lead">0 von 47</p><div class="mkbar"><i></i></div>'; const r=++RUN; let n=0;
+      const f=()=>{ if(r!==RUN) return; n=Math.min(47,n+3); L.querySelector('.lead').textContent=n+' von 47'; L.querySelector('.mkbar i').style.width=n/47*100+'%'; if(n>=47) setTimeout(()=>r===RUN && zu('31 Beats, 2 Songs und 14 Samples sind wieder da'),300); else setTimeout(f,150); }; f(); };
+  }
+  // Echtes Sichern, Speichern und Löschen im Mockup sperren
+  document.addEventListener('click',e=>{ const b=e.target.closest('#bkSave,#bkLoad,#patternSaveBtn,#patternCopyBtn,#grpSaveBtn,#bkRemGo,#bkRemNo,.prow-del'); if(!b) return; e.stopImmediatePropagation(); e.preventDefault(); say('Mockup: hier nur angedeutet, nichts geändert'); },true);
+  const _home=bkHome;
+  bkHome=async function(){ await _home(); if(VAR()!=='A' || $id('mkCard')) return; const c=H('<div id="mkCard"></div>'); bkBody.insertBefore(c,bkBody.firstChild); card(c);
+    const h=[...bkBody.children].filter(x=>x.classList.contains('hl')).pop(); if(h) h.textContent='Die Backup-Datei ist die zweite, unabhängige Kopie. Ab und zu eine reicht.';
+    if(!$id('bkSave')) return; // Datei-Backup eingeklappt darunter
+    const D=H('<details id="mkFile" class="mk-c"><summary>'+bkIc(BK_IC.file)+'<span><b>Backup-Datei</b><small></small></span><svg class="uic chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></summary><div></div></details>'), l=bkBody.querySelector('.bk-last span');
+    D.querySelector('small').textContent=l ? l.textContent : ''; [...bkBody.children].forEach(x=>{ if(x!==c) D.lastElementChild.appendChild(x); }); bkBody.appendChild(D); };
+  function paint(){
+    const c=$id('mkCard'); if(c) card(c); if(O.classList.contains('open')) card(O.querySelector('.mkon'));
+    const st=ST==='code'?'out':ST, b=$id('pbBackupBtn'); let d=b.querySelector('.mkdot'); if(d) d.remove(); b.classList.toggle('mk-c',VAR()==='A');
+    if(!b.dataset.svg) b.dataset.svg=b.querySelector('svg').innerHTML; b.querySelector('svg').innerHTML=VAR()==='A' ? CL : b.dataset.svg; b.classList.remove('due');
+    if(VAR()==='A') b.appendChild(H('<i class="mkdot '+st+'"></i>'));
+    rm('mkRow'); if(VAR()==='B'){ const r=H('<button id="mkRow" class="mk-n"><i class="mkdot '+st+'"></i><span class="t"><b>'+({ok:'Online gesichert',up:'Wird gesichert …',off:'Offline',out:'Nicht online gesichert'})[st]+'</b> · '+({ok:'vor 2 Minuten',up:'3 fehlen noch',off:'2 Beats warten',out:'Anmelden'})[st]+'</span><svg class="uic" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'); r.onclick=openOn; $id('pbTop').after(r); }
+    const p=$id('pbState'); if(p.dataset.t==null){ p.dataset.t=p.querySelector('span').textContent; p.dataset.k=p.className; }
+    if(NEU() && SC()==='st'){ p.className='ok mk-c'; p.querySelector('span').textContent=({ok:'Gespeichert · online',up:'Gespeichert · wird hochgeladen',off:'Gespeichert · wartet auf Netz',out:'Gespeichert · nur auf diesem Handy'})[st]; } else { p.className=p.dataset.k; p.querySelector('span').textContent=p.dataset.t; }
+    if(window.__mkTell) window.__mkTell(st);
+  }
+  window.__mkNext=()=>{ RUN++; const o=['ok','up','off','out']; ST=o[(o.indexOf(ST)+1)%4]; paint(); };
+  function all(){
+    RUN++; document.body.classList.toggle('mkmark', !!window.__mkMark && NEU()); L.classList.remove('open'); closeSheets(); closeAllOverlays(); $id('sheetVeil').style.display='none'; switchTab('pattern');
+    const s=SC(); ST=s==='st' ? 'ok' : 'out'; $id('bkRem').style.display=NEU() && s==='st' ? 'none' : '';
+    if(s==='zu'){ paint(); return leer(); }
+    $id('lcdPatternBtn').click(); patternsOverlay.scrollTop=0; paint();
+    if(s==='an'){ if(NEU()) openOn(); else bkOpen(); }
+  }
+  window.__mkRender=all; all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true, SCN='an';
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('bkSheet') || typeof w.bkOpen!=='function' || typeof w.switchTab!=='function' || typeof w.hmToast!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.__mkSc=SCN; w.__mkTell=t=>{ sb.textContent=({ok:'Gesichert',up:'Lädt hoch',off:'Offline',out:'Abgemeldet'})[t]+' ›'; }; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; sbS(); document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const again=()=>{ const w=fR.contentWindow; if(w){ w.__mkSc=SCN; w.__mkRender && w.__mkRender(); } };
+const sb=document.getElementById('safeBtn'), sbS=()=>{ sb.hidden=SCN!=='st' || VAR==='cur'; }; sbS();
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ SCN=b.dataset.sc; document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b)); sbS(); again(); });
+sb.onclick=()=>{ const w=fR.contentWindow; if(w && w.__mkNext) w.__mkNext(); };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
