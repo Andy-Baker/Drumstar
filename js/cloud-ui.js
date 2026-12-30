@@ -6,7 +6,7 @@
 const CL_P='<path d="M7 18.5h10.2a3.8 3.8 0 0 0 .6-7.55A6 6 0 0 0 6.3 9.6 4.5 4.5 0 0 0 7 18.5z"/>';
 const CL_IC={ok:CL_P+'<path d="M9.3 13.6l2 2 3.6-3.8"/>', up:CL_P+'<path d="M12 16v-4.6M10 13.2l2-2 2 2"/>', off:CL_P+'<path d="M12 11v2.6M12 15.8v.2"/>', out:CL_P};
 const CL_TR='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>';
-let clStep='mail', clMail='', clMsg='', clBusy=false;
+let clMail='', clMsg='', clBusy=false;
 function clAgo(t){ if(!t) return ''; const m=Math.floor((Date.now()-t)/60000); return m<1 ? 'gerade eben' : m<60 ? 'vor '+m+(m===1?' Minute':' Minuten') : bkSince(t)==='heute' || m<720 ? 'um '+new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr' : bkSince(t); }
 function clText(){
   const s=CLOUD.st, last=cloudS.last ? 'Zuletzt '+clAgo(cloudS.last)+'.' : '';
@@ -20,13 +20,14 @@ function clHead(ic,b,t){ return '<div class="cl-hd">'+bkIc(CL_IC[ic])+'<span><b>
 function clCard(){
   const box=$id('clCard'); if(!box) return;
   if(!cloudIn()){
-    const code=clStep==='code', key='out'+clStep; if(box.dataset.k===key){ clForm(box); return; } // Eingabe nicht neu aufbauen
-    box.dataset.k=key; box.className='cl-card';
-    box.innerHTML=(code ? clHead('out','Code eingeben','Eben per E-Mail an <span class="cl-m"></span> geschickt.') : clHead('out','Nicht online gesichert','Melde dich an, dann sichert Drumstar alles Gespeicherte von selbst.'))+
-      '<form novalidate><input '+(code ? 'class="cd" id="clCode" inputmode="numeric" maxlength="10" autocomplete="one-time-code" placeholder="······" aria-label="Code"' : 'id="clMailIn" type="email" inputmode="email" autocomplete="email" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse"')+'>'+
-      '<div class="cl-er" role="alert"></div><button class="cl-go" type="submit"></button></form>'+(code ? '<button class="cl-lk" id="clBack">Andere E-Mail-Adresse</button>' : '');
-    if(code){ box.querySelector('.cl-m').textContent=clMail; $id('clBack').onclick=()=>{ clStep='mail'; clMsg=''; clCard(); }; } else $id('clMailIn').value=clMail;
-    box.querySelector('form').onsubmit=e=>{ e.preventDefault(); code ? clDoCode($id('clCode').value) : clDoMail($id('clMailIn').value); };
+    if(box.dataset.k==='out'){ clForm(box); return; } // Eingabe nicht neu aufbauen
+    box.dataset.k='out'; box.className='cl-card';
+    box.innerHTML=clHead('out','Nicht online gesichert','Melde dich an, dann sichert Drumstar alles Gespeicherte von selbst.')+
+      '<form novalidate><input id="clMailIn" name="email" type="email" inputmode="email" autocomplete="username" placeholder="E-Mail-Adresse" aria-label="E-Mail-Adresse">'+
+      '<input id="clPw" name="password" type="password" autocomplete="current-password" placeholder="Passwort" aria-label="Passwort">'+
+      '<div class="cl-er" role="alert"></div><button class="cl-go" type="submit"></button></form>';
+    $id('clMailIn').value=clMail;
+    box.querySelector('form').onsubmit=e=>{ e.preventDefault(); clLogin($id('clMailIn').value, $id('clPw').value); };
     clForm(box); return;
   }
   const [ic,b,t]=clText(); box.dataset.k='in'; box.className='cl-card '+ic;
@@ -35,21 +36,19 @@ function clCard(){
     '<button class="cl-row" id="clTrashBtn">'+bkIc(CL_TR)+'<span><b>Papierkorb</b><small>'+(CLOUD.trash==null ? 'Gelöschtes zurückholen' : CLOUD.trash ? bkN(CLOUD.trash,'Eintrag','Einträge')+' · bleiben '+CLOUD_TRASH_DAYS+' Tage' : 'leer')+'</small></span>'+bkIc('<path d="M9 6l6 6-6 6"/>')+'</button>'+
     '<div class="cl-ft"><span></span>'+(CLOUD.st==='ok' || CLOUD.st==='off' || CLOUD.st==='err' ? '<button class="cl-lk" id="clNow">Jetzt prüfen</button>' : '')+'<button class="cl-lk" id="clOut">Abmelden</button></div>';
   box.querySelector('.cl-ft span').textContent=cloudA.email;
-  $id('clOut').onclick=()=>{ clStep='mail'; clMsg=''; cloudLogout(); hmToast('Abgemeldet. Deine Beats bleiben auf dem Handy.', false); };
+  $id('clOut').onclick=()=>{ clMsg=''; cloudLogout(); hmToast('Abgemeldet. Deine Beats bleiben auf dem Handy.', false); };
   if($id('clNow')) $id('clNow').onclick=()=>cloudSync();
   if($id('clPull')) $id('clPull').onclick=()=>{ if(isPlaying) stop(); clPull(); };
   $id('clTrashBtn').onclick=()=>clTrashOpen(true);
   if(CLOUD.st==='ok' && Date.now()-(CLOUD.trashT||0)>60000){ CLOUD.trashT=Date.now(); cloudTrash().then(()=>{ if($id('bkSheet').classList.contains('open')) clCard(); }, ()=>{}); } // Anzahl nachtragen
 }
-function clForm(box){ box.querySelector('.cl-er').textContent=clMsg||CLOUD.err||''; const g=box.querySelector('.cl-go'); g.disabled=clBusy; g.textContent=clBusy ? 'Moment …' : clStep==='code' ? 'Anmelden' : 'Code schicken'; }
-async function clDoMail(v){
-  if(clBusy) return; clMail=v.trim(); CLOUD.err=''; if(!/^\S+@\S+\.\S+$/.test(clMail)){ clMsg='Bitte eine gültige E-Mail-Adresse eingeben.'; return clCard(); }
-  clBusy=true; clMsg=''; clCard(); clMsg=await cloudSendCode(clMail); clBusy=false; if(!clMsg) clStep='code'; clCard(); if(clStep==='code' && $id('clCode')) $id('clCode').focus();
-}
-async function clDoCode(v){
-  if(clBusy) return; const c=v.replace(/\D/g,''); if(c.length<6){ clMsg='Bitte den ganzen Code aus der E-Mail eingeben.'; return clCard(); }
-  clBusy=true; clMsg=''; clCard(); clMsg=await cloudVerify(clMail, c); clBusy=false; if(clMsg) return clCard();
-  clStep='mail'; if(isPlaying) stop(); clPull();
+function clForm(box){ box.querySelector('.cl-er').textContent=clMsg||CLOUD.err||''; const g=box.querySelector('.cl-go'); g.disabled=clBusy; g.textContent=clBusy ? 'Moment …' : 'Anmelden'; }
+async function clLogin(m, pw){
+  if(clBusy) return; clMail=m.trim(); CLOUD.err=''; clMsg='';
+  if(!/^\S+@\S+\.\S+$/.test(clMail)) clMsg='Bitte eine gültige E-Mail-Adresse eingeben.'; else if(!pw) clMsg='Bitte das Passwort eingeben.';
+  if(clMsg) return clCard();
+  clBusy=true; clCard(); clMsg=await cloudLogin(clMail, pw); clBusy=false; if(clMsg) return clCard();
+  if(isPlaying) stop(); clPull();
 }
 // Zurückholen bzw. erster Abgleich nach dem Anmelden
 async function clPull(){

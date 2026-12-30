@@ -235,7 +235,7 @@ function lossDone(how){ const f=LOSS; LOSS=null; $id('lossSheet').classList.remo
 function lossAsk(I){ // → 'restore' | 'demo' | 'leer'
   const last=bkLastGet(), parts=[I.p && bkN(I.p,'Beat','Beats'), I.s && bkN(I.s,'Song','Songs'), I.m && bkN(I.m,'Sample','Samples')].filter(Boolean);
   $id('lossTxt').innerHTML='Zuletzt '+(parts.length===1 && /^1 /.test(parts[0]) ? 'war' : 'waren')+' hier <b>'+(bkList(parts)||'eigene Sets und Rhythmen')+'</b>. Jetzt ist der Speicher im Browser leer.';
-  $id('lossBody').innerHTML=bkOpt(CL_IC.ok,'pri','Online zurückholen',cloudIn() ? 'Beats, Songs und Samples aus dem Online-Speicher.'+(cloudS.last ? ' Zuletzt gesichert '+clAgo(cloudS.last)+'.' : '') : 'Mit E-Mail und Code anmelden, dann kommt alles zurück.','lossCloud')+
+  $id('lossBody').innerHTML=bkOpt(CL_IC.ok,'pri','Online zurückholen',cloudIn() ? 'Beats, Songs und Samples aus dem Online-Speicher.'+(cloudS.last ? ' Zuletzt gesichert '+clAgo(cloudS.last)+'.' : '') : 'Mit E-Mail und Passwort anmelden, dann kommt alles zurück.','lossCloud')+
     bkOpt(BK_IC.load,'','Backup wiederherstellen …',(last ? 'Letztes Backup: '+new Date(last).toLocaleDateString('de-DE')+'. ' : 'Hier wurde noch keins gemacht. Vielleicht hast du eins von einem anderen Gerät. ')+'Die Datei „drumstar-backup-….zip“ liegt meist in „Downloads“.','lossRest')+
     bkOpt(BK_CAT[0][3],'','Mit Demo-Beats starten','Beats zum Ausprobieren. Wiederherstellen geht auch später.','lossDemo')+
     bkOpt('<path d="M12 5v14M5 12h14"/>','','Leer starten','Ohne Beats in der Liste.','lossNone');

@@ -55,20 +55,18 @@ async function cloudReq(path, o, again){
 }
 async function cloudJson(path, o){ const r=await cloudReq(path, o); if(!r.ok) throw new CloudErr('http', (await cloudErrText(r)).msg, r.status); return r.status===204 ? null : r.json(); }
 
-// ---- Anmelden: Code per E-Mail ----
-async function cloudSendCode(email){ // → '' oder Fehlertext
-  let r; try{ r=await cloudAuthPost('otp', {email, create_user:true}); }catch(e){ return 'Kein Netz. Bitte später noch einmal.'; }
-  if(r.ok) return '';
-  const e=await cloudErrText(r);
-  if(r.status===429 || /rate_limit/.test(e.code)) return 'Gerade wurden zu viele Codes verschickt. Bitte in einer Stunde noch einmal.';
-  if(/not_authorized|signup_disabled|otp_disabled|not_allowed/.test(e.code) || /not allowed|not authorized/i.test(e.msg)) return 'Der Online-Speicher ist für diese Adresse nicht freigeschaltet.';
-  if(/email.*invalid|validation/.test(e.code)) return 'Diese E-Mail-Adresse wird nicht angenommen.';
-  return 'Der Code konnte nicht verschickt werden. Bitte später noch einmal.';
-}
-async function cloudVerify(email, token){ // → '' oder Fehlertext
-  let r; try{ r=await cloudAuthPost('verify', {type:'email', email, token}); }catch(e){ return 'Kein Netz. Bitte später noch einmal.'; }
-  if(!r.ok) return r.status===429 ? 'Zu viele Versuche. Bitte kurz warten.' : 'Der Code stimmt nicht oder ist abgelaufen.';
-  const j=await r.json(); if(!j.access_token || !j.user) return 'Anmelden hat nicht geklappt. Bitte neuen Code anfordern.';
+// ---- Anmelden: E-Mail + Passwort. Konten legt nur der Betreiber im Supabase-Dashboard an (keine Registrierung in der App);
+// Code per E-Mail ging nicht: eigene Mailvorlagen brauchen einen eigenen Mailserver. Das Passwort wird nicht gespeichert, nur die Sitzung. ----
+async function cloudLogin(email, password){ // → '' oder Fehlertext
+  let r; try{ r=await cloudAuthPost('token?grant_type=password', {email, password}); }catch(e){ return 'Kein Netz. Bitte später noch einmal.'; }
+  if(!r.ok){
+    const e=await cloudErrText(r);
+    if(r.status===429) return 'Zu viele Versuche. Bitte kurz warten.';
+    if(/email_not_confirmed/.test(e.code)) return 'Das Konto ist noch nicht bestätigt.';
+    if(r.status===400 || r.status===401 || r.status===403 || r.status===422) return 'E-Mail oder Passwort stimmt nicht.';
+    return 'Der Server antwortet nicht. Bitte später noch einmal.';
+  }
+  const j=await r.json(); if(!j.access_token || !j.user) return 'Anmelden hat nicht geklappt. Bitte noch einmal versuchen.';
   cloudTakeAuth(j, email);
   if(cloudS.uid!==cloudA.uid) cloudS={uid:cloudA.uid, base:{}, del:{}, sha:cloudS.sha||{}, last:0}; // anderes Konto: Vergleich von vorn
   delete cloudS.noPull; cloudKeep(); CLOUD.ready=true; return '';

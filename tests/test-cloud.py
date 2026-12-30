@@ -14,8 +14,8 @@ class Srv:
     async def out(st, j=None): await route.fulfill(status=st, headers=H, content_type='application/json', body='' if j is None else json.dumps(j))
     P=u.path; Q={k:v[0] for k,v in parse_qs(u.query, keep_blank_values=True).items()}; s.log.append(q.method+' '+P)
     sess=lambda:{'access_token':'at%d'%s.tok,'refresh_token':'rt%d'%s.tok,'expires_in':s.exp,'user':{'id':'u1','email':'a@b.de'}}
-    if P=='/auth/v1/otp': return await out(422,{'error_code':'email_address_not_authorized','msg':'x'}) if 'fremd' in q.post_data else await out(200,{})
-    if P=='/auth/v1/verify': return await out(200,sess()) if json.loads(q.post_data)['token']=='123456' else await out(403,{'error_code':'otp_expired'})
+    if P=='/auth/v1/token' and Q.get('grant_type')=='password':
+      j=json.loads(q.post_data); return await out(200,sess()) if (j['email'],j['password'])==('a@b.de','geheim 1') else await out(400,{'error_code':'invalid_credentials','msg':'x'})
     if P=='/auth/v1/token':
       if not s.refresh_ok or json.loads(q.post_data)['refresh_token']!='rt%d'%s.tok: return await out(400,{'error_code':'refresh_token_not_found'})
       s.tok+=1; return await out(200,sess())
@@ -66,15 +66,15 @@ async def main():
       c=await b.new_context(viewport={'width':360,'height':740}); await c.route('https://*.supabase.co/**', S.handle); g=await c.new_page(); g.on('pageerror',lambda e:errs.append(str(e)[:200])); return g
     async def start(g): await g.goto('about:blank'); await g.goto(URL,wait_until='domcontentloaded'); await g.wait_for_timeout(1800)
     async def bk(g): await g.evaluate("closeSheets()"); await g.click('#lcdPatternBtn'); await g.wait_for_timeout(300); await g.click('#pbBackupBtn'); await g.wait_for_timeout(400)
-    async def login(g): await g.fill('#clMailIn','a@b.de'); await g.click('.cl-go'); await g.wait_for_selector('#clCode'); await g.fill('#clCode','123456'); await g.click('.cl-go'); await g.wait_for_function("CLOUD.st==='ok'",timeout=15000); await g.wait_for_timeout(500)
+    async def login(g): await g.fill('#clMailIn','a@b.de'); await g.fill('#clPw','geheim 1'); await g.click('.cl-go'); await g.wait_for_function("CLOUD.st==='ok'",timeout=15000); await g.wait_for_timeout(500)
     g=await ctx(); await start(g); await g.evaluate(SEED); await g.wait_for_timeout(1500)
     ok('Abgemeldet: keine einzige Anfrage', S.log==[], S.log[:3])
     await bk(g); r=await g.evaluate("(()=>{ const a=$id('bkSheet').getBoundingClientRect(); return [a.top>=0, a.bottom<=innerHeight+1, $id('bkFileBox').open]; })()"); ok('Backup-Fenster: passt, Datei eingeklappt', r==[True,True,False], r); await g.screenshot(path=OUT+'/anmelden.png')
     await g.click('#bkFileBox summary'); await g.wait_for_timeout(300); r=await g.evaluate("$id('bkSheet').getBoundingClientRect().top"); ok('Aufgeklappt: Kopf bleibt im Bild', r>=0, r); await g.click('#bkFileBox summary')
     await g.fill('#clMailIn','quatsch'); await g.click('.cl-go'); ok('Ungültige Adresse', 'gültige' in await g.text_content('.cl-er') and S.log==[])
-    await g.fill('#clMailIn','fremd@b.de'); await g.click('.cl-go'); await g.wait_for_timeout(400); ok('Fremde Adresse: klare Meldung', 'nicht freigeschaltet' in await g.text_content('.cl-er'), await g.text_content('.cl-er'))
-    await g.fill('#clMailIn','a@b.de'); await g.click('.cl-go'); await g.wait_for_selector('#clCode'); await g.fill('#clCode','999999'); await g.click('.cl-go'); await g.wait_for_timeout(400); ok('Falscher Code', 'stimmt nicht' in await g.text_content('.cl-er')); await g.screenshot(path=OUT+'/code.png')
-    await g.fill('#clCode','123 456'); await g.click('.cl-go'); await g.wait_for_function("CLOUD.st==='ok'",timeout=15000); await g.wait_for_timeout(400)
+    await g.fill('#clMailIn','a@b.de'); await g.click('.cl-go'); ok('Ohne Passwort: Hinweis', 'Passwort eingeben' in await g.text_content('.cl-er') and S.log==[])
+    await g.fill('#clPw','falsch'); await g.click('.cl-go'); await g.wait_for_timeout(400); ok('Falsches Passwort: Meldung, Eingabe bleibt', 'stimmt nicht' in await g.text_content('.cl-er') and await g.input_value('#clMailIn')=='a@b.de'); await g.screenshot(path=OUT+'/passwort.png')
+    await g.fill('#clPw','geheim 1'); await g.click('.cl-go'); await g.wait_for_function("CLOUD.st==='ok'",timeout=15000); await g.wait_for_timeout(400); ok('Passwort wird nirgends gespeichert', 'geheim' not in await g.evaluate('JSON.stringify(localStorage)'))
     ks=sorted(k for k,_ in S.items); ok('Alles oben, Demo-Beats nicht', ks==sorted(['pattern','pattern','song','beat','rh','hm','pad','drumset','sample','sample','pads']), ks)
     ok('Gleiches Audio nur einmal', S.uploads==1 and all(hashlib.sha256(v).hexdigest()==k for k,v in S.blobs.items()), S.uploads)
     ok('Karte + Kachel: gesichert', 'Alles online gesichert' in await g.text_content('#clCard') and await g.evaluate("$id('pbBackupBtn').classList.contains('cl-ok')")); await g.screenshot(path=OUT+'/gesichert.png')

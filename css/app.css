@@ -2080,7 +2080,7 @@ body.sgdrag .sg-tl{touch-action:none}
 .cl-hd{display:flex;gap:12px;align-items:center} .cl-hd .uic{width:28px;height:28px;flex:none;color:var(--blue-2)} .cl-hd span{min-width:0;overflow-wrap:anywhere} .cl-hd b{display:block;color:var(--white);font-size:17px} .cl-hd em{font-style:normal}
 .cl-card.ok .cl-hd .uic{color:#4be08a} .cl-card.off .cl-hd .uic{color:#ff9d7a}
 .cl-card input{width:100%;height:50px;margin-top:12px;border-radius:10px;border:1px solid rgba(63,169,255,.4);background:#07090d;color:var(--white);font:600 17px 'Rajdhani',sans-serif;padding:0 14px;outline:none;box-sizing:border-box;user-select:text;-webkit-user-select:text}
-.cl-card input:focus{border-color:var(--blue)} .cl-card input.cd{font:700 22px 'JetBrains Mono',monospace;letter-spacing:.25em;text-align:center;padding:0}
+.cl-card input:focus{border-color:var(--blue)}
 .cl-go{width:100%;height:50px;margin-top:10px;border-radius:10px;border:1px solid var(--blue);background:rgba(63,169,255,.22);color:#fff;font:700 16px 'Rajdhani',sans-serif;cursor:pointer} .cl-go:disabled{opacity:.5}
 .cl-lk{border:0;background:none;color:var(--blue-2);font:600 14px 'Rajdhani',sans-serif;min-height:44px;padding:0 4px;cursor:pointer;flex:none}
 .cl-er{color:#ff9d7a;margin-top:8px} .cl-er:empty{display:none}
