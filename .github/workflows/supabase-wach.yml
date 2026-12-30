@@ -1,0 +1,16 @@
+# Hält das Supabase-Projekt „drumstar“ wach (#127): Free-Projekte pausieren nach etwa einer Woche ohne Nutzung.
+# Ruft alle 3 Tage public.ping() auf (supabase/migrations/003_ping.sql). Der Schlüssel ist der öffentliche (wie in js/cloud.js).
+name: Supabase wach halten
+on:
+  schedule:
+    - cron: '23 4 */3 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping
+        run: |
+          curl -fsS -X POST 'https://xcnghkvnuhcsackchmvs.supabase.co/rest/v1/rpc/ping' \
+            -H 'apikey: sb_publishable_0Ex7sZIamDF5uWlTk-Ig_A_msevs-P1' \
+            -H 'Content-Type: application/json' -d '{}'

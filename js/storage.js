@@ -403,7 +403,7 @@ async function refreshPatternList(){
     const shareBtn=document.createElement('button'); shareBtn.className='act sec'; shareBtn.innerHTML=UI_IC.share+'Teilen'; shareBtn.title='Als Link teilen';
     shareBtn.addEventListener('click', (e)=>{ e.stopPropagation(); shareOpen('beat', item); });
 
-    prowFinish(row, loadBtn, [copyBtn, renameBtn, splitBtn, exportBtn, shareBtn, delBtn]);
+    prowFinish(row, loadBtn, [copyBtn, renameBtn, splitBtn, exportBtn, shareBtn, clVerBtn('pattern', item), delBtn].filter(Boolean)); // #127: Ältere Fassungen
     patternList.appendChild(row);
   });
 }
@@ -717,7 +717,7 @@ async function songRefreshList(){
     delBtn.onclick=async e=>{ e.stopPropagation(); await songDel(it.id); if(it.id===currentSongId) songSetCurrent(null,null); songRefreshList(); };
     const shareBtn=document.createElement('button'); shareBtn.className='act sec'; shareBtn.innerHTML=UI_IC.share+'Teilen'; shareBtn.title='Als Link teilen';
     shareBtn.onclick=e=>{ e.stopPropagation(); shareOpen('song', it); };
-    prowFinish(row, loadBtn, [exportBtn, shareBtn, delBtn]);
+    prowFinish(row, loadBtn, [exportBtn, shareBtn, clVerBtn('song', it), delBtn].filter(Boolean)); // #127: Ältere Fassungen
     songListEl.appendChild(row);
   });
 }

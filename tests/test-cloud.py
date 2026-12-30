@@ -24,7 +24,8 @@ class Srv:
     if P=='/rest/v1/items':
       if q.method=='GET':
         r=sorted(s.items.values(), key=lambda x:(x['kind'],x['id']))
-        if 'kind' in Q: ids=re.findall(r'"([^"]*)"',Q['id']); r=[x for x in r if x['kind']==Q['kind'][3:] and x['id'] in ids]
+        if Q.get('deleted_at')=='not.is.null': r=sorted([x for x in r if x.get('deleted_at')], key=lambda x:x['deleted_at'], reverse=True)
+        elif 'kind' in Q: ids=re.findall(r'"([^"]*)"',Q['id']); r=[x for x in r if x['kind']==Q['kind'][3:] and x['id'] in ids]
         else: r=r[int(Q['offset']):int(Q['offset'])+int(Q['limit'])]
         return await out(200,[{k:x[k] for k in Q['select'].split(',')} for x in r])
       if q.method=='PATCH': s.items[(Q['kind'][3:],Q['id'][3:])]['deleted_at']=json.loads(q.post_data)['deleted_at']; s.items[(Q['kind'][3:],Q['id'][3:])]['rev']+=1; return await out(204)
@@ -36,6 +37,9 @@ class Srv:
         if o and o['data']!=b['data']: s.vers.append(o)
         s.items[k]=b; r.append({'kind':b['kind'],'id':b['id'],'rev':b['rev']})
       return await out(201,r)
+    if P=='/rest/v1/item_versions' and q.method=='GET':
+      r=sorted([v for v in s.vers if v['kind']==Q['kind'][3:] and v['id']==Q['id'][3:]], key=lambda v:-v['rev'])
+      return await out(200,[{k:(v.get(k) or '2026-12-30T10:00:00Z') if k=='replaced_at' else v[k] for k in Q['select'].split(',')} for v in r])
     m=re.match(r'/storage/v1/object/(authenticated/)?samples/u1/(\w+)$',P)
     if m and q.method=='POST':
       if m[2] in s.blobs: return await out(400,{'statusCode':'409','error':'Duplicate','message':'The resource already exists'})
@@ -90,6 +94,20 @@ async def main():
     # Löschen, Rückgängig
     await g.evaluate("deletePatternFromIndexedDB('p_Zwei')"); await g.wait_for_timeout(2000); ok('Gelöscht = online nur markiert', S.items[('pattern','p_Zwei')]['deleted_at'] and S.items[('pattern','p_Zwei')]['data']['name']=='Zwei')
     await g.evaluate("(async()=>{ await songDel('p_song'); await songPut({id:'p_song',name:'Song',tracks:[],arrangement:{},savedAt:1}); })()"); await g.wait_for_timeout(2000); ok('Löschen + Rückgängig: bleibt online', not S.items[('song','p_song')]['deleted_at'])
+    # Papierkorb: gelöschten Beat zurückholen
+    await bk(g); await g.wait_for_timeout(600); await g.click('#clTrashBtn'); await g.wait_for_selector('#clSheet.open .cl-it'); await g.wait_for_timeout(400); t=await g.text_content('#clShBody'); await g.screenshot(path=OUT+'/papierkorb.png')
+    ok('Papierkorb zeigt den gelöschten Beat', 'Zwei' in t and 'gelöscht am' in t and 'Eins' not in t, t[:120])
+    await g.click('#clShBody .cl-it:has-text("Zwei") .cl-bt'); await g.wait_for_timeout(2500)
+    ok('Zurückgeholt: wieder hier und online nicht mehr gelöscht', await g.evaluate("loadPatternFromIndexedDB('p_Zwei').then(x=>!!x && x.name==='Zwei')") and not S.items[('pattern','p_Zwei')]['deleted_at'] and 'Zwei' not in await g.text_content('#clShBody'))
+    # Ältere Fassungen am Beat: früherer Stand (bpm vor 99) zurück, Rückgängig
+    await g.evaluate("closeSheets()"); await g.wait_for_timeout(300); old=[v for v in S.vers if v['id']=='p_Eins'][0]['data']['bpm']
+    await g.click('#patternList .pattern-row:has(.pname:text-is("Eins")) .prow-top .prow-btn:last-child'); await g.wait_for_timeout(200)
+    await g.click('#patternList .pattern-row:has(.pname:text-is("Eins")) .act:has-text("Ältere Fassungen")'); await g.wait_for_selector('#clSheet.open .cl-bt'); await g.wait_for_timeout(400); await g.screenshot(path=OUT+'/fassungen.png')
+    r=await g.evaluate("(()=>{ const a=$id('clSheet').getBoundingClientRect(); return [document.querySelectorAll('#clShBody .cl-bt').length, a.top>=0 && a.bottom<=innerHeight+1]; })()"); ok('Fassungen: ein früherer Stand, passt ins Bild', r==[1,True], r)
+    nv=len(S.vers); await g.click('#clShBody .cl-bt'); await g.wait_for_timeout(2500); r=await g.evaluate("loadPatternFromIndexedDB('p_Eins').then(x=>[x.bpm,x.name])")
+    ok('Fassung zurückgeholt: Beat ersetzt, online neu, jetziger Stand als Fassung', r==[old,'Eins'] and S.items[('pattern','p_Eins')]['data']['bpm']==old and any(v['data']['bpm']==99 for v in S.vers[nv:]), (r,old))
+    await g.click('#hmToast button'); await g.wait_for_timeout(2500); ok('Rückgängig: wieder 99', await g.evaluate("loadPatternFromIndexedDB('p_Eins').then(x=>x.bpm)")==99 and S.items[('pattern','p_Eins')]['data']['bpm']==99)
+    await g.evaluate("closeSheets(); closeAllOverlays()")
     # Offline
     S.off=True; await g.evaluate("(async()=>{ await savePatternToIndexedDB(Object.assign(collectPatternData('Drei','p_Drei'),{savedAt:Date.now()})); })()"); await g.wait_for_timeout(2000); ok('Offline: gemeldet, Beat liegt hier', await g.evaluate("CLOUD.st")=='off' and await g.evaluate("loadPatternFromIndexedDB('p_Drei').then(x=>!!x)"))
     S.off=False; await g.evaluate("window.dispatchEvent(new Event('online'))"); await g.wait_for_timeout(2500); ok('Wieder Netz: geht von selbst hoch', ('pattern','p_Drei') in S.items and await g.evaluate("CLOUD.st")=='ok')

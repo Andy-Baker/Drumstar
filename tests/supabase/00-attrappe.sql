@@ -1,4 +1,4 @@
--- Nachbau von auth/storage für ein leeres lokales Postgres. Ablauf: psql -f 00-attrappe.sql, dann supabase/migrations/001_…sql, dann 10-rechte.sql
+-- Nachbau von auth/storage für ein leeres lokales Postgres. Ablauf: psql -f 00-attrappe.sql, dann alle supabase/migrations/*.sql der Reihe nach, dann 10-rechte.sql
 create role anon; create role authenticated; create schema auth; create schema storage;
 create table auth.users(id uuid primary key,email text);
 create function auth.uid() returns uuid language sql stable as $$select (current_setting('request.jwt.claims',true)::json->>'sub')::uuid$$;

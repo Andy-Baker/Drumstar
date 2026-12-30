@@ -242,3 +242,28 @@ let cloudApplied=async()=>{}; // Listen, Pads und Puffer auffrischen: js/cloud-u
 // Ist dieser gespeicherte Beat online? → 'ok' | 'open' (gespeichert, noch nicht oben) | '' (abgemeldet oder Demo)
 function cloudPatTouch(d){ if(cloudIn() && d && (d.savedAt||0)>DEMO_LAST){ (cloudS.wait||(cloudS.wait={}))[d.id]=d.savedAt; cloudKeep(); } }
 function cloudBeatState(id){ return !cloudIn() ? '' : cloudS.wait && cloudS.wait[id] ? 'open' : cloudS.base['pattern/'+id] ? 'ok' : ''; }
+
+// ---- Papierkorb und ältere Fassungen (Stufe 2, Mockup docs/mockups/issue-127-verlauf.html, Mischung: Papierkorb A, Fassungen B) ----
+// Nur lesen + über die bestehenden Wege zurücklegen: Zurückgeholtes liegt danach hier, der nächste Abgleich lädt es hoch (deleted_at → null).
+// Endgültig geleert wird online nichts (entschieden 30.12.).
+const CLOUD_KNAME={pattern:'Beat', song:'Song', beat:'Spur-Beat', rh:'Rhythmus', hm:'Akkordfolge', pad:'Pad-Set', drumset:'Set', sample:'Sample'};
+async function cloudTrash(){ // gelöschte Einträge, die hier nicht (wieder) liegen, zuletzt gelöschte zuerst
+  const a=await cloudJson('/rest/v1/items?select=kind,id,name,deleted_at&deleted_at=not.is.null&order=deleted_at.desc&limit=500'), out=[];
+  for(const r of a){ const st=CLOUD_STORE[r.kind]; if(st && !(await cloudGet1(st, r.id))) out.push(r); }
+  CLOUD.trash=out.length; CLOUD.trashT=Date.now(); return out;
+}
+async function cloudRestore(kind, id){ // → true, wenn wieder hier
+  const st=CLOUD_STORE[kind]; if(!st) return false;
+  const row=(await cloudRows(kind, [id]))[0]; if(!row) return false;
+  delete cloudS.del[st+'/'+id];
+  if(!(await cloudTake(kind, row, null))) return false;
+  delete cloudS.base[kind+'/'+id]; cloudKeep();                            // ohne Vergleichsstand lädt der Abgleich ihn hoch und hebt die Markierung auf
+  if(CLOUD.trash) CLOUD.trash--; invSoon(); await cloudApplied(null, 1); return true;
+}
+// Frühere Stände (Server hebt die letzten 10 auf), neueste zuerst; gleiche Daten wie hier und Doppelte fallen weg
+async function cloudVersions(kind, id, cur){
+  const a=await cloudJson('/rest/v1/item_versions?select=rev,name,data,saved_at,replaced_at&kind=eq.'+kind+'&id=eq.'+encodeURIComponent(id)+'&order=rev.desc');
+  const seen=new Set(cur ? [cloudCanon(cur)] : []);
+  return a.filter(v=>{ if(!v.data || v.data.id!==id) return false; const c=cloudCanon(v.data); if(seen.has(c)) return false; seen.add(c); return true; });
+}
+const cloudHasVersions=(kind, id)=>cloudIn() && ((cloudS.base[kind+'/'+id]||{}).r||0)>1;
