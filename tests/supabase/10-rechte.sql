@@ -17,5 +17,6 @@ begin
  select count(*) into n from storage.objects; r:=r||'b dateien '||n||'; ';
  update public.items set name='h'; get diagnostics n=row_count; r:=r||'b aendert '||n||'; ';
  set local role anon; begin select count(*) into n from public.items; r:=r||'ANON OFFEN'; exception when insufficient_privilege then r:=r||'anon zu'; end;
+ begin perform private.trash_purge(); r:=r||'; LEEREN OFFEN'; exception when insufficient_privilege then r:=r||'; leeren zu'; end;
  select public.ping() into n; r:=r||'; anon ping '||n||'/1';
  raise notice '%',r; end $$;

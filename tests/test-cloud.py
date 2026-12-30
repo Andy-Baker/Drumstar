@@ -96,7 +96,7 @@ async def main():
     await g.evaluate("(async()=>{ await songDel('p_song'); await songPut({id:'p_song',name:'Song',tracks:[],arrangement:{},savedAt:1}); })()"); await g.wait_for_timeout(2000); ok('Löschen + Rückgängig: bleibt online', not S.items[('song','p_song')]['deleted_at'])
     # Papierkorb: gelöschten Beat zurückholen
     await bk(g); await g.wait_for_timeout(600); await g.click('#clTrashBtn'); await g.wait_for_selector('#clSheet.open .cl-it'); await g.wait_for_timeout(400); t=await g.text_content('#clShBody'); await g.screenshot(path=OUT+'/papierkorb.png')
-    ok('Papierkorb zeigt den gelöschten Beat', 'Zwei' in t and 'gelöscht am' in t and 'Eins' not in t, t[:120])
+    ok('Papierkorb zeigt den gelöschten Beat', 'Zwei' in t and 'gelöscht am' in t and 'noch 90 Tage' in t and 'Eins' not in t, t[:120])
     await g.click('#clShBody .cl-it:has-text("Zwei") .cl-bt'); await g.wait_for_timeout(2500)
     ok('Zurückgeholt: wieder hier und online nicht mehr gelöscht', await g.evaluate("loadPatternFromIndexedDB('p_Zwei').then(x=>!!x && x.name==='Zwei')") and not S.items[('pattern','p_Zwei')]['deleted_at'] and 'Zwei' not in await g.text_content('#clShBody'))
     # Ältere Fassungen am Beat: früherer Stand (bpm vor 99) zurück, Rückgängig

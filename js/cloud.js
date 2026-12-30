@@ -245,7 +245,9 @@ function cloudBeatState(id){ return !cloudIn() ? '' : cloudS.wait && cloudS.wait
 
 // ---- Papierkorb und ältere Fassungen (Stufe 2, Mockup docs/mockups/issue-127-verlauf.html, Mischung: Papierkorb A, Fassungen B) ----
 // Nur lesen + über die bestehenden Wege zurücklegen: Zurückgeholtes liegt danach hier, der nächste Abgleich lädt es hoch (deleted_at → null).
-// Endgültig geleert wird online nichts (entschieden 30.12.).
+// Endgültig geleert wird am Server nach CLOUD_TRASH_DAYS (pg_cron, supabase/migrations/004_papierkorb_leeren.sql; Zahl dort gleich halten).
+const CLOUD_TRASH_DAYS=90;
+const cloudTrashLeft=t=>Math.max(0, CLOUD_TRASH_DAYS-Math.floor((Date.now()-new Date(t))/864e5)); // ganze Tage bis zum Leeren
 const CLOUD_KNAME={pattern:'Beat', song:'Song', beat:'Spur-Beat', rh:'Rhythmus', hm:'Akkordfolge', pad:'Pad-Set', drumset:'Set', sample:'Sample'};
 async function cloudTrash(){ // gelöschte Einträge, die hier nicht (wieder) liegen, zuletzt gelöschte zuerst
   const a=await cloudJson('/rest/v1/items?select=kind,id,name,deleted_at&deleted_at=not.is.null&order=deleted_at.desc&limit=500'), out=[];

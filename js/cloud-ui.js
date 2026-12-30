@@ -32,7 +32,7 @@ function clCard(){
   const [ic,b,t]=clText(); box.dataset.k='in'; box.className='cl-card '+ic;
   box.innerHTML=clHead(ic,b,t)+(CLOUD.st==='up' ? '<div class="bk-busy"><i style="width:'+(CLOUD.all ? Math.round(100*CLOUD.n/CLOUD.all) : 0)+'%"></i></div>' : '')+
     (CLOUD.st==='ok' && CLOUD.open ? '<button class="cl-go" id="clPull">Zurückholen</button>' : '')+
-    '<button class="cl-row" id="clTrashBtn">'+bkIc(CL_TR)+'<span><b>Papierkorb</b><small>'+(CLOUD.trash==null ? 'Gelöschtes zurückholen' : CLOUD.trash ? bkN(CLOUD.trash,'Eintrag','Einträge') : 'leer')+'</small></span>'+bkIc('<path d="M9 6l6 6-6 6"/>')+'</button>'+
+    '<button class="cl-row" id="clTrashBtn">'+bkIc(CL_TR)+'<span><b>Papierkorb</b><small>'+(CLOUD.trash==null ? 'Gelöschtes zurückholen' : CLOUD.trash ? bkN(CLOUD.trash,'Eintrag','Einträge')+' · bleiben '+CLOUD_TRASH_DAYS+' Tage' : 'leer')+'</small></span>'+bkIc('<path d="M9 6l6 6-6 6"/>')+'</button>'+
     '<div class="cl-ft"><span></span>'+(CLOUD.st==='ok' || CLOUD.st==='off' || CLOUD.st==='err' ? '<button class="cl-lk" id="clNow">Jetzt prüfen</button>' : '')+'<button class="cl-lk" id="clOut">Abmelden</button></div>';
   box.querySelector('.cl-ft span').textContent=cloudA.email;
   $id('clOut').onclick=()=>{ clStep='mail'; clMsg=''; cloudLogout(); hmToast('Abgemeldet. Deine Beats bleiben auf dem Handy.', false); };
@@ -89,12 +89,13 @@ function clShOpen(title, back){
   const b=$id('clShBody'); b.innerHTML='<div class="cl-empty">Wird geladen …</div>'; openSheet('clSheet'); $id('clSheet').scrollTop=0; return b;
 }
 const clFail=(b,e)=>{ b.innerHTML='<div class="cl-empty">'+(e && e.kind==='net' ? 'Kein Netz. Das liegt online, bitte später noch einmal.' : e && e.kind==='auth' ? 'Bitte neu anmelden.' : 'Der Server antwortet nicht. Bitte später noch einmal.')+'</div>'; };
+const clLeft=t=>{ const n=cloudTrashLeft(t); return n<=7 ? '<em class="lo">noch '+(n===1 ? '1 Tag' : n+' Tage')+'</em>' : 'noch '+n+' Tage'; };
 async function clTrashOpen(back){
   const b=clShOpen('Papierkorb', back); let L;
   try{ L=await cloudTrash(); }catch(e){ return clFail(b,e); }
   if(!$id('clSheet').classList.contains('open')) return;
-  b.innerHTML=(L.length ? L.map((r,i)=>'<div class="cl-it"><span><b></b><small>'+bkEsc(CLOUD_KNAME[r.kind]||r.kind)+' · gelöscht am '+clDate(r.deleted_at)+'</small></span><button class="cl-bt" data-i="'+i+'">Zurückholen</button></div>').join('') : '<div class="cl-empty">Der Papierkorb ist leer.</div>')+
-    '<div class="hl">Gelöschtes bleibt online liegen. Zurückholen legt es wieder auf dieses Handy.</div>';
+  b.innerHTML=(L.length ? L.map((r,i)=>'<div class="cl-it"><span><b></b><small>'+bkEsc(CLOUD_KNAME[r.kind]||r.kind)+' · gelöscht am '+clDate(r.deleted_at).split(',')[0]+' · '+clLeft(r.deleted_at)+'</small></span><button class="cl-bt" data-i="'+i+'">Zurückholen</button></div>').join('') : '<div class="cl-empty">Der Papierkorb ist leer.</div>')+
+    '<div class="hl">Gelöschtes bleibt '+CLOUD_TRASH_DAYS+' Tage online, danach ist es endgültig weg. Zurückholen legt es wieder auf dieses Handy.</div>';
   b.querySelectorAll('.cl-it b').forEach((x,i)=>x.textContent=L[i].name||CLOUD_KNAME[L[i].kind]);
   b.querySelectorAll('[data-i]').forEach(x=>x.onclick=async()=>{ const r=L[+x.dataset.i]; x.disabled=true;
     let ok=false; try{ ok=await cloudRestore(r.kind, r.id); }catch(e){ x.disabled=false; return hmToast(e && e.kind==='net' ? 'Kein Netz' : 'Zurückholen ging nicht', false); }
