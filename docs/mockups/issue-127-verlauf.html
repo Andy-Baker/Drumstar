@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Online-Speicher Stufe 2: Papierkorb und ältere Fassungen (#127)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #127: Online-Speicher Stufe 2 (Papierkorb, ältere Fassungen). Die echte App läuft im Rahmen; das Neue wird zur Laufzeit eingehängt.
+   Alles ist nachgestellt: keine Verbindung zum Server, nichts wird gesendet oder gespeichert. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#safeBtn[hidden]{display:none}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:82px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:82px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#127·2</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn" aria-label="Erklärung">ⓘ</button>
+  <span class="vs" id="scn"><button data-sc="pk" class="on">1 Papierkorb</button><button data-sc="fa">2 Fassungen</button></span>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Stufe 2 des Online-Speichers: <b>Gelöschtes</b> und <b>frühere Stände</b> liegen online schon (seit v175), man kommt in der App aber nicht heran. Hier wird beides sichtbar und mit einem Tipp zurückgeholt.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li><b>1 Papierkorb:</b> gelöschte Beats, Songs, Samples. „Zurückholen“ legt den Eintrag wieder aufs Handy.</li>
+    <li><b>2 Fassungen:</b> frühere gespeicherte Stände eines Beats. ▶ lädt ihn als Entwurf zum Anhören (Rückgängig), „Zurückholen“ macht ihn wieder zum gespeicherten Stand.</li>
+  </ol>
+  <p>Angemeldet und gesichert ist nachgestellt, Namen und Zeiten sind Beispiele. Es wird nichts gesendet oder geändert.</p>
+  <h3>Varianten</h3>
+  <p><b>A · Im Backup-Fenster:</b> Die Karte „Online“ bekommt zwei Zeilen: Papierkorb und Ältere Fassungen.<br><b>+</b> alles Online-Zeug an einem Ort, Beats-Liste bleibt wie sie ist. <b>−</b> Fassungen eines Beats suchst du über eine zweite Liste.</p>
+  <p><b>B · An der Beats-Liste:</b> „Ältere Fassungen“ im ⋯ des Beats, unter der Liste ein eingeklappter Abschnitt „Gelöscht“.<br><b>+</b> da, wo man den Beat vermisst. <b>−</b> mehr in der Liste; Samples und Sets haben dort keine Zeile (deren Fassungen nur über A).</p>
+  <h3>Meine Meinung</h3>
+  <p><b>Mischung:</b> Papierkorb wie A (selten gebraucht, ein Ort für alle Arten), Fassungen wie B im ⋯ des Beats bzw. Songs.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> Papierkorb: gelöschte Einträge der letzten 30 Tage, mit Resttagen, Zurückholen</li>
+    <li><span class="n">NEU</span> Ältere Fassungen: die letzten 10 gespeicherten Stände je Eintrag, Anhören als Entwurf, Zurückholen</li>
+    <li><span class="n">NEU</span> Nach 30 Tagen wird der Papierkorb online endgültig geleert (Server, nicht die App)</li>
+    <li>Unverändert: Löschen mit Rückgängig im Toast, Speichern von Hand, Karte „Online“, Backup-Datei</li>
+  </ul>
+  <h3>Grenze</h3>
+  <p>Nur abgemeldet oder offline: beide Listen sind leer bzw. ausgegraut, weil sie online liegen. Nicht gespeicherte Entwürfe haben keine Fassungen.</p>
+  <h3>Noch offen</h3>
+  <ol><li>A, B oder Mischung?</li><li>Zurückholen einer Fassung: Beat ersetzen (wie gezeigt) oder lieber als Kopie „(Stand 27.12.)“?</li></ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur', SC=()=>window.__mkSc||'pk';
+  const css=document.createElement('style'); css.textContent=`
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:8px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a;right:0}
+    .mkrows{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+    .mkrow{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.1);background:#0a0c11;color:var(--metal);font:600 14px 'Rajdhani',sans-serif;text-align:left;cursor:pointer}
+    .mkrow .uic{width:22px;height:22px;flex:none;color:var(--blue-2)} .mkrow .t{flex:1;min-width:0} .mkrow b{display:block;color:var(--white);font-size:16px} .mkrow small{color:var(--dim);font-size:12.5px} .mkrow .chev{width:18px;height:18px;color:var(--dim)}
+    #mkV{max-height:calc(100% - 40px);overflow-y:auto}
+    #mkV .mkbk{display:flex;align-items:center;gap:4px}
+    .mkit{display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 4px 6px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.08);background:#0a0c11}
+    .mkit+.mkit{margin-top:6px} .mkit .t{flex:1;min-width:0;font-family:'Rajdhani',sans-serif} .mkit b{display:block;color:var(--white);font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .mkit small{color:var(--dim);font-size:12.5px} .mkit small.lo{color:#ff9d7a}
+    .mkit.cur{border-color:rgba(63,169,255,.45)} .mkit.cur b::after{content:' · jetzt';color:var(--blue-2);font-weight:600}
+    .mkbt{min-height:44px;padding:0 12px;border-radius:9px;border:1px solid rgba(63,169,255,.4);background:rgba(63,169,255,.1);color:var(--blue-2);font:700 13px 'Rajdhani',sans-serif;cursor:pointer;flex:none}
+    .mkic{width:44px;height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.12);background:var(--panel);color:var(--blue-2);cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center} .mkic .uic{width:18px;height:18px}
+    .mkempty{text-align:center;color:var(--dim);padding:24px 0;font-size:14px}
+    #mkDel{margin-top:10px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:var(--panel)} #mkDel summary{display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 14px;cursor:pointer;list-style:none;font:700 14px 'Rajdhani',sans-serif;color:var(--metal)} #mkDel summary::-webkit-details-marker{display:none}
+    #mkDel summary .uic{width:20px;height:20px;color:var(--dim)} #mkDel summary span{flex:1} #mkDel[open] .chev{transform:rotate(180deg)} #mkDel>div{padding:0 8px 10px} #mkDel .hl{font-size:12px;color:var(--dim);text-align:center;margin-top:8px}
+  `; document.head.appendChild(css);
+  const IC_TR='<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>', IC_HI='<path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><path d="M12 8v4l3 2"/>', CHEV='<svg class="uic chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>', CHD='<svg class="uic chev" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>';
+  const say=t=>hmToast(t,false), sayU=t=>hmToast(t,true,()=>say('Rückgängig (nachgestellt)')), H=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.firstElementChild; }, esc=bkEsc;
+  let TR, FA;
+  function data(){
+    const names=[...document.querySelectorAll('#patternList .pattern-row .pname')].map(x=>x.textContent);
+    TR=[{k:'Beat',n:'Night Drive',d:4},{k:'Sample',n:'Vox Chop',d:11},{k:'Song',n:'Sommer-Set',d:19},{k:'Beat',n:'Probe 3',d:28}];
+    FA=[{k:'Beat',n:names[0]||'Boom Bap 90',c:4},{k:'Beat',n:names[1]||'Funk 105',c:2},{k:'Song',n:'Sommer-Set',c:6},{k:'Sample',n:'Gitarre Loop',c:1},{k:'Set',n:'Mein Kit',c:3}];
+  }
+  const V=[{t:'Heute, 12:40',i:'16 Takte · 6 Spuren',cur:1},{t:'Gestern, 21:15',i:'16 Takte · 5 Spuren'},{t:'27.12., 18:02',i:'8 Takte · 5 Spuren'},{t:'20.12., 09:47',i:'8 Takte · 4 Spuren'}];
+  // eigenes Sheet für die neuen Listen
+  const S=H('<div class="sheet" id="mkV" role="dialog"><div class="sh"><span class="mkbk"></span><button class="shx" aria-label="Schließen">✕</button></div><div class="bd"></div></div>'); document.body.appendChild(S);
+  S.querySelector('.shx').onclick=()=>closeSheets();
+  const _cs=closeSheets; closeSheets=function(){ _cs.apply(this,arguments); S.classList.remove('open'); };
+  function sheet(title, html, back, wire){
+    _cs(); S.querySelector('.mkbk').innerHTML=(back ? '<button class="mkic" aria-label="Zurück"><svg class="uic" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>' : '')+'<span>'+title+'</span>';
+    if(back) S.querySelector('.mkbk .mkic').onclick=back; const bd=S.querySelector('.bd'); bd.className='bd'+(window.__mkMark ? ' mk-n' : ''); bd.innerHTML=html; if(wire) wire(S.querySelector('.bd')); openSheet('mkV'); S.scrollTop=0;
+  }
+  const left=d=>30-d;
+  function trashRows(){
+    if(!TR.length) return '<div class="mkempty">Papierkorb ist leer</div>';
+    return TR.map((x,i)=>'<div class="mkit"><span class="t"><b>'+esc(x.n)+'</b><small'+(left(x.d)<=3?' class="lo"':'')+'>'+x.k+' · gelöscht vor '+x.d+' Tagen · noch '+left(x.d)+(left(x.d)===1?' Tag':' Tage')+'</small></span><button class="mkbt" data-tr="'+i+'">Zurückholen</button></div>').join('');
+  }
+  function wireTrash(box, again){ box.querySelectorAll('[data-tr]').forEach(b=>b.onclick=()=>{ const x=TR.splice(+b.dataset.tr,1)[0]; say('„'+x.n+'“ ist wieder da'); again(); }); }
+  function openTrash(back){
+    const html=trashRows()+'<div class="hl" style="margin-top:10px">Gelöschtes bleibt online 30 Tage, danach ist es endgültig weg. Zurückholen legt es wieder auf dieses Handy.</div>';
+    sheet('Papierkorb', html, back, box=>wireTrash(box, ()=>openTrash(back)));
+  }
+  function openVers(e, back){
+    const html='<div class="mkit" style="background:none;border:0;min-height:0;padding:0 0 6px"><span class="t"><small>'+e.k+'</small><b style="font-size:18px">'+esc(e.n)+'</b></span></div>'+
+      V.map((v,i)=>'<div class="mkit'+(v.cur?' cur':'')+'"><span class="t"><b>'+v.t+'</b><small>'+v.i+'</small></span>'+(v.cur ? '' : '<button class="mkic" data-hr="'+i+'" aria-label="Anhören">'+UI_IC.play+'</button><button class="mkbt" data-rs="'+i+'">Zurückholen</button>')+'</div>').join('')+
+      '<div class="hl" style="margin-top:10px">Online aufgehoben: die letzten 10 gespeicherten Stände. ▶ lädt einen Stand als Entwurf zum Anhören. Zurückholen macht ihn wieder zum gespeicherten Beat, der jetzige Stand kommt in diese Liste.</div>';
+    sheet('Ältere Fassungen', html, back, box=>{
+      box.querySelectorAll('[data-hr]').forEach(b=>b.onclick=()=>{ closeSheets(); sayU('Stand vom '+V[+b.dataset.hr].t+' geladen (Entwurf)'); });
+      box.querySelectorAll('[data-rs]').forEach(b=>b.onclick=()=>{ closeSheets(); sayU('„'+e.n+'“ ist wieder auf dem Stand vom '+V[+b.dataset.rs].t); });
+    });
+  }
+  function openFaList(back){
+    const html=FA.map((x,i)=>'<button class="mkrow" data-fa="'+i+'"><span class="t"><b>'+esc(x.n)+'</b><small>'+x.k+' · '+x.c+(x.c===1?' frühere Fassung':' frühere Fassungen')+'</small></span>'+CHEV+'</button>').join('<div style="height:6px"></div>')+
+      '<div class="hl" style="margin-top:10px">Alles, was mehr als einmal gespeichert wurde, zuletzt geändert zuerst.</div>';
+    sheet('Ältere Fassungen', html, back, box=>box.querySelectorAll('[data-fa]').forEach(b=>b.onclick=()=>openVers(FA[+b.dataset.fa], ()=>openFaList(back))));
+  }
+  // Karte „Online“: angemeldet und gesichert nachstellen (echte Karte, ohne Server)
+  clCard=function(){
+    const box=$id('clCard'); if(!box) return; box.className='cl-card ok';
+    box.innerHTML=clHead('ok','Alles online gesichert','Zuletzt vor 2 Minuten.')+
+      (VAR()==='A' ? '<div class="mkrows mk-n"><button class="mkrow" id="mkPk">'+bkIc(IC_TR)+'<span class="t"><b>Papierkorb</b><small>'+(TR.length ? TR.length+' Einträge · bleiben 30 Tage' : 'leer')+'</small></span>'+CHEV+'</button><button class="mkrow" id="mkFa">'+bkIc(IC_HI)+'<span class="t"><b>Ältere Fassungen</b><small>'+FA.length+' Einträge mit früheren Ständen</small></span>'+CHEV+'</button></div>' : '')+
+      '<div class="cl-ft"><span>andreas@beispiel.de</span><button class="cl-lk">Jetzt prüfen</button><button class="cl-lk">Abmelden</button></div>';
+    box.querySelectorAll('.cl-ft .cl-lk').forEach(b=>b.onclick=()=>say('Mockup: hier nur angedeutet'));
+    const home=()=>{ S.classList.remove('open'); bkOpen(); };
+    if($id('mkPk')) $id('mkPk').onclick=()=>openTrash(home);
+    if($id('mkFa')) $id('mkFa').onclick=()=>openFaList(home);
+  };
+  // B: Beats-Liste ergänzen
+  const _rl=refreshPatternList;
+  refreshPatternList=async function(){ await _rl.apply(this,arguments); deco(); };
+  function deco(){
+    const pl=$id('patternList'); if(!pl || VAR()!=='B') return;
+    [...pl.querySelectorAll('.pattern-row')].slice(0,2).forEach((r,i)=>{ const m=r.querySelector('.prow-more'); if(!m || m.querySelector('.mkfa')) return;
+      const b=H('<button class="act sec mkfa mk-n">'+bkIc(IC_HI)+'Ältere Fassungen</button>'); const nm=r.querySelector('.pname').textContent;
+      b.onclick=e=>{ e.stopPropagation(); openVers({k:'Beat',n:nm}, null); }; m.insertBefore(b, m.querySelector('.prow-del')); });
+    if(!$id('mkDel')){ const d=H('<details id="mkDel" class="mk-n"><summary>'+bkIc(IC_TR)+'<span>Gelöscht · <i class="c"></i></span>'+CHD+'</summary><div></div></details>'); pl.after(d); }
+    paintDel();
+  }
+  function paintDel(){ const d=$id('mkDel'); if(!d) return; d.querySelector('.c').textContent=TR.length; const b=d.lastElementChild; b.innerHTML=trashRows()+'<div class="hl">Bleibt online 30 Tage, dann endgültig weg.</div>'; wireTrash(b, paintDel); }
+  // echtes Löschen/Speichern im Mockup sperren
+  document.addEventListener('click',e=>{ const b=e.target.closest('#bkSave,#bkLoad,#patternSaveBtn,#patternCopyBtn,#grpSaveBtn,#bkRemGo,#bkRemNo,.prow-del'); if(!b) return; e.stopImmediatePropagation(); e.preventDefault(); say('Mockup: hier nur angedeutet, nichts geändert'); },true);
+  function all(){
+    document.body.classList.toggle('mkmark', !!window.__mkMark && NEU()); closeSheets(); closeAllOverlays(); switchTab('pattern');
+    const b=$id('pbBackupBtn'); ['cl-ok','cl-up','cl-off'].forEach(c=>b.classList.toggle(c,c==='cl-ok')); b.classList.remove('due'); $id('bkRem').style.display='none';
+    $id('lcdPatternBtn').click(); data();
+    const md=$id('mkDel'); if(md) md.remove(); document.querySelectorAll('.mkfa').forEach(x=>x.remove());
+    patternsOverlay.scrollTop=0;
+    setTimeout(()=>{
+      if(VAR()!=='B'){ bkOpen(); if(VAR()==='A') setTimeout(()=>{ const hm=()=>{ S.classList.remove('open'); bkOpen(); }; SC()==='pk' ? openTrash(hm) : openFaList(hm); },450); return; }
+      deco(); const pl=$id('patternList');
+      if(SC()==='pk'){ const d=$id('mkDel'); d.open=true; d.scrollIntoView({block:'end'}); }
+      else { const r=pl.querySelector('.pattern-row'); if(r){ const mb=r.querySelector('.prow-top .prow-btn:last-child'); if(!r.classList.contains('open')) mb.click(); setTimeout(()=>{ const m=r.querySelector('.mkfa'); if(m) m.scrollIntoView({block:'center'}); },80); } }
+    },250);
+  }
+  window.__mkRender=all; all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true, SCN='pk';
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('bkSheet') || typeof w.bkOpen!=='function' || typeof w.clCard!=='function' || typeof w.hmToast!=='function' || !w.document.querySelector('#patternList .pattern-row')){ if(w && w.document.getElementById('lcdPatternBtn') && !w.__mkL){ w.__mkL=1; try{ w.refreshPatternList(); }catch(e){} } setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.__mkSc=SCN; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ SCN=b.dataset.sc; document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b)); const w=fR.contentWindow; if(w){ w.__mkSc=SCN; w.__mkRender && w.__mkRender(); } });
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
