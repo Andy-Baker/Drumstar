@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Piano Roll: Akkord-Pads (#120)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #120: Akkord-Pads im Spielmodus der Piano Roll. Die echte App läuft im Rahmen,
+   die Pads werden zur Laufzeit eingehängt und spielen über die echten Live-Stimmen der Spur (auch REC). Nichts wird gespeichert. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:44px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:44px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#120</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn">ⓘ</button>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Akkorde mit <b>einem Finger</b> spielen, wie die Akkord-Pads in Cubasis. Die Pads sitzen im <b>Spielmodus der Piano Roll</b> als dritte Ansicht neben Stift und Klaviatur, nur bei mehrstimmigen Spuren (KEYS, COSMIC, Sampler, SYNTH) – nicht bei ACID/PICOH und nicht bei „Jede Taste eigenes Sample“.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li>Im Rahmen ist die Piano Roll von <b>KEYS</b> offen, dritte Taste oben links (<b>Pads</b>) ist gewählt. Pad antippen = ganzer Akkord. Weiter oben angetippt = leiser, unten = lauter (wie bei der Klaviatur).</li>
+    <li>Belegung kommt aus der <b>Tonart des Beats</b> (Harmonie-Karte): die sieben Stufen-Akkorde. Akkorde der aktuellen Folge tragen eine <b>Nummer</b> (Reihenfolge in der Folge); läuft der Beat, leuchtet der gerade gespielte Akkord. Akkorde der Folge, die nicht zur Tonart gehören, bekommen ein eigenes Pad dahinter.</li>
+    <li><b>Farbe</b> oben: 3 = Dreiklang · 7 = Vierklang (maj7/7/m7 passend zur Stufe) · sus2 · sus4. <b>Bass</b> = Grundton eine Oktave tiefer dazu. <b>− / +</b> = Oktave.</li>
+    <li>Umkehrung automatisch mit <b>kurzem Weg</b> zum vorigen Akkord (wie die Harmonie-Spuren), klingt dadurch zusammenhängend.</li>
+    <li><b>Stift</b> in der Leiste: Pad antippen = Akkord-Art für dieses Pad wählen (Stufe 3, „eigene Belegung“).</li>
+    <li><b>REC</b> unten + Play: Pads werden als Noten in die Spur eingespielt (echt, nur im Speicher). Haltepedal wirkt wie bei der Klaviatur.</li>
+    <li><b>Neu A</b> = ganze Fläche Pads (groß). <b>Neu B</b> = Pads oben, Klaviatur darunter: die Töne des Akkords leuchten mit, einzelne Töne kann man dazuspielen.</li>
+  </ol>
+  <h3>Meine Meinung zu A/B</h3>
+  <p><b>A</b> ist am Handy klarer: große Pads, wenig Fehlgriffe, man sieht Namen und Stufe. <b>B</b> zeigt, welche Töne klingen (lernt man nebenbei) und erlaubt Melodie dazu, aber Pads und Tasten werden beide klein. Quer wäre B gut, hochkant eher A. Vorschlag: A hochkant, B automatisch im Querformat.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> dritte Taste „Pads“ im Umschalter Stift | Klaviatur</li>
+    <li><span class="n">NEU</span> Leiste Farbe (3 · 7 · sus2 · sus4) · Bass · Oktave · Stift</li>
+    <li><span class="n">NEU</span> 8 Akkord-Pads mit Name, Stufe, Nummer in der Folge, Leuchten beim Abspielen</li>
+    <li><span class="n">NEU</span> Auswahl der Akkord-Art je Pad (Stift)</li>
+    <li>Unverändert: REC, Play, Solo, Haltepedal (Optionen), Rückgängig, Klaviatur-Ansicht, Bearbeiten-Modus</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol>
+    <li>A, B oder A hochkant + B quer?</li>
+    <li>Stufe 1 = Pads spielen + als Noten aufnehmen. Später zusätzlich „als Akkordfolge des Beats aufnehmen“ (dann folgen alle Harmonie-Spuren)? Wenn ja: Umschalter neben REC oder eigene Taste?</li>
+    <li>Eigene Belegung (Stift) gleich mit in Stufe 1 oder später? Soll sie pro Spur, pro Beat oder geräteweit gespeichert werden?</li>
+    <li>Farbe: reichen 3 · 7 · sus2 · sus4, oder soll es auch add9 / 9 geben (dafür fehlen heute die Dur-Akkordtypen)?</li>
+    <li>Bass ab Werk an oder aus?</li>
+  </ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur';
+  const css=document.createElement('style'); css.textContent=`
+    #mkOpt{flex:none;display:flex;align-items:center;gap:6px;height:34px}
+    #mkOpt .seg{display:flex;height:34px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+    #mkOpt .seg button{min-width:34px;padding:0 6px;border:0;background:var(--panel-inset);color:var(--dim);font:700 12px 'JetBrains Mono',monospace;cursor:pointer}
+    #mkOpt .seg button+button{border-left:1px solid rgba(255,255,255,.06)}
+    #mkOpt .seg button.on{background:rgba(63,169,255,.2);color:var(--blue-2)}
+    #mkOpt .seg svg,#mkOpt .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
+    #mkOpt .ok{font:700 12px 'JetBrains Mono',monospace;color:var(--blue-2);min-width:26px;text-align:center}
+    #mkOpt .sp{flex:1}
+    #mkPads{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:6px;position:relative;touch-action:none}
+    #prKA.mkB #mkPads{flex:0 0 44%;grid-template-columns:repeat(4,1fr)}
+    #prKA.mkB #prKb{flex:1}
+    #prKA.mkA #prMini,#prKA.mkA #prKb{display:none}
+    .mkp{position:relative;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(180deg,#1b1e25,#14161b);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#f4f5f7;user-select:none;-webkit-user-select:none;cursor:pointer;overflow:hidden}
+    .mkp b{font:700 26px 'Rajdhani',sans-serif;letter-spacing:.02em;pointer-events:none}
+    #prKA.mkB .mkp b{font-size:18px}
+    .mkp small{font:600 11px 'JetBrains Mono',monospace;color:var(--dim);pointer-events:none}
+    .mkp.ext{border-style:dashed;border-color:rgba(255,255,255,.18)}
+    .mkp.own small{color:#c792ff}
+    .mkp i{position:absolute;top:6px;right:7px;min-width:17px;height:17px;border-radius:9px;background:color-mix(in srgb,var(--c) 30%,#111);color:var(--c);font:700 10px/17px 'JetBrains Mono',monospace;text-align:center;font-style:normal;pointer-events:none}
+    .mkp.cur{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+    .mkp.down{background:var(--c);color:#111}.mkp.down small{color:#111a}
+    .mkp.edit{outline:1px dashed rgba(199,146,255,.6);outline-offset:-4px}
+    #mkPop{position:absolute;left:8px;right:8px;z-index:20;background:#1b1e25;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:8px;display:flex;flex-wrap:wrap;gap:5px;box-shadow:0 10px 30px #000a}
+    #mkPop .t{width:100%;font:700 11px 'Rajdhani';letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:2px}
+    #mkPop button{height:34px;padding:0 10px;border-radius:8px;border:1px solid rgba(255,255,255,.12);background:var(--panel-inset);color:var(--white,#f4f5f7);font:700 13px 'JetBrains Mono',monospace;cursor:pointer}
+    #mkPop button.on{background:rgba(63,169,255,.2);color:var(--blue-2);border-color:rgba(63,169,255,.5)}
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px;border-radius:9px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-11px;right:2px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:25;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a}
+  `; document.head.appendChild(css);
+  const IC_PADS='<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6" class="f"/></svg>';
+  const IC_M='<svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>', IC_P='<svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12"/></svg>';
+  const IC_PEN='<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>';
+  const P={on:true, fam:'3', bass:true, oct:0, own:{}, edit:false, prev:null, live:new Map(), cur:-1, pop:-1};
+  window.__mkP=P;
+  const kA=$id('prKA'), opt=document.createElement('div'), pads=document.createElement('div');
+  opt.id='mkOpt'; opt.className='mk-n'; pads.id='mkPads'; pads.className='mk-n';
+  kA.insertBefore(pads, kA.firstChild); kA.insertBefore(opt, kA.firstChild);
+  const ok=()=>NEU() && P.on && prMode==='play' && prTr && isPoly(prTr) && !trKeyMap(prTr);
+  // ---- Belegung: 7 Stufen der Tonart + Akkorde der Folge, die nicht dazugehören ----
+  function seventh(sc,i,t){ if(t==='dim') return 'dim'; const S=HM_SCALES[sc], s7=hmMod(S[(i+6)%7]-S[i],12); return t==='m' ? 'm7' : (s7===11?'maj7':'7'); }
+  function famT(sc,i,t){ if(P.fam==='7') return seventh(sc,i,t); if(P.fam==='s2') return t==='dim'?'dim':'sus2'; if(P.fam==='s4') return t==='dim'?'dim':'sus4'; return t; }
+  function layout(){
+    const K=harmony.key, sc=K.scale, out=[];
+    for(let i=0;i<7;i++){ const o=HM_SCALES[sc][i], base=HM_DIA[sc][i]; out.push({root:hmMod(K.root+o,12), type:P.own[i]!=null?P.own[i]:famT(sc,i,base), own:P.own[i]!=null, i}); }
+    const seq=hmSorted(); const order=[];
+    seq.forEach(c=>{ const k=c.root+':'+c.type; if(order.indexOf(k)<0) order.push(k); });
+    order.forEach(k=>{ const [r,t]=k.split(':'); const m=out.find(p=>p.root===+r && (p.type===t || HM_DIA[sc][p.i]===t)); if(!m && out.length<8) out.push({root:+r, type:t, ext:true, i:out.length}); });
+    if(out.length<8) out.push({root:hmMod(K.root+7,12), type:'7', ext:true, i:out.length, dom:true}); // Dominante (V7), häufig geborgt
+    out.forEach(p=>{ const j=order.findIndex(k=>{ const [r,t]=k.split(':'); return +r===p.root && (t===p.type || (!p.ext && HM_DIA[sc][p.i]===t)); }); p.nr=j>=0?j+1:0; });
+    return out;
+  }
+  let L=[];
+  function render(){
+    kA.classList.toggle('mkA', ok() && VAR()==='A'); kA.classList.toggle('mkB', ok() && VAR()==='B');
+    opt.style.display=pads.style.display=ok()?'':'none'; if(!ok()) return;
+    const zl=$id('prZoomL'); if(zl && VAR()==='A') zl.textContent='';
+    const f=(id,l)=>'<button data-f="'+id+'" class="'+(P.fam===id?'on':'')+'">'+l+'</button>';
+    opt.innerHTML='<span class="seg">'+f('3','3')+f('7','7')+f('s2','sus2')+f('s4','sus4')+'</span>'
+      +'<span class="seg"><button data-b class="'+(P.bass?'on':'')+'">Bass</button></span><span class="sp"></span>'
+      +'<span class="seg"><button data-o="-1">'+IC_M+'</button></span><span class="ok">'+(P.oct>0?'+':'')+P.oct+'</span><span class="seg"><button data-o="1">'+IC_P+'</button></span>'
+      +'<span class="seg"><button data-e class="'+(P.edit?'on':'')+'" aria-label="Pads belegen">'+IC_PEN+'</button></span>';
+    L=layout(); const sc=harmony.key.scale;
+    pads.innerHTML=L.map((p,j)=>'<div class="mkp'+(p.ext?' ext':'')+(p.own?' own':'')+(P.edit?' edit':'')+(j===P.cur?' cur':'')+'" data-p="'+j+'">'
+      +(p.nr?'<i>'+p.nr+'</i>':'')+'<b>'+hmChordName(p)+'</b><small>'+hmRn(hmMod(p.root-harmony.key.root,12),p.type,sc)+(VAR()==='B'?'':p.dom?' · geborgt':p.ext?' · Folge':'')+'</small></div>').join('')
+      +(P.pop>=0?popHtml():'');
+    if(P.pop>=0){ const el=pads.querySelector('#mkPop'), r=pads.querySelector('[data-p="'+P.pop+'"]'); el.style.top=Math.min(pads.clientHeight-el.offsetHeight-4, r.offsetTop+r.offsetHeight+4)+'px'; }
+  }
+  function popHtml(){ const p=L[P.pop]; return '<div id="mkPop"><div class="t">Pad '+(P.pop+1)+' · '+NOTE_NAMES[p.root]+'</div>'
+    +HM_TYPES.map(t=>'<button data-t="'+t.id+'" class="'+(t.id===p.type?'on':'')+'">'+NOTE_NAMES[p.root]+(t.id==='madd9'?'m(add9)':t.id)+'</button>').join('')
+    +'<button data-t="*">Wie Stufe</button></div>'; }
+  opt.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return;
+    if(b.dataset.f) P.fam=b.dataset.f; else if(b.dataset.b!==undefined) P.bass=!P.bass; else if(b.dataset.o) P.oct=Math.max(-1,Math.min(1,P.oct+(+b.dataset.o)));
+    else if(b.dataset.e!==undefined){ P.edit=!P.edit; P.pop=-1; } P.prev=null; render(); });
+  // ---- Spielen: Voicing mit kurzem Weg, Bass, Oktave ----
+  function voice(p){ const tr=prTr, vs=hmVoicings(tr,p); let best=vs[0], bd=1e9;
+    if(P.prev) vs.forEach(v=>{ const d=v.reduce((s,m)=>s+Math.min.apply(null,P.prev.map(q=>Math.abs(q-m))),0); if(d<bd){ bd=d; best=v; } });
+    P.prev=best; const ns=best.map(n=>n+P.oct*12); if(P.bass){ const r=hmMod(p.root-hmPcOf(tr),12); ns.unshift((r>6?r-12:r)-12+P.oct*12); } return ns; }
+  function lit(ns,on){ if(VAR()!=='B') return; ns.forEach(n=>prKb.querySelectorAll('[data-n="'+n+'"]').forEach(k=>k.classList.toggle('down',on))); }
+  pads.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#mkPop')) return; const el=e.target.closest('.mkp'); if(!el) return; const j=+el.dataset.p, p=L[j];
+    if(P.edit){ P.pop = P.pop===j ? -1 : j; render(); return; }
+    if(P.pop>=0){ P.pop=-1; render(); }
+    if(!audioCtx) initAudio(); if(audioCtx.state!=='running') audioCtx.resume();
+    const tr=prTr, r=el.getBoundingClientRect(), vel=prVp ? Math.max(0.3,Math.min(1,0.3+0.7*(e.clientY-r.top)/r.height)) : 0.85;
+    const ns=voice(p), hs=ns.map(n=>trInst(tr).live(tr,n,vel)||{rel(){}}), rc=ns.map(n=>prRecStart(tr,n,vel));
+    P.live.set(e.pointerId,{el,hs,rc,ns}); el.classList.add('down'); lit(ns,true);
+    try{ pads.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  function up(e){ const c=P.live.get(e.pointerId); if(!c) return; P.live.delete(e.pointerId); c.el.classList.remove('down'); lit(c.ns,false);
+    c.rc.forEach(x=>prRecEnd(x)); c.hs.forEach(h=>{ if(prSus){ prSust.push(h); while(prSust.length>24) prSust.shift().rel(); } else h.rel(); }); }
+  ['pointerup','pointercancel'].forEach(t=>pads.addEventListener(t,up));
+  pads.addEventListener('click',e=>{ const b=e.target.closest('#mkPop button'); if(!b) return; const j=P.pop, p=L[j];
+    if(b.dataset.t==='*'){ delete P.own[p.i]; } else P.own[p.i]=b.dataset.t; P.pop=-1; P.prev=null; render(); });
+  // ---- Leuchten: gerade gespielter Akkord der Folge ----
+  transportOn('step', a=>{ if(!ok()) return; const s=a.step%PATTERN_LENGTH, c=hmSorted().find(c=>c.step<=s && s<c.step+c.len); if(!c) return;
+    const j=L.findIndex(p=>p.root===c.root && (p.type===c.type || (!p.ext && HM_DIA[harmony.key.scale][p.i]===c.type)));
+    if(j===P.cur) return; setTimeout(()=>{ P.cur=j; pads.querySelectorAll('.mkp').forEach((el,k)=>el.classList.toggle('cur',k===j)); }, Math.max(0,(a.time-audioCtx.currentTime)*1000)); });
+  transportOn('stop', ()=>{ P.cur=-1; if(ok()) render(); });
+  // ---- dritte Taste im Umschalter ----
+  const _chrome=prRenderChrome;
+  window.prRenderChrome=function(){ _chrome(); const seg=prWin.querySelector('.pr-seg'); if(!seg || !NEU() || !prTr || !isPoly(prTr) || trKeyMap(prTr)) return;
+    const b=document.createElement('button'); b.dataset.mk='pads'; b.setAttribute('aria-label','Akkord-Pads'); b.innerHTML=IC_PADS; b.className='mk-n'+(P.on&&prMode==='play'?' on':'');
+    if(P.on && prMode==='play') seg.querySelector('[data-pm="play"]').classList.remove('on'); seg.appendChild(b); };
+  prWin.addEventListener('click',e=>{
+    if(e.target.closest('[data-mk="pads"]')){ e.stopPropagation(); P.on=true; P.pop=-1; if(prMode!=='play') prSetMode('play'); else { prKbReleaseAll(); prRender(); } return; }
+    const m=e.target.closest('[data-pm]'); if(m){ P.on=false; if(m.dataset.pm==='play' && prMode==='play'){ e.stopPropagation(); prRender(); } }
+  }, true);
+  const _kb=prBuildKb; window.prBuildKb=function(){ _kb(); render(); };
+  function all(){ document.body.classList.toggle('mkmark', !!window.__mkMark && NEU()); if(prIsOpen()) prRender(); else render(); }
+  window.__mkRender=all;
+  const t=TRACKS.find(t=>t.id==='piano') || TRACKS.find(t=>t.type==='arp' && isPoly(t));
+  if(t){ prOpen(t); prSetMode('play'); }
+  all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true;
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('prKA') || typeof w.prOpen!=='function' || typeof w.hmVoicings!=='function' || typeof w.transportOn!=='function' || !w.eval('typeof TRACKS!=="undefined" && TRACKS.length>0')){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+function setVar(v){ VAR=v; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x.dataset.var===v)); const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkRender && w.__mkRender(); } }
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>setVar(b.dataset.var));
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); const w=fR.contentWindow; if(w){ w.__mkMark=MARK; w.__mkRender && w.__mkRender(); } };
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
