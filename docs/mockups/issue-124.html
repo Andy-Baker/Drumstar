@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WAV-Export: 16 / 24 / 32 Bit wählen (#124)</title>
+<link rel="stylesheet" href="../../fonts.css">
+<style>
+/* Mockup zu Issue #124: Bit-Tiefe beim WAV-Export wählen. Die echte App läuft im Rahmen, das Neue wird zur Laufzeit eingehängt.
+   Exportieren ist hier nur nachgestellt (es entsteht keine Datei). Die Bibliothek in 32-Bit-Float hat keine Oberfläche. */
+:root{color-scheme:dark;--bg:#050507;--blue:#3fa9ff;--blue-2:#8fd4ff;--white:#f4f5f7;--dim:#7d818c;--metal:#c7cbd4;--neu:#8be86a;--chg:#c792ff}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--white);font-family:'Rajdhani',system-ui,sans-serif}
+#mbar{position:fixed;top:0;left:0;right:0;z-index:200;display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:calc(6px + env(safe-area-inset-top,0px)) 8px 6px;background:repeating-linear-gradient(135deg,#0b1622 0 8px,#0d1a28 8px 16px);border-bottom:1px dashed rgba(63,169,255,.45);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2)}
+#mbar button{height:30px;padding:0 7px;border-radius:6px;border:1px solid rgba(63,169,255,.45);background:rgba(63,169,255,.12);font:700 11px 'JetBrains Mono',monospace;color:var(--blue-2);cursor:pointer}
+#mbar button.on{background:var(--blue);color:#07121d}
+#mbar .sp{flex:1}
+#mbar .vs{display:flex}#mbar .vs button{border-radius:0}#mbar .vs button:first-child{border-radius:6px 0 0 6px}#mbar .vs button:last-child{border-radius:0 6px 6px 0}
+#stage{position:fixed;top:82px;left:0;right:0;bottom:0;display:flex;justify-content:center;align-items:flex-start;gap:28px;overflow:auto}
+.ph{display:flex;flex-direction:column;align-items:center;height:100%;width:100%}
+iframe{border:0;width:100%;height:100%;background:#050507;display:block}
+#side{display:none;width:360px;font-size:14px;color:var(--metal);line-height:1.45;padding-top:14px}
+#side h3,#info h3{font:700 11px 'Rajdhani';letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin:16px 0 6px}
+#side p,#info p{margin:0 0 8px} #side b,#info b{color:var(--white)}
+#side ul,#info ul,#side ol,#info ol{margin:0 0 8px;padding-left:18px} #side li,#info li{margin:3px 0}
+.n{color:var(--neu);font-weight:700}.c{color:var(--chg);font-weight:700}
+#info{position:fixed;inset:82px 0 0 0;z-index:190;background:#07080bf2;overflow:auto;padding:8px 18px 40px;font-size:14.5px;color:var(--metal);line-height:1.45;display:none}
+#info.open{display:block}
+@media (min-width:900px) and (min-height:900px){
+  #stage{padding:14px 0}
+  .ph{width:auto;height:auto}
+  iframe{width:390px;height:844px;border-radius:30px;border:8px solid #1a1e26;box-shadow:0 30px 80px rgba(0,0,0,.75);box-sizing:content-box}
+  #side{display:block} #infoBtn{display:none}
+}
+</style>
+</head>
+<body>
+<div id="mbar">
+  <span>#124</span>
+  <span class="vs"><button data-var="cur">Aktuell</button><button data-var="A" class="on">Neu A</button><button data-var="B">Neu B</button></span>
+  <button id="markBtn" class="on" aria-label="Neues markieren">▦ NEU</button>
+  <span class="sp"></span>
+  <button id="infoBtn" aria-label="Erklärung">ⓘ</button>
+  <span class="vs" id="scn"><button data-sc="beats" class="on">1 Beats</button><button data-sc="set">2 Einstellungen</button></span>
+</div>
+<div id="stage">
+  <div class="ph"><iframe id="fR" src="../../index.html" title="App mit Vorschlag"></iframe></div>
+  <div id="side"></div>
+</div>
+<div id="info"></div>
+<template id="notes">
+  <h3>Idee</h3>
+  <p>Den Beat als WAV auch in <b>24 Bit</b> (oder 32-Bit-Float für die DAW) exportieren, wie bei Koala Sampler oder GarageBand. Standard bleibt <b>16 Bit</b>, das spielt jedes Gerät und jeder Messenger.</p>
+  <p>Unsichtbar dazu: <b>Meine Samples</b> werden ab dann verlustfrei als 32-Bit-Float gespeichert (Aufnehmen, Schneiden, Effekte runden nicht mehr jedes Mal auf 16 Bit). Dafür gibt es keinen Schalter.</p>
+  <h3>Ausprobieren</h3>
+  <ol>
+    <li><b>1 Beats:</b> im Beats-Fenster auf <b>WAV</b> tippen.</li>
+    <li><b>2 Einstellungen:</b> Zahnrad. Bei B steht dort der neue Abschnitt „Export“.</li>
+  </ol>
+  <p>Exportieren ist hier nur nachgestellt, es entsteht keine Datei.</p>
+  <h3>Varianten</h3>
+  <p><b>A – beim Export wählen:</b> WAV öffnet ein kleines Fenster mit drei Wahlen, Antippen exportiert sofort. Die letzte Wahl ist vorn markiert.<br><b>+</b> man sieht die Wahl genau dann, wenn man sie braucht. <b>−</b> jeder Export ein Tipp mehr.</p>
+  <p><b>B – in den Einstellungen:</b> Abschnitt „Export“ mit 16 · 24 · 32F. WAV exportiert wie heute sofort; steht nicht 16 Bit, zeigt die Taste klein „24 Bit“.<br><b>+</b> kein Zusatzschritt. <b>−</b> Einstellung versteckt, man vergisst, dass sie an ist.</p>
+  <h3>Meine Meinung</h3>
+  <p><b>A.</b> Exportiert wird selten, und wohin die Datei geht (Messenger oder DAW), entscheidet sich bei jedem Export neu.</p>
+  <h3>Neu gegenüber dem aktuellen Stand</h3>
+  <ul>
+    <li><span class="n">NEU</span> A: Fenster „WAV exportieren“ mit 16 Bit · 24 Bit · 32 Bit Float</li>
+    <li><span class="n">NEU</span> B: Abschnitt „Export“ in den Einstellungen</li>
+    <li><span class="c">GEÄNDERT</span> WAV-Taste: A öffnet das Fenster, B zeigt die Bit-Tiefe, wenn nicht 16</li>
+    <li>Unsichtbar: Meine Samples als 32-Bit-Float (doppelter Speicher, auch im Backup und Online-Speicher)</li>
+    <li>Unverändert: Klang beim Abspielen, Abtastrate (bestimmt der Browser), alte 16-Bit-Samples bleiben wie sie sind</li>
+  </ul>
+  <h3>Noch offen</h3>
+  <ol><li>A oder B?</li><li>32 Bit Float als dritte Wahl anbieten oder nur 16 / 24?</li><li>Bestehende 16-Bit-Samples lassen wie sie sind (Vorschlag) – sie werden beim nächsten Bearbeiten automatisch Float.</li></ol>
+</template>
+<script>
+// ===== Läuft im globalen Scope der App (per eval im Rahmen) =====
+function MK(){
+  if(window.__mk) return; window.__mk=true;
+  const VAR=()=>window.__mkVar||'A', NEU=()=>VAR()!=='cur', SC=()=>window.__mkSc||'beats';
+  let BIT=16;
+  const css=document.createElement('style'); css.textContent=`
+    body.mkmark .mk-n,body.mkmark .mk-c{position:relative;outline:2px dashed #8be86a;outline-offset:2px}
+    body.mkmark .mk-c{outline-color:#c792ff}
+    body.mkmark .mk-n::after,body.mkmark .mk-c::after{content:'NEU';position:absolute;top:-9px;right:8px;font:700 9px 'JetBrains Mono',monospace;letter-spacing:.06em;padding:1px 4px;border-radius:4px;background:#8be86a;color:#0b1a05;z-index:5;pointer-events:none}
+    body.mkmark .mk-c::after{content:'GEÄNDERT';background:#c792ff;color:#1a0b2a;right:0}
+    body.mkmark .sheet.mk-n{position:fixed;outline-offset:-3px} body.mkmark .sheet.mk-n::after{top:4px;right:70px}
+    #mkWav .nb-opt+.nb-opt{margin-top:8px} #mkWav .hl{margin-top:12px;line-height:1.4}
+    #mkWav .nb-opt .bt{margin-left:auto;font:700 11px 'JetBrains Mono',monospace;color:var(--dim);flex:none}
+    #mkWav .nb-opt.pri .bt{color:var(--blue-2)}
+    #mkExp .mkseg{display:flex;border-radius:10px;overflow:hidden;border:1px solid rgba(63,169,255,.35);margin:6px 0 0}
+    #mkExp .mkseg button{flex:1;min-height:44px;border:0;background:var(--panel-inset,#0c0e13);color:var(--metal);font:700 14px 'Rajdhani',sans-serif;cursor:pointer}
+    #mkExp .mkseg button+button{border-left:1px solid rgba(255,255,255,.06)}
+    #mkExp .mkseg button.on{background:rgba(63,169,255,.22);color:var(--white)}
+    #mkExp .hl{margin-top:6px}
+    #exportWavBtn .mkb{display:block;font:700 9px 'JetBrains Mono',monospace;color:var(--blue-2);letter-spacing:.04em;margin-top:1px}
+  `; document.head.appendChild(css);
+  const H=(html)=>{ const d=document.createElement('div'); d.innerHTML=html; return d.firstElementChild; };
+  const say=t=>hmToast(t,false);
+  const IC='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  const OPT=[[16,'16 Bit','Standard. Läuft überall: Handy, Messenger, Autoradio.','≈ 2,0 MB'],
+             [24,'24 Bit','Studio-Qualität, mehr Dynamik. Für die DAW oder zum Mastern.','≈ 3,0 MB'],
+             [32,'32 Bit Float','Zum Weiterbearbeiten. Pegel über 0 dB bleiben erhalten.','≈ 4,1 MB']];
+  // A: Fenster beim Export
+  const W=H('<div class="sheet mk-n" id="mkWav" role="dialog" aria-label="WAV exportieren"><div class="sh"><span>WAV exportieren</span><button class="shx" id="mkWavX" aria-label="Schließen">✕</button></div><div id="mkWavL"></div>'+
+    '<div class="hl">Größe für 4 Takte bei 120 BPM mit Ausklang (≈ 10 s, Stereo, 48 kHz). Die Wahl merkt sich Drumstar.</div></div>');
+  document.body.appendChild(W);
+  function wavRender(){ $id('mkWavL').innerHTML=OPT.map(o=>'<button class="nb-opt'+(o[0]===BIT?' pri':'')+'" data-b="'+o[0]+'">'+IC+'<span><b>'+o[1]+'</b><small>'+o[2]+'</small></span><span class="bt">'+o[3]+'</span></button>').join('');
+    $id('mkWavL').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ BIT=+b.dataset.b; wavZu(); say('Mockup: WAV '+(BIT===32?'32 Bit Float':BIT+' Bit')+' exportiert (nachgestellt)'); }); }
+  function wavZu(){ W.classList.remove('open'); $id('sheetVeil').style.display='none'; }
+  $id('mkWavX').onclick=wavZu;
+  const _cs=closeSheets; closeSheets=function(){ W.classList.remove('open'); return _cs.apply(this,arguments); };
+  function wavOpen(){ wavRender(); openSheet('mkWav'); }
+  // B: Abschnitt „Export“ in den Einstellungen
+  const E=H('<div class="mk-n" id="mkExp"><div class="grp">Export</div><div class="mkseg" role="group" aria-label="WAV-Bit-Tiefe"><button data-b="16">16 Bit</button><button data-b="24">24 Bit</button><button data-b="32">32F</button></div>'+
+    '<div class="hl">Für die WAV-Taste im Beats-Fenster. 16 Bit läuft überall, 24 Bit für die DAW, 32F zum Weiterbearbeiten.</div></div>');
+  function expRender(){ E.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===BIT)); wavBtnRender(); }
+  E.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{ BIT=+b.dataset.b; expRender(); });
+  const wb=$id('exportWavBtn');
+  function wavBtnRender(){ const m=wb.querySelector('.mkb'); if(m) m.remove(); wb.classList.toggle('mk-c', NEU());
+    if(VAR()==='B' && BIT!==16) wb.appendChild(H('<small class="mkb">'+(BIT===32?'32F':BIT+' BIT')+'</small>')); }
+  document.addEventListener('click',e=>{ const b=e.target.closest('#exportWavBtn'); if(!b) return; e.stopImmediatePropagation(); e.preventDefault();
+    if(VAR()==='A') wavOpen(); else say('Mockup: WAV '+(VAR()==='B' && BIT!==16 ? (BIT===32?'32 Bit Float':BIT+' Bit') : '16 Bit')+' exportiert (nachgestellt)'); },true);
+  function all(){
+    document.body.classList.toggle('mkmark', !!window.__mkMark && NEU());
+    closeSheets(); closeAllOverlays(); if(E.parentNode) E.remove();
+    if(VAR()==='B'){ const w=$id('tunToolBtn').previousElementSibling; w.before(E); }
+    expRender(); switchTab('pattern');
+    if(SC()==='set'){ $id('settingsBtn').click(); return; }
+    $id('lcdPatternBtn').click(); patternsOverlay.scrollTop=0;
+    if(VAR()==='A') setTimeout(wavOpen,250);
+  }
+  window.__mkRender=all; all();
+}
+// ===== Mockup-Rahmen =====
+const fR=document.getElementById('fR'); let VAR='A', MARK=true, SCN='beats';
+function inj(){ try{ const w=fR.contentWindow; if(!w || !w.document.getElementById('exportWavBtn') || typeof w.openSheet!=='function' || typeof w.switchTab!=='function' || typeof w.hmToast!=='function' || typeof w.closeAllOverlays!=='function'){ setTimeout(inj,300); return; }
+  w.__mkVar=VAR; w.__mkMark=MARK; w.__mkSc=SCN; w.eval('('+MK.toString()+')()'); }catch(e){ console.error(e); setTimeout(inj,400); } }
+fR.addEventListener('load',()=>setTimeout(inj,900));
+const again=()=>{ const w=fR.contentWindow; if(w){ w.__mkVar=VAR; w.__mkMark=MARK; w.__mkSc=SCN; w.__mkRender && w.__mkRender(); } };
+document.querySelectorAll('[data-var]').forEach(b=>b.onclick=()=>{ VAR=b.dataset.var; document.querySelectorAll('[data-var]').forEach(x=>x.classList.toggle('on',x===b)); again(); });
+document.getElementById('markBtn').onclick=e=>{ MARK=!MARK; e.currentTarget.classList.toggle('on',MARK); again(); };
+document.querySelectorAll('[data-sc]').forEach(b=>b.onclick=()=>{ SCN=b.dataset.sc; document.querySelectorAll('[data-sc]').forEach(x=>x.classList.toggle('on',x===b)); again(); });
+const N=document.getElementById('notes').innerHTML; document.getElementById('side').innerHTML=N; document.getElementById('info').innerHTML=N;
+document.getElementById('infoBtn').onclick=()=>document.getElementById('info').classList.toggle('open');
+</script>
+</body>
+</html>
