@@ -421,6 +421,27 @@ async def main():
         fit:bs.every(b=>b.scrollWidth<=b.clientWidth+1), h:Math.min(...bs.map(b=>b.offsetHeight))}; })()""")
     ok('Teilen: Karte mit 4 Tasten in einer Reihe, Icon über Text, nichts abgeschnitten', r['ids']=='patternSaveBtn,patternCopyBtn,exportWavBtn,patternShareBtn' and r['col'] and r['row']==1 and r['fit'] and r['h']>=56, r)
     await pg.screenshot(path=OUT+'/teilen_karte.png')
+    # #124: WAV-Kodierung 16/24/32F + Export-Fenster
+    r=await pg.evaluate("""(async()=>{ const b=new AudioBuffer({length:4800,numberOfChannels:2,sampleRate:48000}); const d=b.getChannelData(0);
+      for(let i=0;i<d.length;i++) d[i]=Math.sin(i/7)*1.5; b.getChannelData(1).fill(-0.25);
+      const out={}; for(const f of [16,24,'f32']){ const ab=await audioBufferToWavBlob(b,f).arrayBuffer(), v=new DataView(ab);
+        const x=await new OfflineAudioContext(2,10,48000).decodeAudioData(ab.slice(0)), c0=x.getChannelData(0), c1=x.getChannelData(1);
+        let mx=0, e=0; for(let i=0;i<c0.length;i++){ mx=Math.max(mx,Math.abs(c0[i])); e=Math.max(e,Math.abs(c1[i]+0.25)); }
+        out[f]={fmt:v.getUint16(20,true), bits:v.getUint16(34,true), len:x.length, mx:+mx.toFixed(4), e}; }
+      const of=offerFileToViewer; let got=null; offerFileToViewer=async(n,bl)=>{ got={n, bits:new DataView(await bl.arrayBuffer()).getUint16(34,true)}; };
+      localStorage.removeItem('mrm44_wavBits'); document.getElementById('exportWavBtn').click(); await new Promise(r=>setTimeout(r,200));
+      const sh=document.getElementById('wavSheet'), opts=[...sh.querySelectorAll('[data-f]')].map(x=>x.dataset.f), pri=sh.querySelector('.pri').dataset.f, open=sh.classList.contains('open');
+      sh.querySelector('[data-f="24"]').click(); for(let i=0;i<100 && !got;i++) await new Promise(r=>setTimeout(r,100));
+      const closed=!sh.classList.contains('open'); document.getElementById('exportWavBtn').click(); await new Promise(r=>setTimeout(r,200));
+      const pri2=sh.querySelector('.pri').dataset.f; closeSheets(); offerFileToViewer=of; localStorage.removeItem('mrm44_wavBits');
+      return {out, opts:opts.join(), pri, open, closed, got, pri2, btn:document.getElementById('exportWavBtn').textContent.trim()}; })()""")
+    o=r['out']
+    ok('WAV 16/24 Bit: PCM, auf ±1 gekürzt, 32F: Float, Pegel über 0 dB bleiben (#124)',
+       o['16']['fmt']==1 and o['16']['bits']==16 and o['24']['fmt']==1 and o['24']['bits']==24 and o['f32']['fmt']==3 and o['f32']['bits']==32
+       and all(o[k]['len']==4800 for k in o) and o['16']['mx']<=1.0001 and o['24']['mx']<=1.0001 and o['f32']['mx']>1.4
+       and o['24']['e']<1e-5 and o['f32']['e']==0 and o['16']['e']<1e-4, o)
+    ok('WAV-Export: Fenster mit 16/24/32F, Standard 16, Wahl exportiert + gemerkt (#124)',
+       r['open'] and r['opts']=='16,24,f32' and r['pri']=='16' and r['closed'] and r['got'] and r['got']['bits']==24 and r['got']['n'].endswith('-24bit.wav') and r['pri2']=='24' and r['btn']=='WAV', r)
     await pg.click('#patternShareBtn'); await pg.wait_for_timeout(500)
     r=await pg.evaluate("({open:document.getElementById('shSheet').classList.contains('open'), url:document.querySelector('#shSheet .sh-lnk span').textContent, t:document.getElementById('shSheet').textContent})")
     ok('Teilen: Sheet mit Link #b=z…', r['open'] and '#b=z' in r['url'] and 'Link kopieren' in r['t'], r['url'][:80])

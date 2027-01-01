@@ -299,29 +299,46 @@ async function listPatternsFromIndexedDB(){
 const patternsOverlay=document.getElementById('patternsOverlay');
 const patternsOverlayCloseBtn=document.getElementById('patternsOverlayCloseBtn');
 const exportWavBtn=document.getElementById('exportWavBtn');
-exportWavBtn.addEventListener('click', async ()=>{
+// WAV-Export (#124, Mockup issue-124.html A): Taste öffnet die Wahl der Bit-Tiefe, Antippen exportiert, letzte Wahl gemerkt
+const WAV_FMT=[['16','16 Bit','Standard. Läuft überall: Handy, Messenger, Autoradio.'],
+  ['24','24 Bit','Studio-Qualität, mehr Dynamik. Für die DAW oder zum Mastern.'],
+  ['f32','32 Bit Float','Zum Weiterbearbeiten. Pegel über 0 dB bleiben erhalten.']];
+function wavFmtCur(){ let v=null; try{ v=localStorage.getItem('mrm44_wavBits'); }catch(e){} return WAV_FMT.some(f=>f[0]===v) ? v : '16'; }
+function wavSizeText(k){ // grobe Größe: Länge + Mindest-Ausklang, Stereo
+  const sec=stepDuration()*seqLength()+2.6, sr=(audioCtx && audioCtx.sampleRate)||48000, bytes=k==='16' ? 2 : k==='24' ? 3 : 4;
+  const mb=sec*sr*2*bytes/1048576; return '≈ '+(mb<10 ? mb.toFixed(1).replace('.',',') : Math.round(mb))+' MB'; }
+function wavSheetOpen(){
+  const cur=wavFmtCur(), ic='<svg class="uic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
+  $id('wavList').innerHTML=WAV_FMT.map(f=>'<button class="nb-opt'+(f[0]===cur?' pri':'')+'" data-f="'+f[0]+'">'+ic+'<span><b>'+f[1]+'</b><small>'+f[2]+'</small></span><span class="wav-sz">'+wavSizeText(f[0])+'</span></button>').join('');
+  openSheet('wavSheet');
+}
+$id('wavList').addEventListener('click', e=>{ const b=e.target.closest('[data-f]'); if(!b) return; const k=b.dataset.f;
+  try{ localStorage.setItem('mrm44_wavBits', k); }catch(err){} closeSheets(); wavExport(k); });
+$id('wavX').addEventListener('click', closeSheets);
+exportWavBtn.addEventListener('click', wavSheetOpen);
+async function wavExport(k){
   // Bugfix: renderPatternToWav() biegt audioCtx/master/... für die Dauer des Renderns auf einen
   // OfflineAudioContext um. Lief der Sequencer währenddessen weiter, griff der Live-Scheduler auf
   // die vertauschten Objekte zu — Live-Ton brach ab, vereinzelte Events konnten ins WAV durchrutschen.
   if(isPlaying) stop();
-  const orig=exportWavBtn.textContent;
+  const orig=exportWavBtn.innerHTML;
   exportWavBtn.textContent='Rendere…';
   exportWavBtn.disabled=true;
   try{
     const buffer=await renderPatternToWav();
-    const blob=audioBufferToWavBlob(buffer);
+    const blob=audioBufferToWavBlob(buffer, k==='f32' ? 'f32' : +k);
     const stamp=new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
-    await offerFileToViewer('mrm44-pattern-'+stamp+'.wav', blob);
+    await offerFileToViewer('mrm44-pattern-'+stamp+(k==='16' ? '' : k==='24' ? '-24bit' : '-32bit')+'.wav', blob);
   } catch(err){
     console.warn('WAV-Export fehlgeschlagen:', err);
     exportWavBtn.textContent='Fehler';
-    setTimeout(()=>{ exportWavBtn.textContent=orig; }, 1500);
+    setTimeout(()=>{ exportWavBtn.innerHTML=orig; }, 1500);
     exportWavBtn.disabled=false;
     return;
   }
-  exportWavBtn.textContent=orig;
+  exportWavBtn.innerHTML=orig;
   exportWavBtn.disabled=false;
-});
+}
 const patternNameInput=document.getElementById('patternNameInput');
 const patternSaveBtn=document.getElementById('patternSaveBtn');
 const patternCopyBtn=document.getElementById('patternCopyBtn');

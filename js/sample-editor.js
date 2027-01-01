@@ -561,7 +561,7 @@ seSaveBtn.addEventListener('click', async ()=>{
   if(!seWorkingBuffer){ seStatus.textContent='Kein Sample zum Übernehmen'; seStatus.classList.add('err'); return; }
   if(seEditMode==='slice' && seCutBounds().length>2){ await seSaveSlices(); return; }
   const finalBuffer=bufferSlice(seWorkingBuffer, seTrimStart, seTrimEnd);
-  const blob=audioBufferToWavBlob(finalBuffer);
+  const blob=audioBufferToWavBlob(finalBuffer, 'f32'); // #124: Bibliothek verlustfrei
   const entryId=seEditingId || genId();
   const old=seEditingId ? await loadSampleLibraryEntry(seEditingId).catch(()=>null) : null; // Name und Grundton bleiben beim Bearbeiten
   const hasLoop=seLoopBuf===seWorkingBuffer && seLoopStart!=null && seLoopEnd!=null;
@@ -790,7 +790,7 @@ async function seSaveSlices(){
   const old=seEditingId ? await loadSampleLibraryEntry(seEditingId).catch(()=>null) : null;
   const name=(old && old.name) || 'Loop '+new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
   const hasLoop=seLoopBuf===seWorkingBuffer && seLoopStart!=null && seLoopEnd!=null, [la,lb]=seLoopBounds();
-  const src={id:srcId, name, blob:audioBufferToWavBlob(bufferSlice(seWorkingBuffer, seTrimStart, seTrimEnd)), offsetStart:0, offsetEnd:null, savedAt:now,
+  const src={id:srcId, name, blob:audioBufferToWavBlob(bufferSlice(seWorkingBuffer, seTrimStart, seTrimEnd), 'f32'), offsetStart:0, offsetEnd:null, savedAt:now,
     playMode:sePlayMode, overlap:seOverlap, loopStart:hasLoop ? la-a0 : null, loopEnd:hasLoop ? lb-a0 : null, loopXf:hasLoop && seSnap ? +loopXfWant(la,lb).toFixed(4) : 0,
     cuts:B.slice(1,-1).map(t=>+(t-a0).toFixed(5)), cutSens:seCutSens, ...sePTSave()};
   if(old && old.root!=null) src.root=old.root;
@@ -798,7 +798,7 @@ async function seSaveSlices(){
   await saveSampleLibraryEntry(src);
   const prev=(await listSampleLibrary()).filter(e=>e.src===srcId), kids=[];
   for(let k=0;k<n;k++){
-    const e={id:srcId+'.s'+(k+1), name:name+' '+(k+1), src:srcId, slice:k+1, blob:audioBufferToWavBlob(seCutPiece(seWorkingBuffer, B[k], B[k+1])),
+    const e={id:srcId+'.s'+(k+1), name:name+' '+(k+1), src:srcId, slice:k+1, blob:audioBufferToWavBlob(seCutPiece(seWorkingBuffer, B[k], B[k+1]), 'f32'),
       offsetStart:0, offsetEnd:null, savedAt:now, playMode:'oneshot', overlap:false, loopStart:null, loopEnd:null, loopXf:0, ...sePTSave()};
     await saveSampleLibraryEntry(e); kids.push(e);
   }

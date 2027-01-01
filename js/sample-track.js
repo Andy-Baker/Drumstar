@@ -93,25 +93,31 @@ function micErrorMessage(err){
   }
 }
 
-// ---- WAV-Encoding (für IndexedDB-Speicherung als Blob) ----
-function audioBufferToWavBlob(buffer){
+// ---- WAV-Encoding (für IndexedDB-Speicherung als Blob und WAV-Export) ----
+// fmt: 16 (Standard) | 24 = PCM, gekürzt auf ±1 · 'f32' = 32-Bit-Float (Format 3), ungekürzt (Pegel über 0 dB bleiben, #124)
+function audioBufferToWavBlob(buffer, fmt){
+  const flt=fmt==='f32', bits=flt ? 32 : fmt===24 ? 24 : 16;
   const numCh=buffer.numberOfChannels, sr=buffer.sampleRate, len=buffer.length;
-  const bytesPerSample=2, blockAlign=numCh*bytesPerSample;
-  const dataSize=len*blockAlign;
-  const ab=new ArrayBuffer(44+dataSize);
+  const bytesPerSample=bits/8, blockAlign=numCh*bytesPerSample;
+  const dataSize=len*blockAlign, head=flt ? 58 : 44; // Float: fmt-Block 18 Byte + fact-Block
+  const ab=new ArrayBuffer(head+dataSize);
   const dv=new DataView(ab);
   const writeStr=(o,s)=>{ for(let i=0;i<s.length;i++) dv.setUint8(o+i,s.charCodeAt(i)); };
-  writeStr(0,'RIFF'); dv.setUint32(4,36+dataSize,true); writeStr(8,'WAVE');
-  writeStr(12,'fmt '); dv.setUint32(16,16,true); dv.setUint16(20,1,true);
+  writeStr(0,'RIFF'); dv.setUint32(4,head-8+dataSize,true); writeStr(8,'WAVE');
+  writeStr(12,'fmt '); dv.setUint32(16,flt ? 18 : 16,true); dv.setUint16(20,flt ? 3 : 1,true);
   dv.setUint16(22,numCh,true); dv.setUint32(24,sr,true);
-  dv.setUint32(28,sr*blockAlign,true); dv.setUint16(32,blockAlign,true); dv.setUint16(34,16,true);
-  writeStr(36,'data'); dv.setUint32(40,dataSize,true);
-  let off=44;
+  dv.setUint32(28,sr*blockAlign,true); dv.setUint16(32,blockAlign,true); dv.setUint16(34,bits,true);
+  let off=36;
+  if(flt){ dv.setUint16(36,0,true); writeStr(38,'fact'); dv.setUint32(42,4,true); dv.setUint32(46,len,true); off=50; }
+  writeStr(off,'data'); dv.setUint32(off+4,dataSize,true); off+=8;
   const chans=[]; for(let c=0;c<numCh;c++) chans.push(buffer.getChannelData(c));
   for(let i=0;i<len;i++){
     for(let c=0;c<numCh;c++){
-      const s=Math.max(-1,Math.min(1,chans[c][i]));
-      dv.setInt16(off, s<0? s*0x8000 : s*0x7fff, true); off+=2;
+      const v=chans[c][i];
+      if(flt){ dv.setFloat32(off, Number.isFinite(v) ? v : 0, true); off+=4; continue; }
+      const s=Math.max(-1,Math.min(1,v||0));
+      if(bits===24){ const x=Math.round(s<0 ? s*0x800000 : s*0x7fffff); dv.setUint8(off,x&255); dv.setUint8(off+1,(x>>8)&255); dv.setUint8(off+2,(x>>16)&255); off+=3; }
+      else { dv.setInt16(off, s<0? s*0x8000 : s*0x7fff, true); off+=2; }
     }
   }
   return new Blob([ab],{type:'audio/wav'});
